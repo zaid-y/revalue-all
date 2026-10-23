@@ -49,6 +49,9 @@ export default function AccountButton() {
         <Link href="/orders" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           คำสั่งซื้อ
         </Link>
+        <Link href="/wallet" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
+          กระเป๋าคอยน์
+        </Link>
         <Link href="/settings" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           ตั้งค่า
         </Link>

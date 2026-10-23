@@ -61,6 +61,7 @@ Running it again skips listings that account already has. Remove samples later f
 - **e-KYC.** Seller identity checks need a Thai e-KYC provider (for example via NDID member banks or a commercial SDK).
 - **PDPA.** The privacy policy and terms pages are drafts and need a lawyer's review.
 - **ETDA.** Digital platform services must check the Royal Decree on Digital Platform Services and notify ETDA if it applies.
+- **Coin wallet.** The top-up and withdraw screens run on mock data only. See `WALLET.md` for the backend plan and the licence it needs.
 
 ## Deploying (live site)
 

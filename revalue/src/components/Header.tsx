@@ -363,6 +363,7 @@ function MobileMenu() {
                 {[
                   ["/sell", "ลงขาย"],
                   ["/orders", "คำสั่งซื้อ"],
+                  ["/wallet", "กระเป๋าคอยน์"],
                   ["/saved", "ที่บันทึกไว้"],
                   ["/my-listings", "ประกาศของฉัน"],
                   ["/settings", "ตั้งค่า"],
@@ -395,6 +396,10 @@ export default function Header() {
           <Divider />
           <Link href="/orders" className="inline-flex min-h-6 items-center hover:text-fg-muted">
             คำสั่งซื้อ
+          </Link>
+          <Divider />
+          <Link href="/wallet" className="inline-flex min-h-6 items-center hover:text-fg-muted">
+            กระเป๋าคอยน์
           </Link>
           <Divider />
           <Link href="/terms" className="inline-flex min-h-6 items-center hover:text-fg-muted">
