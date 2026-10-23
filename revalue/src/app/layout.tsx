@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import BottomNav from "@/components/BottomNav";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import Header from "@/components/Header";
+import { THEME_BOOT } from "@/lib/themeBoot";
 import "./globals.css";
 
 // Inter for Latin text, Noto Sans Thai for Thai.
@@ -37,7 +38,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${inter.variable} ${notoThai.variable} ${anton.variable}`}>
+    // The theme script below may set data-theme before React loads, so the attribute can differ.
+    <html lang="th" className={`${inter.variable} ${notoThai.variable} ${anton.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         <Header />
         {children}

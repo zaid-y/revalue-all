@@ -71,6 +71,53 @@
   --field-border: #877c6b;
 }
 
+/* Night theme: warm near-black with cream type, the same orange. Used when the person picks it,
+   or when their device is in dark mode and they haven't picked light. Contrast (WCAG 2.1 AA):
+   fg >= 12.9:1, fg-muted >= 6.4:1, accent >= 5.2:1, tone-* >= 5.8:1, line-strong >= 3.5:1
+   on page, surface, surface-strong and field backgrounds. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #15130f;
+    --header-bg: #15130f;
+    --fg: #f4efe6;
+    --fg-muted: #b3a999;
+    --line: #322d26;
+    --line-strong: #857a6b;
+    --surface: #201d18;
+    --surface-strong: #2b2720;
+    --inverse: #f4efe6;
+    --on-inverse: #15130f;
+    --accent: #ff6a33;
+    --tone-fair: #4cc48a;
+    --tone-high: #ff9d5c;
+    --tone-warn: #ff7a7a;
+    --focus: #f4efe6;
+    --field-bg: #1b1915;
+    --field-border: #857a6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #15130f;
+  --header-bg: #15130f;
+  --fg: #f4efe6;
+  --fg-muted: #b3a999;
+  --line: #322d26;
+  --line-strong: #857a6b;
+  --surface: #201d18;
+  --surface-strong: #2b2720;
+  --inverse: #f4efe6;
+  --on-inverse: #15130f;
+  --accent: #ff6a33;
+  --tone-fair: #4cc48a;
+  --tone-high: #ff9d5c;
+  --tone-warn: #ff7a7a;
+  --focus: #f4efe6;
+  --field-bg: #1b1915;
+  --field-border: #857a6b;
+}
+
 ::selection {
   background: var(--accent);
   color: #ffffff;

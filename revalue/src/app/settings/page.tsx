@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
-import { setReduce3D, useReduce3D } from "@/lib/prefs";
+import { setReduce3D, setThemeChoice, useReduce3D, useThemeChoice, type ThemeChoice } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -280,10 +280,42 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
+const THEMES: { id: ThemeChoice; label: string; hint: string }[] = [
+  { id: "system", label: "ตามเครื่อง", hint: "สว่างหรือมืดตามที่ตั้งไว้ในมือถือหรือคอม" },
+  { id: "light", label: "สว่าง", hint: "พื้นครีม ตัวอักษรดำ" },
+  { id: "dark", label: "กลางคืน", hint: "พื้นมืด สบายตาตอนกลางคืน" },
+];
+
+function ThemeChoiceField() {
+  const choice = useThemeChoice();
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 font-semibold">ธีม</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {THEMES.map((t) => (
+          <label
+            key={t.id}
+            className={`flex min-h-12 cursor-pointer flex-col gap-1 rounded-xl border p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fg ${
+              choice === t.id ? "border-fg bg-surface" : "border-line-strong"
+            }`}
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <input type="radio" name="theme" value={t.id} checked={choice === t.id} onChange={() => setThemeChoice(t.id)} className="h-4 w-4 accent-[var(--fg)]" />
+              {t.label}
+            </span>
+            <span className="text-sm text-fg-muted">{t.hint}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function DisplaySection() {
   const reduce3D = useReduce3D();
   return (
     <Section id="display" title="การแสดงผล" description="ตั้งค่าเฉพาะเครื่องนี้">
+      <ThemeChoiceField />
       <div className="flex items-center justify-between gap-4">
         <span>
           <b className="font-semibold">ลดเอฟเฟกต์ 3D และการเคลื่อนไหว</b>

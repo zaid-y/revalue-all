@@ -9,6 +9,7 @@ import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings
 import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
+import ThemeToggle from "./ThemeToggle";
 
 function SearchForm() {
   const router = useRouter();
@@ -448,6 +449,7 @@ export default function Header() {
               <path d="M5 8h14l-1 12H6z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </IconLink>
+            <ThemeToggle />
             <div className="ml-1">
               <AccountButton />
             </div>

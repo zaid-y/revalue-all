@@ -144,7 +144,7 @@ function LoginForm() {
 
       {mode === "signup" && (
         <label className="flex items-start gap-4 text-sm">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#111111]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--fg)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
             ฉันยอมรับ <Link href="/terms" className="font-medium underline underline-offset-2">ข้อตกลงการใช้งาน</Link> และ{" "}
             <Link href="/privacy" className="font-medium underline underline-offset-2">นโยบายความเป็นส่วนตัว</Link>
