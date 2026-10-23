@@ -35,6 +35,11 @@ const SORTS = {
 } satisfies Record<string, { label: string; apply: (ls: Listing[]) => Listing[] }>;
 type SortKey = keyof typeof SORTS;
 
+// "All" first, then each category.
+const CATEGORY_ITEMS: (string | null)[] = [null, ...CATEGORIES];
+
+const GRID = "grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-3 md:gap-x-3 md:gap-y-10";
+
 export default function Marketplace({ q, category }: { q: string; category: string | null }) {
   const { listings, error, demo } = useListings();
   const all = listings ?? [];
@@ -74,94 +79,136 @@ export default function Marketplace({ q, category }: { q: string; category: stri
     if (filters.minWeightKg != null) chips.push(`น้ำหนัก ${filters.minWeightKg} กก. ขึ้นไป`);
   }
 
+  const categoryHref = (c: string | null) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (c) params.set("cat", c);
+    const s = params.toString();
+    return s ? `/?${s}#listings` : "/#listings";
+  };
+
+  const title = q ? `ผลการค้นหา “${q}”` : (category ?? "ใกล้คุณใน [ชื่อมหาวิทยาลัย]");
+
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <Link href={q ? `/?q=${encodeURIComponent(q)}` : "/"} className={category ? "btn-glass" : "btn-gold"}>
-          ทั้งหมด
-        </Link>
-        {CATEGORIES.map((c) => {
-          const params = new URLSearchParams();
-          if (q) params.set("q", q);
-          params.set("cat", c);
-          return (
-            <Link key={c} href={`/?${params}`} className={category === c ? "btn-gold" : "btn-glass"}>
-              {c}
-            </Link>
-          );
-        })}
+    <section aria-labelledby="listings-title" className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <h2 id="listings-title" className="text-2xl leading-snug font-semibold">
+            {title}
+            {listings && <span className="ml-1.5 font-normal text-fg-muted">({shown.length})</span>}
+          </h2>
+          <p className="text-sm text-fg-muted">ป้ายราคาเทียบกับช่วงราคาตลาด (AI ประมาณการ)</p>
+        </div>
+        <label className="relative flex items-center gap-1 text-[15px] whitespace-nowrap">
+          <span className="text-fg-muted">เรียงตาม</span>
+          <select
+            className="cursor-pointer appearance-none bg-transparent py-1.5 pr-6 pl-1 font-medium text-fg"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+          >
+            {Object.entries(SORTS).map(([key, s]) => (
+              <option key={key} value={key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-0">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </label>
       </div>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <h2 className="font-display text-[clamp(20px,2.4vw,28px)] font-semibold text-white">
-              {q ? `ผลการค้นหา “${q}”` : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"}
-            </h2>
-            <span className="text-sm text-muted">
-              {listings ? `${shown.length} รายการ · ` : ""}ป้ายราคาเทียบกับช่วงราคาตลาด (AI ประมาณการ)
-            </span>
-          </div>
-          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted">
-            เรียงตาม
-            <select className="field w-auto min-w-40" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-              {Object.entries(SORTS).map(([key, s]) => (
-                <option key={key} value={key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      {/* Phones and tablets: categories as a scrolling row of pills. */}
+      <nav aria-label="หมวดสินค้า" className="lg:hidden">
+        <ul className="no-scrollbar bleed-x flex gap-2 overflow-x-auto">
+          {CATEGORY_ITEMS.map((c) => {
+            const active = c === category;
+            return (
+              <li key={c ?? "all"} className="flex-none">
+                <Link
+                  href={categoryHref(c)}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex h-10 items-center rounded-full px-4 text-[15px] ${
+                    active ? "bg-inverse text-on-inverse" : "border border-line-strong hover:border-fg"
+                  }`}
+                >
+                  {c ?? "ทั้งหมด"}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-        {demo && (
-          <p className="rounded-2xl bg-[rgba(228,176,40,0.14)] px-3.5 py-2.5 text-sm text-[#f6e7b8]">
-            โหมดตัวอย่าง: ยังไม่ได้เชื่อมต่อฐานข้อมูล จึงแสดงประกาศตัวอย่าง (ดู SETUP.md)
-          </p>
-        )}
-        {error && <p className="rounded-2xl bg-[rgba(255,120,100,0.15)] px-3.5 py-2.5 text-sm text-[#ffd6cf]">{error}</p>}
+      <div className="flex gap-10">
+        {/* Desktop: categories in a left sidebar, like Nike's product pages. */}
+        <nav aria-label="หมวดสินค้า" className="hidden w-[200px] flex-none lg:block">
+          <ul className="sticky top-6 flex flex-col gap-1">
+            {CATEGORY_ITEMS.map((c) => {
+              const active = c === category;
+              return (
+                <li key={c ?? "all"}>
+                  <Link
+                    href={categoryHref(c)}
+                    aria-current={active ? "page" : undefined}
+                    className={`block py-1.5 text-base ${active ? "font-semibold underline underline-offset-4" : "font-medium hover:text-fg-muted"}`}
+                  >
+                    {c ?? "ทั้งหมด"}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-        {q && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-            {loading ? (
-              <span className="text-muted">AI กำลังอ่านสิ่งที่คุณอยากได้…</span>
-            ) : (
-              <>
-                <span className="text-gold-soft">{ai ? "AI เข้าใจว่า:" : "ค้นหาด้วย:"}</span>
-                {chips.map((c) => (
-                  <span key={c} className="badge badge-neutral">
-                    {c}
-                  </span>
-                ))}
-              </>
-            )}
-          </div>
-        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {demo && (
+            <p className="bg-surface px-4 py-3 text-sm">โหมดตัวอย่าง: ยังไม่ได้เชื่อมต่อฐานข้อมูล จึงแสดงประกาศตัวอย่าง (ดู SETUP.md)</p>
+          )}
+          {error && <p className="tone-warn bg-surface px-4 py-3 text-sm">{error}</p>}
 
-        {loading && !shown.length ? (
-          <div aria-hidden="true" className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-3.5">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="glass flex animate-pulse flex-col gap-2 rounded-3xl p-2 pb-3.5 motion-reduce:animate-none">
-                <div className="aspect-square rounded-[18px] bg-white/10" />
-                <div className="mx-1.5 h-3.5 w-3/4 rounded bg-white/10" />
-                <div className="mx-1.5 h-4 w-1/2 rounded bg-white/15" />
-              </div>
-            ))}
-          </div>
-        ) : shown.length ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-3.5">
-            {sorted.map((l, i) => (
-              <ListingCard key={l.id} listing={l} index={i} />
-            ))}
-          </div>
-        ) : (
-          !loading && (
-            <div className="glass rounded-3xl p-6 text-center text-muted">
-              {all.length ? "ยังไม่พบสินค้าที่ตรงกับที่คุณหา ลองเปลี่ยนคำค้นหรือเพิ่มงบดูนะ" : "ยังไม่มีประกาศ เป็นคนแรกที่ลงขายเลย!"}
+          {q && (
+            <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+              {loading ? (
+                <span className="text-fg-muted">AI กำลังอ่านสิ่งที่คุณอยากได้…</span>
+              ) : (
+                <>
+                  <span className="font-medium">{ai ? "AI เข้าใจว่า:" : "ค้นหาด้วย:"}</span>
+                  {chips.map((c) => (
+                    <span key={c} className="rounded-full bg-surface px-3 py-1">
+                      {c}
+                    </span>
+                  ))}
+                </>
+              )}
             </div>
-          )
-        )}
-      </section>
-    </>
+          )}
+
+          {loading && !shown.length ? (
+            <div aria-hidden="true" className={GRID}>
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="flex animate-pulse flex-col gap-2 motion-reduce:animate-none">
+                  <div className="aspect-square bg-surface" />
+                  <div className="mt-1 h-4 w-3/4 bg-surface" />
+                  <div className="h-4 w-1/3 bg-surface" />
+                </div>
+              ))}
+            </div>
+          ) : shown.length ? (
+            <div className={GRID}>
+              {sorted.map((l, i) => (
+                <ListingCard key={l.id} listing={l} index={i} />
+              ))}
+            </div>
+          ) : (
+            !loading && (
+              <p className="py-16 text-center text-fg-muted">
+                {all.length ? "ยังไม่พบสินค้าที่ตรงกับที่คุณหา ลองเปลี่ยนคำค้นหรือเพิ่มงบดูนะ" : "ยังไม่มีประกาศ เป็นคนแรกที่ลงขายเลย!"}
+              </p>
+            )
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

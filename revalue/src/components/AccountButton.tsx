@@ -19,7 +19,7 @@ export default function AccountButton() {
 
   if (!user) {
     return (
-      <Link href="/login" className="btn-glass">
+      <Link href="/login" className="btn-outline min-h-10 px-4 text-sm">
         เข้าสู่ระบบ
       </Link>
     );
@@ -31,27 +31,27 @@ export default function AccountButton() {
     <details ref={menu} className="relative">
       <summary
         aria-label="เมนูบัญชี"
-        className="font-display flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-white/25 bg-[linear-gradient(145deg,#f3d57a,#c8901a)] font-bold text-navy [&::-webkit-details-marker]:hidden"
+        className="font-display flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-inverse font-bold text-on-inverse [&::-webkit-details-marker]:hidden"
       >
         {initial}
       </summary>
-      <div onClick={close} className="glass-strong absolute right-0 z-30 mt-2 flex w-56 flex-col gap-1 rounded-2xl bg-[#0e2a3a]/90 p-2">
-        <p className="truncate px-3 py-2 text-xs text-muted">{user.email}</p>
-        <Link href="/my-listings" className="rounded-xl px-3 py-2.5 text-white hover:bg-white/10">
+      <div onClick={close} className="absolute right-0 z-30 mt-2 flex w-56 flex-col gap-0.5 rounded-2xl border border-line bg-page p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+        <p className="truncate px-3 py-2 text-xs text-fg-muted">{user.email}</p>
+        <Link href="/my-listings" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
           ประกาศของฉัน
         </Link>
-        <Link href="/saved" className="rounded-xl px-3 py-2.5 text-white hover:bg-white/10">
+        <Link href="/saved" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
           ที่บันทึกไว้
         </Link>
-        <Link href="/orders" className="rounded-xl px-3 py-2.5 text-white hover:bg-white/10">
+        <Link href="/orders" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
           คำสั่งซื้อ
         </Link>
-        <Link href="/settings" className="rounded-xl px-3 py-2.5 text-white hover:bg-white/10">
+        <Link href="/settings" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
           ตั้งค่า
         </Link>
         <button
           type="button"
-          className="rounded-xl px-3 py-2.5 text-left text-[#ffb8aa] hover:bg-white/10"
+          className="tone-warn rounded-xl px-3 py-2.5 text-left hover:bg-surface"
           onClick={async () => {
             await supabase.auth.signOut();
             router.replace("/");

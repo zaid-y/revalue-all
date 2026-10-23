@@ -1,78 +1,65 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import Marketplace from "./Marketplace";
-import Tilt from "./Tilt";
 
-// WebGL only runs in the browser; load it after the page so text appears first.
-const HeroScene = dynamic(() => import("./three/HeroScene"), {
-  ssr: false,
-  loading: () => <div className="h-full w-full" />,
-});
+const STEPS = [
+  ["01", "ถ่ายรูป", "ทั้งตู้ในรูปเดียวก็ได้"],
+  ["02", "AI ตั้งราคา", "เทียบกับราคาตลาด"],
+  ["03", "โพสต์อัตโนมัติ", "กดครั้งเดียว ขึ้นขายทันที"],
+  ["04", "ได้เงินปลอดภัย", "ผ่านระบบกักเงิน"],
+];
 
 export default function HomeContent() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("cat");
-  const { reduceMotion, small } = useMotionPrefs();
 
   return (
     <>
       {!q && (
-        <section className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="rise-in flex min-w-0 flex-[1_1_380px] flex-col gap-4 px-1">
-            <h1 className="font-display text-[clamp(32px,5vw,60px)] leading-[1.15] font-bold text-white">
+        <section aria-labelledby="hero-title" className="bg-[#111] text-white">
+          <div className="page-width flex min-h-[clamp(400px,46vw,580px)] flex-col items-center justify-center gap-5 py-16 text-center">
+            <p className="text-sm font-medium text-white/70">ตลาดของมือสองสำหรับนักศึกษา</p>
+            <h1 id="hero-title" className="font-display text-[clamp(38px,7vw,88px)] leading-[1.2] font-black tracking-[-0.02em]">
               ซื้อขายของมือสอง
               <br />
-              <span className="bg-[linear-gradient(90deg,#f3d57a,#e4b028,#fff2c4)] bg-clip-text text-transparent">ด้วยราคาที่ขายได้จริง</span>
+              ด้วยราคาที่ขายได้จริง
             </h1>
-            <p className="text-[clamp(16px,1.6vw,19px)] text-[#d5dce6]">
+            <p className="max-w-[560px] text-[clamp(15px,1.4vw,18px)] text-white/80">
               ทุกประกาศมีป้ายบอกว่าราคาเหมาะสมไหม จ่ายเงินผ่านระบบกักเงิน ผู้ขายได้เงินเมื่อคุณได้ของ
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/sell" className="btn-gold min-h-[52px] px-6 text-lg">
-                ลงขายด้วยรูปเดียว →
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Link href="/sell" className="btn-solid bg-white text-[#111]">
+                ลงขายด้วยรูปเดียว
               </Link>
-              <a href="#listings" className="btn-glass min-h-[52px] px-6">
+              <a href="#listings" className="btn-outline border-white/60 text-white hover:border-white">
                 ดูของใกล้คุณ
               </a>
             </div>
-          </div>
-
-          <div className="stage h-[clamp(300px,42vw,500px)] min-w-0 flex-[1_1_360px]">
-            <HeroScene still={reduceMotion} compact={small} />
           </div>
         </section>
       )}
 
       {!q && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">
-          {[
-            ["1", "ถ่ายรูป", "ทั้งตู้ในรูปเดียวก็ได้"],
-            ["2", "AI ตั้งราคา", "เทียบกับราคาตลาด"],
-            ["3", "โพสต์อัตโนมัติ", "กดครั้งเดียว ขึ้นขายทันที"],
-            ["4", "ได้เงินปลอดภัย", "ผ่านระบบกักเงิน"],
-          ].map(([n, title, text], i) => (
-            <Tilt key={n} max={14}>
-              <div className="rise-in glass flex h-full items-center gap-3.5 rounded-3xl p-4" style={{ animationDelay: `${120 + i * 70}ms` }}>
-                <span className="font-display flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#f3d57a,#c8901a)] text-xl font-bold text-navy shadow-[0_8px_20px_rgba(228,176,40,0.35),inset_0_1px_0_rgba(255,255,255,0.6)]">
-                  {n}
-                </span>
-                <span>
-                  <b className="text-white">{title}</b>
-                  <br />
-                  <span className="text-sm text-[#d5dce6]">{text}</span>
-                </span>
-              </div>
-            </Tilt>
-          ))}
-        </div>
+        <section aria-labelledby="steps-title" className="page-width pt-14">
+          <h2 id="steps-title" className="text-2xl font-semibold">
+            ขายง่ายใน 4 ขั้น
+          </h2>
+          <ol className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
+            {STEPS.map(([n, title, text]) => (
+              <li key={n} className="border-t-2 border-fg pt-4">
+                <span className="text-sm font-medium text-fg-muted">{n}</span>
+                <p className="mt-1 text-lg font-semibold">{title}</p>
+                <p className="text-[15px] text-fg-muted">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
-      <div id="listings" className="flex scroll-mt-6 flex-col gap-7">
+      <div id="listings" className={`page-width scroll-mt-4 ${q ? "pt-8" : "pt-16"}`}>
         <Marketplace q={q} category={cat} />
       </div>
     </>

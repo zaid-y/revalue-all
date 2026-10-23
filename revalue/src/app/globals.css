@@ -9,10 +9,137 @@
   --color-gold-soft: #f3d57a;
   --color-ink: #e9edf2;
   --color-muted: #c9d2e0;
+  /* Theme tokens. Shared parts (header, footer, cards) use these so they fit
+     both the older dark pages and pages already moved to the light look. */
+  --color-page: var(--page);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
 }
 
 html {
   color-scheme: dark;
+}
+
+/* Dark theme: the original look, still used by pages not yet redesigned. */
+:root {
+  --page: #0b1849;
+  --header-bg: rgba(11, 24, 73, 0.55);
+  --fg: #ffffff;
+  --fg-muted: #c9d2e0;
+  --line: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(255, 255, 255, 0.4);
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-strong: rgba(255, 255, 255, 0.16);
+  --inverse: #ffffff;
+  --on-inverse: #0b1849;
+  --tone-fair: #a8ebb8;
+  --tone-high: #f6db8c;
+  --tone-warn: #ffb8aa;
+  --focus: #f3d57a;
+}
+
+/* Light theme (Nike-style black and white). A page opts in by putting
+   .theme-light on its <main>; when every page has moved, this becomes the default. */
+:root:has(.theme-light) {
+  color-scheme: light;
+  --page: #ffffff;
+  --header-bg: #ffffff;
+  --fg: #111111;
+  --fg-muted: #707072;
+  --line: #e5e5e5;
+  --line-strong: #cacacb;
+  --surface: #f5f5f5;
+  --surface-strong: #e5e5e5;
+  --inverse: #111111;
+  --on-inverse: #ffffff;
+  --tone-fair: #007d48;
+  --tone-high: #d33918;
+  --tone-warn: #d30005;
+  --focus: #111111;
+}
+
+:root:has(.theme-light) body {
+  background: var(--page);
+  color: var(--fg);
+  font-family: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+  line-height: 1.6;
+}
+
+:root:has(.theme-light) .font-display {
+  font-family: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+}
+
+/* Same max width and side gutter everywhere (header, footer, page sections). */
+@utility page-width {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3.5vw, 48px);
+}
+
+/* Lets a scrolling row run to the screen edge inside .page-width. */
+@utility bleed-x {
+  margin-inline: calc(clamp(16px, 3.5vw, 48px) * -1);
+  padding-inline: clamp(16px, 3.5vw, 48px);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pill buttons in the light look: solid (black) and outline.
+   In the components layer, so utility classes (bg-*, px-*, min-h-*) can override them. */
+@layer components {
+  .btn-solid,
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      opacity 0.15s;
+  }
+  .btn-solid {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .btn-solid:hover {
+    opacity: 0.72;
+  }
+  .btn-outline {
+    border: 1.5px solid var(--line-strong);
+    color: var(--fg);
+  }
+  .btn-outline:hover {
+    border-color: var(--fg);
+  }
+}
+
+/* Price-check label colors (the only color in the light look). */
+.tone-fair {
+  color: var(--tone-fair);
+}
+.tone-high {
+  color: var(--tone-high);
+}
+.tone-warn {
+  color: var(--tone-warn);
 }
 
 body {
@@ -226,6 +353,6 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
