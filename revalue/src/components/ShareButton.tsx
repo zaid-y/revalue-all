@@ -3,12 +3,12 @@
 import { useState } from "react";
 
 // Phone: opens the system share sheet (LINE, Messenger…). PC: copies the link.
-export default function ShareButton({ title }: { title: string }) {
+export default function ShareButton({ title, className = "btn-glass" }: { title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      className="btn-glass"
+      className={className}
       onClick={async () => {
         const url = window.location.href;
         if (navigator.share) {

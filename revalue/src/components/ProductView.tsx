@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useListing, useUser } from "@/lib/data";
-import { formatBaht, priceBadge } from "@/lib/listings";
+import { useEffect, useState, type ReactNode } from "react";
+import { HOLD_HOURS } from "@/lib/config";
+import { useListing, useListings, useUser } from "@/lib/data";
+import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
+import ListingCard from "./ListingCard";
 import SaveButton from "./SaveButton";
 import ShareButton from "./ShareButton";
-import Tilt from "./Tilt";
 
 type Checkout = { orderId: string; qrUrl: string | null; expiresAt?: string };
 
@@ -31,23 +32,23 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
   }, [checkout.orderId, router]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="pp-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="glass-strong flex w-full max-w-sm flex-col items-center gap-4 rounded-[30px] bg-[#0e2a3a]/90 p-6 text-center">
-        <h2 id="pp-title" className="font-display text-xl font-semibold text-white">
+    <div role="dialog" aria-modal="true" aria-labelledby="pp-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-page p-6 text-center text-fg shadow-[0_24px_60px_rgba(0,0,0,0.25)]">
+        <h2 id="pp-title" className="text-xl font-semibold">
           สแกนจ่ายด้วย PromptPay
         </h2>
         {checkout.qrUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={checkout.qrUrl} alt="QR PromptPay สำหรับชำระเงิน" className="w-64 rounded-2xl bg-white p-2" />
+          <img src={checkout.qrUrl} alt="QR PromptPay สำหรับชำระเงิน" className="w-64 rounded-xl border border-line bg-white p-2" />
         ) : (
-          <p className="text-muted">ไม่พบ QR ลองใหม่อีกครั้ง</p>
+          <p className="text-fg-muted">ไม่พบ QR ลองใหม่อีกครั้ง</p>
         )}
-        <p aria-live="polite" className="text-sm text-[#d5dce6]">
+        <p aria-live="polite" className="text-sm text-fg-muted">
           {status === "awaiting_payment" && "รอการชำระเงิน… หน้านี้จะไปต่อเองเมื่อจ่ายแล้ว"}
           {status === "cancelled" && "การชำระเงินหมดเวลาหรือไม่สำเร็จ สินค้ากลับไปขายตามปกติ"}
         </p>
-        <p className="text-xs text-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง กด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
-        <button type="button" className="btn-glass" onClick={onClose}>
+        <p className="text-xs text-fg-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง กด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
+        <button type="button" className="btn-outline w-full" onClick={onClose}>
           ปิด
         </button>
       </div>
@@ -55,26 +56,51 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
   );
 }
 
+// Nike-style expandable section with a line under it.
+function Accordion({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
+  return (
+    <details className="group border-b border-line" open={defaultOpen}>
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+        {title}
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-none transition-transform group-open:rotate-180">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="pb-6 text-[15px]">{children}</div>
+    </details>
+  );
+}
+
+function PhotoPlaceholder({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="1" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M21 16l-5-5-8 8" />
+    </svg>
+  );
+}
+
 export default function ProductView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const listing = useListing(id);
+  const { listings: all } = useListings();
   const { user } = useUser();
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (listing === undefined) return <main className="min-h-[60vh]" />;
+  if (listing === undefined) return <main className="theme-light min-h-[60vh]" />;
 
   if (!listing) {
     return (
-      <main className="mx-auto max-w-[1200px] px-[clamp(12px,3vw,32px)] py-14">
-        <div className="glass rounded-3xl p-8 text-center">
-          <p className="text-white">ไม่พบสินค้านี้</p>
-          <Link href="/" className="btn-gold mt-4">
-            กลับหน้าแรก
-          </Link>
-        </div>
+      <main className="theme-light page-width py-20 text-center">
+        <h1 className="text-2xl font-semibold">ไม่พบสินค้านี้</h1>
+        <p className="mt-2 text-fg-muted">ประกาศอาจถูกลบหรือขายไปแล้ว</p>
+        <Link href="/" className="btn-solid mt-6">
+          กลับหน้าแรก
+        </Link>
       </main>
     );
   }
@@ -82,6 +108,14 @@ export default function ProductView() {
   const badge = priceBadge(listing.price, listing.marketLow, listing.marketHigh);
   const isMine = Boolean(user && listing.sellerId === user.id);
   const unavailable = listing.status && listing.status !== "active";
+  const group = CATEGORY_GROUPS.find((g) => g.categories.includes(listing.category));
+
+  // "You may also like": same category first, then the rest of its group.
+  const others = (all ?? []).filter((l) => l.id !== listing.id && (l.status ?? "active") === "active");
+  const related = [
+    ...others.filter((l) => l.category === listing.category),
+    ...others.filter((l) => l.category !== listing.category && group?.categories.includes(l.category)),
+  ].slice(0, 4);
 
   const buy = async () => {
     if (!user) {
@@ -111,103 +145,172 @@ export default function ProductView() {
   else if (busy) buyLabel = "กำลังสร้างการชำระเงิน…";
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-[clamp(12px,3vw,32px)] pt-6 pb-14">
-      <Link href="/" className="flex min-h-11 items-center gap-1.5 self-start text-[#d5dce6]">
-        ← กลับไปผลการค้นหา
-      </Link>
+    <main className="theme-light pb-16">
+      <div className="page-width pt-6">
+        <div className="mx-auto max-w-[1100px]">
+          <nav aria-label="เส้นทาง" className="text-sm text-fg-muted">
+            <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <li>
+                <Link href="/" className="hover:text-fg">
+                  หน้าแรก
+                </Link>
+              </li>
+              {group && (
+                <>
+                  <li aria-hidden="true">/</li>
+                  <li>
+                    <Link href={`/?group=${encodeURIComponent(group.name)}#listings`} className="hover:text-fg">
+                      {group.name}
+                    </Link>
+                  </li>
+                </>
+              )}
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href={`/?cat=${encodeURIComponent(listing.category)}#listings`} className="hover:text-fg">
+                  {listing.category}
+                </Link>
+              </li>
+            </ol>
+          </nav>
 
-      <div className="flex flex-wrap items-start gap-6">
-        <section aria-label="รูปสินค้า" className="flex min-w-0 flex-[1_1_360px] flex-col gap-2.5">
-          <Tilt max={8}>
-            {listing.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={listing.photoUrl} alt={listing.title} className="aspect-square w-full rounded-[28px] border border-white/20 object-cover shadow-[0_30px_60px_rgba(0,0,0,0.35)]" />
-            ) : (
-              <div className="flex aspect-square items-center justify-center rounded-[28px] border border-white/20 bg-[linear-gradient(160deg,rgba(255,255,255,0.14),rgba(255,255,255,0.04))] text-sm text-muted shadow-[0_30px_60px_rgba(0,0,0,0.35)]">
-                [รูปสินค้า]
+          {/* Phones: title, photo, details (like Nike). Desktop: photo left, title and details right. */}
+          <div className="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="lg:col-start-2 lg:row-start-1">
+              <h1 className="text-2xl leading-snug font-semibold">{listing.title}</h1>
+              <p className="text-fg-muted">
+                {listing.category} · สภาพ{listing.condition}
+              </p>
+              <p className="mt-4 text-xl font-semibold">฿{formatBaht(listing.price)}</p>
+              <p className="mt-1 text-[15px]">
+                <span className={`tone-${badge.tone} font-semibold`}>{badge.label}</span>
+                <span className="text-fg-muted">
+                  {" "}
+                  · ช่วงราคาตลาด ฿{formatBaht(listing.marketLow)}–฿{formatBaht(listing.marketHigh)} (AI ประมาณการ)
+                </span>
+              </p>
+            </div>
+
+            <section aria-label="รูปสินค้า" className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+              {listing.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={listing.photoUrl} alt={listing.title} className="aspect-square w-full rounded-lg bg-surface object-cover" />
+              ) : (
+                <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-surface text-fg-muted/50">
+                  <PhotoPlaceholder size={72} />
+                </div>
+              )}
+            </section>
+
+            <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
+              {badge.tone === "warn" && (
+                <p className="flex gap-3 rounded-lg bg-surface p-4 text-[15px]">
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="tone-warn mt-0.5 flex-none">
+                    <path d="M12 3l10 18H2z" />
+                    <path d="M12 10v4M12 17.5v.5" />
+                  </svg>
+                  <span>
+                    <b className="tone-warn">ราคานี้ถูกกว่าตลาดมากผิดปกติ</b> ถ้าผู้ขายชวนให้โอนเงินหรือคุยนอกระบบ อย่าทำตาม และกดรายงานได้เลย
+                  </span>
+                </p>
+              )}
+
+              <section aria-labelledby="cost-title" className="rounded-lg border border-line p-4">
+                <h2 id="cost-title" className="font-semibold">
+                  ก่อนกดซื้อ เห็นครบ
+                </h2>
+                <dl className="mt-2 flex flex-col gap-1.5 text-[15px]">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-fg-muted">ราคาสินค้า</dt>
+                    <dd>฿{formatBaht(listing.price)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="flex-none text-fg-muted">ค่าส่ง</dt>
+                    <dd className="text-right">นัดรับในแคมปัส / ตกลงกับผู้ขาย</dd>
+                  </div>
+                  <div className="mt-1 flex justify-between gap-4 border-t border-line pt-2 font-semibold">
+                    <dt>ยอดชำระ</dt>
+                    <dd>฿{formatBaht(listing.price)}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <div className="flex flex-col gap-3">
+                {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+                <button
+                  type="button"
+                  className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={buy}
+                  disabled={busy || isMine || Boolean(listing.sample) || Boolean(unavailable)}
+                >
+                  {buyLabel}
+                </button>
+                {!listing.sample && <SaveButton listingId={listing.id} variant="pill" className="min-h-16 w-full text-base" />}
+                <ShareButton
+                  title={listing.title}
+                  className="mx-auto flex min-h-11 items-center gap-2 px-3 text-sm font-medium underline-offset-4 hover:underline"
+                />
+                <p className="text-center text-sm text-fg-muted">
+                  เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้
+                </p>
               </div>
-            )}
-          </Tilt>
-        </section>
 
-        <section className="glass-strong flex min-w-0 flex-[1_1_380px] flex-col gap-3.5 rounded-[30px] p-5.5">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="font-display text-[clamp(22px,2.6vw,30px)] leading-snug font-semibold text-white">{listing.title}</h1>
-            <div className="flex flex-none gap-2">
-              {!listing.sample && <SaveButton listingId={listing.id} />}
-              <ShareButton title={listing.title} />
+              <div className="flex flex-col gap-4 text-[15px]">
+                <p className="whitespace-pre-line">{listing.description}</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li>หมวด: {listing.category}</li>
+                  <li>สภาพ: {listing.condition}</li>
+                  {listing.weightKg ? <li>น้ำหนักประมาณ {listing.weightKg} กก.</li> : null}
+                </ul>
+              </div>
+
+              <div className="border-t border-line">
+                <Accordion title="ผู้ขาย" defaultOpen>
+                  <div className="flex items-center gap-3">
+                    <div aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface font-semibold">
+                      {listing.seller.name.replace(/[[\]]/g, "").charAt(0) || "ผ"}
+                    </div>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="font-semibold">{isMine ? "คุณ (ประกาศของคุณ)" : listing.seller.name}</span>
+                      <span className="text-sm text-fg-muted">ขายสำเร็จ {listing.seller.sales} ครั้ง</span>
+                    </div>
+                  </div>
+                  <p className={`mt-3 flex items-center gap-1.5 text-sm font-semibold ${listing.seller.verified ? "tone-fair" : "tone-warn"}`}>
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      {listing.seller.verified ? <path d="M5 12l5 5 9-10" /> : <path d="M12 7v6M12 16.5v.5" />}
+                    </svg>
+                    {listing.seller.verified ? "ยืนยันตัวตนแล้ว" : "ยังไม่ยืนยันตัวตน"}
+                  </p>
+                </Accordion>
+                <Accordion title="การจ่ายเงินและการคืนเงิน">
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>จ่ายผ่าน PromptPay ในระบบเท่านั้น</li>
+                    <li>เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ</li>
+                    <li>ตรวจสินค้าได้ {HOLD_HOURS} ชม. หลังผู้ขายส่งของ ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติ</li>
+                    <li>ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้</li>
+                  </ul>
+                  <Link href="/terms" className="mt-3 inline-block font-medium underline underline-offset-2">
+                    อ่านข้อตกลงและนโยบายคืนเงิน
+                  </Link>
+                </Accordion>
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-display text-[34px] font-bold text-white">{formatBaht(listing.price)} บาท</span>
-            <span className={`badge badge-${badge.tone}`}>{badge.label}</span>
-          </div>
-          <span className="text-sm text-[#d5dce6]">
-            ช่วงราคาตลาดของสินค้าแบบนี้ {formatBaht(listing.marketLow)}–{formatBaht(listing.marketHigh)} บาท (AI ประมาณการ)
-          </span>
-          {badge.tone === "warn" && (
-            <p className="rounded-2xl border border-[rgba(255,150,130,0.45)] bg-[rgba(255,120,100,0.12)] px-3.5 py-3 text-sm text-[#ffd6cf]">
-              ราคานี้ถูกกว่าตลาดมากผิดปกติ ถ้าผู้ขายชวนให้โอนเงินหรือคุยนอกระบบ อย่าทำตาม และกดรายงานได้เลย
-            </p>
-          )}
+        </div>
 
-          <div className="glass-dark flex items-center gap-3 rounded-[20px] p-3">
-            <div aria-hidden="true" className="font-display flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/15 font-semibold text-white">
-              {listing.seller.name.replace(/[[\]]/g, "").charAt(0) || "ผ"}
+        {related.length > 0 && (
+          <section aria-labelledby="related-title" className="pt-20">
+            <h2 id="related-title" className="text-2xl font-semibold">
+              สินค้าที่คุณอาจสนใจ
+            </h2>
+            <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-4 md:gap-x-3">
+              {related.map((l) => (
+                <ListingCard key={l.id} listing={l} />
+              ))}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold text-white">{isMine ? "คุณ (ประกาศของคุณ)" : listing.seller.name}</span>
-              <span className="text-[13px] text-[#d5dce6]">ขายสำเร็จ {listing.seller.sales} ครั้ง</span>
-            </div>
-            {listing.seller.verified ? (
-              <span className="badge badge-neutral text-gold-soft">ยืนยันตัวตน</span>
-            ) : (
-              <span className="badge badge-warn">ยังไม่ยืนยันตัวตน</span>
-            )}
-          </div>
-
-          <div className="glass-dark flex flex-col gap-1.5 rounded-[20px] px-4 py-3.5">
-            <span className="text-[13px] font-semibold text-gold-soft">ก่อนกดซื้อ เห็นครบ</span>
-            <div className="flex justify-between">
-              <span className="text-[#d5dce6]">ราคาสินค้า</span>
-              <span className="text-white">{formatBaht(listing.price)} บาท</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#d5dce6]">ค่าส่ง</span>
-              <span className="text-white">นัดรับในแคมปัส / ตกลงกับผู้ขาย</span>
-            </div>
-            <div className="flex justify-between border-t border-white/15 pt-1.5">
-              <b className="text-white">ยอดชำระ</b>
-              <b className="text-[#f3c64a]">{formatBaht(listing.price)} บาท</b>
-            </div>
-            <span className="text-[13px] text-muted">ตรวจสินค้าได้ 72 ชม. หลังผู้ขายส่งของ ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติ</span>
-          </div>
-
-          <p className="rounded-[18px] border border-[rgba(110,220,140,0.3)] bg-[rgba(110,220,140,0.1)] px-3.5 py-3 text-sm text-[#d9f3df]">
-            เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้
-          </p>
-
-          {error && <p className="rounded-2xl bg-[rgba(255,120,100,0.15)] px-3.5 py-2.5 text-sm text-[#ffd6cf]">{error}</p>}
-
-          <button
-            type="button"
-            className="btn-gold min-h-[54px] text-lg"
-            onClick={buy}
-            disabled={busy || isMine || Boolean(listing.sample) || Boolean(unavailable)}
-          >
-            {buyLabel}
-          </button>
-        </section>
+          </section>
+        )}
       </div>
-
-      <section className="glass flex flex-col gap-2.5 rounded-[28px] p-5.5">
-        <h2 className="font-display text-xl font-semibold text-white">รายละเอียด</h2>
-        <p className="text-[#d5dce6]">{listing.description}</p>
-        <p className="text-sm text-muted">
-          หมวด: {listing.category} · สภาพ: {listing.condition}
-          {listing.weightKg ? ` · น้ำหนักประมาณ ${listing.weightKg} กก.` : ""}
-        </p>
-      </section>
 
       {checkout && <PromptPayDialog checkout={checkout} onClose={() => setCheckout(null)} />}
     </main>
