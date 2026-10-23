@@ -44,6 +44,8 @@ html {
   --tone-warn: #ffb8aa;
   --focus: #f3d57a;
   --accent: #e4b028;
+  --field-bg: rgba(11, 24, 73, 0.45);
+  --field-border: rgba(255, 255, 255, 0.25);
 }
 
 /* Light theme: warm cream, black type and orange accent (PULSE-style), with Nike-style layout.
@@ -65,6 +67,8 @@ html {
   --tone-high: #c2410c;
   --tone-warn: #c8000a;
   --focus: #111111;
+  --field-bg: #fffdf8;
+  --field-border: #c4b9a7;
 }
 
 :root:has(.theme-light) ::selection {
@@ -278,19 +282,22 @@ body {
   color: #e9edf2;
 }
 
-.field {
-  min-height: 44px;
-  width: 100%;
-  padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(11, 24, 73, 0.45);
-  color: #fff;
-  font: inherit;
-}
-.field:focus {
-  outline: 2px solid var(--color-gold-soft);
-  outline-offset: 1px;
+/* Text inputs and selects. In the components layer so utilities (w-*, py-*, text-*) can adjust them. */
+@layer components {
+  .field {
+    min-height: 44px;
+    width: 100%;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--field-border);
+    background: var(--field-bg);
+    color: var(--fg);
+    font: inherit;
+  }
+  .field:focus {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
 }
 
 /* Sell page: a light sweeping over the photo while the AI scans */
@@ -307,8 +314,8 @@ body {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, #f3d57a, transparent);
-  box-shadow: 0 0 18px 6px rgba(228, 176, 40, 0.45);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--accent) 45%, transparent);
   animation: scan-sweep 1.6s ease-in-out infinite alternate;
 }
 
