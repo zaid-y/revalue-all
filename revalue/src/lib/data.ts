@@ -180,6 +180,62 @@ export function useMyListings(userId: string | undefined) {
   return { listings, reload };
 }
 
+// A seller's public shop: everything they listed that isn't removed (on sale, reserved and sold).
+// Demo mode: the sample listings form one sample shop.
+export function useSellerListings(sellerId: string, sampleShopId: string) {
+  const [listings, setListings] = useState<Listing[] | null>(null);
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      queueMicrotask(() => setListings(sellerId === sampleShopId ? SAMPLE_LISTINGS : []));
+      return;
+    }
+    supabase
+      .from("listings")
+      .select(LISTING_COLUMNS)
+      .eq("seller_id", sellerId)
+      .neq("status", "removed")
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data }) => setListings(((data ?? []) as unknown as ListingRow[]).map(toListing)));
+  }, [sellerId, sampleShopId]);
+  return listings;
+}
+
+export type PublicProfile = { displayName: string; university: string | null; verified: boolean; salesCount: number; joined: string | null };
+
+export function useProfile(id: string, sample?: PublicProfile) {
+  const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      queueMicrotask(() => setProfile(sample ?? null));
+      return;
+    }
+    supabase
+      .from("profiles")
+      .select("display_name, university, verified, sales_count, created_at")
+      .eq("id", id)
+      .maybeSingle()
+      .then(({ data }) =>
+        setProfile(
+          data
+            ? {
+                displayName: data.display_name as string,
+                university: (data.university as string | null) ?? null,
+                verified: Boolean(data.verified),
+                salesCount: (data.sales_count as number) ?? 0,
+                joined: (data.created_at as string) ?? null,
+              }
+            : (sample ?? null),
+        ),
+      );
+    // `sample` is a constant object from the caller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  return profile;
+}
+
 // Sellers may change price or remove a listing only while it's active (enforced by RLS too).
 export async function updateMyListing(id: string, fields: { price?: number; status?: "removed" }) {
   const supabase = getSupabase();

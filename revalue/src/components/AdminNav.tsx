@@ -4,6 +4,8 @@ const PAGES = [
   { href: "/admin/products", label: "สินค้าทั้งหมด" },
   { href: "/admin/disputes", label: "เคสข้อพิพาท" },
   { href: "/admin/wallet", label: "เติม-ถอนคอยน์" },
+  { href: "/admin/verify", label: "ยืนยันตัวตน" },
+  { href: "/admin/support", label: "ทีมซัพพอร์ต" },
 ];
 
 // Tabs between the staff pages; `current` is the page being shown.

@@ -47,6 +47,12 @@ export default function AccountButton() {
         <Link href="/saved" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           ที่บันทึกไว้
         </Link>
+        <Link href="/seller" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+          ร้านของฉัน
+        </Link>
+        <Link href="/chat" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+          แชต
+        </Link>
         <Link href="/orders" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           คำสั่งซื้อ
         </Link>

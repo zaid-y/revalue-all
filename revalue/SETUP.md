@@ -62,6 +62,7 @@ Running it again skips listings that account already has. Remove samples later f
 - **PDPA.** The privacy policy and terms pages are drafts and need a lawyer's review.
 - **ETDA.** Digital platform services must check the Royal Decree on Digital Platform Services and notify ETDA if it applies.
 - **Coin wallet.** The top-up and withdraw screens run on mock data only. See `WALLET.md` for the backend plan and the licence it needs.
+- **Chat, shops, reviews, identity checks.** The screens run on demo data in the browser. See `SELLER-SHOP.md` for the tables and routes the backend needs.
 
 ## Deploying (live site)
 

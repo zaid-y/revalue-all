@@ -6,9 +6,11 @@ import { useUser } from "@/lib/data";
 import { formatBaht } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
+import { ChatForOrder } from "@/components/ChatWithSeller";
 
 type Order = {
   id: string;
+  listing_id: string;
   buyer_id: string;
   seller_id: string;
   title: string;
@@ -146,6 +148,8 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
         </div>
         <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
       </div>
+
+      {order.status !== "awaiting_payment" && order.status !== "cancelled" && <ChatForOrder order={order} />}
 
       {!["cancelled", "refunded"].includes(order.status) && (
         <ol className="flex flex-col">

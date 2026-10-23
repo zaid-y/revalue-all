@@ -1,0 +1,125 @@
+// Seller shop rules: money summary, ratings and identity checks.
+// No imports, so `npm test` can run it directly.
+
+export type OrderStatus = "awaiting_payment" | "held" | "shipped" | "released" | "dispute" | "refunded" | "cancelled";
+export type PayoutStatus = "waiting_account" | "queued" | "paid" | "failed";
+
+export type SellerOrder = {
+  id: string;
+  listing_id: string;
+  seller_id: string;
+  buyer_id: string;
+  title: string;
+  amount: number;
+  status: OrderStatus;
+  created_at: string;
+  shipped_at?: string | null;
+  released_at?: string | null;
+  tracking_number?: string | null;
+  payout_to?: "seller" | "buyer" | null;
+  payout_status?: PayoutStatus | null;
+  payout_amount?: number | null;
+};
+
+// Paid by the buyer, not finished yet: the money is held by ReValue.
+export const PENDING: OrderStatus[] = ["held", "shipped", "dispute"];
+
+const sellerGets = (o: SellerOrder) => (o.payout_to === "seller" && o.payout_amount != null ? o.payout_amount : o.amount);
+
+export type SellerSummary = {
+  soldCount: number;
+  soldTotal: number; // every released sale
+  paidOut: number; // already in the seller's bank account
+  transferring: number; // released, transfer queued, waiting for an account, or retrying
+  pendingCount: number;
+  pendingTotal: number; // paid by buyers, still held
+  balanced: boolean; // soldTotal === paidOut + transferring
+  payouts: SellerOrder[]; // transfer history, newest first
+};
+
+// Everything on the shop's money panel comes from the seller's orders, so the numbers
+// always add up: sold = transferred + still transferring.
+export function sellerSummary(orders: SellerOrder[]): SellerSummary {
+  const released = orders.filter((o) => o.status === "released");
+  const pending = orders.filter((o) => PENDING.includes(o.status));
+  const soldTotal = released.reduce((s, o) => s + sellerGets(o), 0);
+  const paidOut = released.filter((o) => o.payout_status === "paid").reduce((s, o) => s + sellerGets(o), 0);
+  const transferring = released.filter((o) => o.payout_status !== "paid").reduce((s, o) => s + sellerGets(o), 0);
+  const time = (o: SellerOrder) => new Date(o.released_at ?? o.created_at).getTime();
+  return {
+    soldCount: released.length,
+    soldTotal,
+    paidOut,
+    transferring,
+    pendingCount: pending.length,
+    pendingTotal: pending.reduce((s, o) => s + o.amount, 0),
+    balanced: soldTotal === paidOut + transferring,
+    payouts: [...released].sort((a, b) => time(b) - time(a)),
+  };
+}
+
+export const PAYOUT_LABEL: Record<PayoutStatus | "none", { text: string; tone: "fair" | "high" | "warn" | "neutral" }> = {
+  paid: { text: "โอนเข้าบัญชีแล้ว", tone: "fair" },
+  queued: { text: "กำลังโอน (1–2 วันทำการ)", tone: "high" },
+  waiting_account: { text: "รอเพิ่มบัญชีรับเงิน", tone: "warn" },
+  failed: { text: "โอนไม่สำเร็จ · ระบบจะลองใหม่", tone: "warn" },
+  none: { text: "รอเริ่มโอน", tone: "neutral" },
+};
+
+// ─── Ratings ────────────────────────────────────────────────────────────────
+
+export type RatingSummary = { count: number; average: number; byStar: [number, number, number, number, number] };
+
+// byStar[0] is the number of 1-star reviews … byStar[4] the 5-star ones. Average to one decimal.
+export function ratingSummary(ratings: number[]): RatingSummary {
+  const byStar: RatingSummary["byStar"] = [0, 0, 0, 0, 0];
+  for (const r of ratings) if (r >= 1 && r <= 5) byStar[Math.round(r) - 1]++;
+  const count = byStar.reduce((a, b) => a + b, 0);
+  const sum = byStar.reduce((s, n, i) => s + n * (i + 1), 0);
+  return { count, average: count ? Math.round((sum / count) * 10) / 10 : 0, byStar };
+}
+
+// ─── Identity check (seller verification) ───────────────────────────────────
+
+export const digits = (s: string) => s.replace(/\D/g, "");
+
+// Thai national ID: 13 digits, the last one a checksum of the first 12.
+export function thaiIdValid(input: string): boolean {
+  const id = digits(input);
+  if (id.length !== 13) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(id[i]) * (13 - i);
+  return (11 - (sum % 11)) % 10 === Number(id[12]);
+}
+
+// 1-2345-67890-12-3, the way it is printed on the card.
+export function formatThaiId(input: string): string {
+  const d = digits(input).slice(0, 13);
+  const parts = [d.slice(0, 1), d.slice(1, 5), d.slice(5, 10), d.slice(10, 12), d.slice(12, 13)];
+  return parts.filter(Boolean).join("-");
+}
+
+export const maskThaiId = (input: string) => `x-xxxx-xxxxx-${digits(input).slice(10, 12)}-${digits(input).slice(12, 13)}`;
+
+export type KycInput = { fullName: string; idNumber: string; idPhoto: string | null; selfie: string | null; consent: boolean };
+
+// One Thai message per problem field; an empty object means the form can be sent.
+export function checkKyc(k: KycInput): Partial<Record<keyof KycInput, string>> {
+  const e: Partial<Record<keyof KycInput, string>> = {};
+  const name = k.fullName.trim();
+  if (!name) e.fullName = "กรอกชื่อ-นามสกุลตามบัตรประชาชน";
+  else if (/\d/.test(name) || !/\s/.test(name)) e.fullName = "ใส่ทั้งชื่อและนามสกุล เว้นวรรคระหว่างกัน";
+  if (!digits(k.idNumber)) e.idNumber = "กรอกเลขบัตรประชาชน 13 หลัก";
+  else if (!thaiIdValid(k.idNumber)) e.idNumber = "เลขบัตรไม่ถูกต้อง ตรวจอีกครั้ง";
+  if (!k.idPhoto) e.idPhoto = "ถ่ายรูปหน้าบัตรประชาชน";
+  if (!k.selfie) e.selfie = "ถ่ายรูปตัวเองคู่กับบัตร";
+  if (!k.consent) e.consent = "ต้องยอมรับก่อนส่งข้อมูล";
+  return e;
+}
+
+// ─── Support topics (chat → support team) ───────────────────────────────────
+
+export const SUPPORT_TOPICS = {
+  buyer: ["ยังไม่ได้รับของ", "ของไม่ตรงประกาศ", "ผู้ขายไม่ตอบ", "อื่นๆ"],
+  seller: ["ผู้ซื้อไม่กดรับของ", "ปัญหาการจัดส่ง", "ผู้ซื้อไม่ตอบ", "อื่นๆ"],
+} as const;

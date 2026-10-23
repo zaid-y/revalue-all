@@ -12,6 +12,7 @@ import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
 import Breadcrumb from "./Breadcrumb";
 import ListingCard from "./ListingCard";
 import SaveButton from "./SaveButton";
+import { ChatWithSeller, SellerShopLink } from "./ChatWithSeller";
 import ShareButton from "./ShareButton";
 
 type Checkout = { orderId: string; qrUrl: string | null; expiresAt?: string; price?: number; fee?: number; total?: number };
@@ -287,6 +288,7 @@ export default function ProductView() {
                     )}
                   </div>
                 )}
+                <ChatWithSeller listing={listing} className="min-h-16 w-full text-base" />
                 {!listing.sample && <SaveButton listingId={listing.id} variant="pill" className="min-h-16 w-full text-base" />}
                 <ShareButton
                   title={listing.title}
@@ -323,6 +325,7 @@ export default function ProductView() {
                     </svg>
                     {listing.seller.verified ? "ยืนยันตัวตนแล้ว" : "ยังไม่ยืนยันตัวตน"}
                   </p>
+                  <SellerShopLink listing={listing} />
                 </Accordion>
                 <Accordion title="การจ่ายเงินและการคืนเงิน">
                   <ul className="list-disc space-y-1 pl-6">

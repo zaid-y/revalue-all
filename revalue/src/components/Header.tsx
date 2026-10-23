@@ -364,7 +364,9 @@ function MobileMenu() {
               <ul className="mt-4 flex flex-col border-t border-line pt-4">
                 {[
                   ["/sell", "ลงขาย"],
+                  ["/chat", "แชต"],
                   ["/orders", "คำสั่งซื้อ"],
+                  ["/seller", "ร้านของฉัน"],
                   ["/wallet", "กระเป๋าคอยน์"],
                   ["/saved", "ที่บันทึกไว้"],
                   ["/my-listings", "ประกาศของฉัน"],
@@ -395,6 +397,10 @@ export default function Header() {
         <div className="page-width flex h-9 items-center justify-end gap-2 text-xs font-medium">
           <Link href="/sell" className="inline-flex min-h-6 items-center hover:text-fg-muted">
             ลงขาย
+          </Link>
+          <Divider />
+          <Link href="/seller" className="inline-flex min-h-6 items-center hover:text-fg-muted">
+            ร้านของฉัน
           </Link>
           <Divider />
           <Link href="/orders" className="inline-flex min-h-6 items-center hover:text-fg-muted">
@@ -434,6 +440,9 @@ export default function Header() {
           <div className="ml-auto flex flex-none items-center gap-1 md:ml-0">
             <IconLink href="/saved" label="ที่บันทึกไว้">
               <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" />
+            </IconLink>
+            <IconLink href="/chat" label="แชต">
+              <path d="M4 5h16v11H9l-5 4z" />
             </IconLink>
             <IconLink href="/orders" label="คำสั่งซื้อ">
               <path d="M5 8h14l-1 12H6z" />
