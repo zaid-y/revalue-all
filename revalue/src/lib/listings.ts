@@ -173,3 +173,26 @@ export const SAMPLE_LISTINGS: Listing[] = [
     sample: true,
   },
 ];
+
+// Search filters parsed from what the buyer typed or said (see /api/search).
+export type Filters = {
+  keywords: string[];
+  category: string | null;
+  maxPrice: number | null;
+  minWeightKg: number | null;
+};
+
+// Shared by the marketplace and the voice assistant, so both find the same products.
+export function matches(l: Listing, f: Filters) {
+  if (f.category && l.category !== f.category) return false;
+  if (f.maxPrice != null && l.price > f.maxPrice) return false;
+  if (f.minWeightKg != null && (l.weightKg ?? 0) < f.minWeightKg) return false;
+  if (f.keywords.length) {
+    const text = `${l.title} ${l.description} ${l.category}`;
+    if (!f.keywords.some((k) => text.includes(k))) return false;
+  }
+  return true;
+}
+
+// How far a price sits from the middle of its market range (0 = right in the middle).
+export const fairness = (l: Listing) => Math.abs(l.price - (l.marketLow + l.marketHigh) / 2) / Math.max(1, l.marketHigh);

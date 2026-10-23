@@ -1,0 +1,176 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { formatBaht } from "@/lib/listings";
+import { useVoiceInput } from "@/lib/useVoiceInput";
+
+type Found = { id: string; title: string; price: number; photoUrl: string | null; badge: { label: string; tone: string } };
+type Msg = { role: "user" | "assistant"; content: string; results?: Found[] };
+
+// Read by the sell page after the photo scan.
+export const VOICE_SELL_KEY = "revalue.voiceSell";
+
+function speak(text: string) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "th-TH";
+  speechSynthesis.speak(u);
+}
+
+const MicIcon = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0" />
+    <path d="M12 18v3" />
+  </svg>
+);
+
+// Floating "talk to shop or sell" helper, on every page.
+export default function VoiceAssistant() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [msgs, busy]);
+  useEffect(() => {
+    if (!open || muted) window.speechSynthesis?.cancel();
+  }, [open, muted]);
+
+  const send = async (said: string) => {
+    const content = said.trim();
+    if (!content || busy) return;
+    const history = [...msgs, { role: "user" as const, content }];
+    setMsgs(history);
+    setText("");
+    setBusy(true);
+    let reply = "ผู้ช่วยตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง";
+    let results: Found[] = [];
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+      });
+      const data = await res.json();
+      if (!res.ok) reply = data.error ?? reply;
+      else {
+        reply = data.reply;
+        results = data.results ?? [];
+        if (data.intent === "sell" && data.sell) {
+          try {
+            sessionStorage.setItem(VOICE_SELL_KEY, JSON.stringify(data.sell));
+            window.dispatchEvent(new Event(VOICE_SELL_KEY));
+          } catch {}
+          router.push("/sell");
+          setOpen(false); // let the sell page's "details from your voice" note show
+        }
+      }
+    } catch {}
+    setMsgs([...history, { role: "assistant", content: reply, results }]);
+    setBusy(false);
+    if (!muted) speak(reply);
+  };
+
+  const voice = useVoiceInput(send);
+
+  return (
+    <>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="คุยกับผู้ช่วย AI"
+          className="fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-inverse text-on-inverse shadow-lg transition-opacity hover:opacity-80 md:bottom-6"
+        >
+          <MicIcon />
+        </button>
+      )}
+      {open && (
+        <section
+          aria-label="ผู้ช่วย AI"
+          className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-line bg-[var(--header-bg)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+        >
+          <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+            <h2 className="flex-1 font-semibold">ผู้ช่วย AI</h2>
+            <button
+              type="button"
+              onClick={() => setMuted(!muted)}
+              aria-pressed={muted}
+              className="min-h-11 rounded-full px-3 text-sm text-fg-muted hover:text-fg"
+            >
+              {muted ? "เปิดเสียง" : "ปิดเสียง"}
+            </button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="ปิดผู้ช่วย" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface">
+              ✕
+            </button>
+          </header>
+
+          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+            {msgs.length === 0 && (
+              <p className="text-sm text-fg-muted">
+                กดไมค์แล้วพูดได้เลย เช่น “อยากได้คีย์บอร์ดเกมมิ่ง งบไม่เกิน 1000” หรือ “อยากขายหูฟัง ใช้มาปีนึง อยากได้ 800”
+              </p>
+            )}
+            {msgs.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "text-right" : ""}>
+                <p className={`inline-block max-w-[85%] rounded-2xl px-3 py-2 text-left text-sm ${m.role === "user" ? "bg-inverse text-on-inverse" : "bg-surface"}`}>
+                  {m.content}
+                </p>
+                {m.results?.map((r) => (
+                  <Link key={r.id} href={`/product/${r.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-surface p-2 hover:bg-surface-strong">
+                    {r.photoUrl && <img src={r.photoUrl} alt="" className="h-12 w-12 flex-none rounded-xl object-cover" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{r.title}</span>
+                      <span className="text-sm">฿{formatBaht(r.price)} </span>
+                      <span className={`text-xs tone-${r.badge.tone}`}>{r.badge.label}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+            {busy && <p className="text-sm text-fg-muted">กำลังคิด…</p>}
+            <div ref={end} />
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(text);
+            }}
+            className="flex items-center gap-2 border-t border-line p-3"
+          >
+            <label htmlFor="assistant-text" className="sr-only">
+              พิมพ์ถึงผู้ช่วย
+            </label>
+            <input
+              id="assistant-text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={voice.listening ? "กำลังฟัง… พูดได้เลย" : "พิมพ์หรือกดไมค์"}
+              className="field min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              onClick={voice.toggle}
+              disabled={busy}
+              aria-label={voice.listening ? "หยุดฟัง" : "พูด"}
+              aria-pressed={voice.listening}
+              className={`flex h-12 w-12 flex-none items-center justify-center rounded-full bg-inverse text-on-inverse ${voice.listening ? "animate-pulse" : ""}`}
+            >
+              <MicIcon />
+            </button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}

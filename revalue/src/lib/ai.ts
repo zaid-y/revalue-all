@@ -234,3 +234,64 @@ export async function parseSearch(query: string): Promise<SearchFilters> {
   searchCache.set(key, filters);
   return filters;
 }
+
+// ─── Voice assistant ────────────────────────────────────────────────────────
+// One turn of the floating assistant: what the person wants (shop, sell, or a question),
+// search filters for shopping (follow-ups refine the previous ones), details for selling,
+// and a short Thai reply that is read aloud. The server adds the matching products.
+
+export const AssistantTurnSchema = z.object({
+  intent: z.enum(["search", "sell", "chat"]).describe("search = อยากซื้อ/หาของ, sell = อยากขายของ, chat = ถามเรื่องอื่น"),
+  reply: z.string().describe("คำตอบภาษาไทยสั้นๆ 1-2 ประโยค เป็นภาษาพูดที่อ่านออกเสียงได้ ไม่ใส่สัญลักษณ์หรือลิสต์"),
+  filters: SearchFiltersSchema.nullable().describe("เมื่อ intent = search: ตัวกรองค้นหา รวมเงื่อนไขจากข้อความก่อนหน้าที่ยังใช้อยู่"),
+  sell: z
+    .object({
+      title: z.string().nullable().describe("ชื่อสินค้าสั้นๆ ถ้าผู้ใช้บอก"),
+      description: z.string().nullable().describe("รายละเอียดตามที่ผู้ใช้เล่า เช่น อายุการใช้งาน ตำหนิ อุปกรณ์ที่ให้"),
+      condition: z.enum(["ดีมาก", "ดี", "พอใช้"]).nullable(),
+      price: z.number().int().nullable().describe("ราคาที่อยากขายเป็นบาท ถ้าผู้ใช้บอก"),
+    })
+    .nullable()
+    .describe("เมื่อ intent = sell: รายละเอียดที่ได้จากคำพูด"),
+});
+export type AssistantTurn = z.infer<typeof AssistantTurnSchema>;
+export type AssistantMessage = { role: "user" | "assistant"; content: string };
+
+const ASSISTANT_PROMPT = `คุณคือผู้ช่วยเสียงของ ReValue ตลาดซื้อขายของมือสองสำหรับนักศึกษาไทย พูดภาษาไทยเป็นกันเอง สั้น และชัด
+- ถ้าผู้ใช้อยากซื้อหรือหาของ: intent = search ใส่ filters (คำค้นสั้นๆ ที่น่าจะอยู่ในชื่อสินค้า ทั้งไทยและอังกฤษถ้าเหมาะ) ถ้าเป็นคำถามต่อเนื่อง เช่น "ถูกกว่านี้มีไหม" ให้ใช้เงื่อนไขเดิมแล้วปรับตามที่ขอ reply เป็นประโยคนำสั้นๆ เช่น "ได้เลย กำลังหาเก้าอี้เกมมิ่งงบไม่เกินสามพันบาท" ห้ามแต่งชื่อสินค้าหรือราคาเอง ระบบจะบอกผลเอง
+- ถ้าผู้ใช้อยากขายของ: intent = sell ใส่ sell จากสิ่งที่ผู้ใช้เล่า reply บอกว่าจะพาไปหน้าลงขายและให้ถ่ายรูปสินค้า
+- เรื่องอื่น: intent = chat ตอบสั้นๆ จากข้อมูลนี้เท่านั้น: จ่ายผ่าน PromptPay หรือคอยน์ในระบบเท่านั้น เงินถูกกักไว้จนผู้ซื้อได้ของหรือครบ 72 ชั่วโมง ผู้ซื้อจ่ายค่าคุ้มครอง 5% ถ้าไม่ได้ของหรือของไม่ตรงประกาศ เปิดเคสได้และได้เงินคืนเต็มจำนวน ทุกประกาศมีป้ายบอกว่าราคาเหมาะสมไหม อย่าโอนเงินนอกระบบ ถ้าไม่รู้ให้บอกตรงๆ
+
+${CATEGORY_GUIDE}`;
+
+async function claudeAssistant(messages: AssistantMessage[]): Promise<AssistantTurn> {
+  try {
+    const response = await getClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 2000,
+      ...FALLBACK,
+      output_config: { effort: "low", format: betaZodOutputFormat(AssistantTurnSchema) },
+      system: ASSISTANT_PROMPT,
+      messages,
+    });
+    if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("AI ไม่สามารถตอบข้อความนี้ได้");
+    return response.parsed_output;
+  } catch (err) {
+    throw claudeError(err);
+  }
+}
+
+export function assistantTurn(messages: AssistantMessage[]): Promise<AssistantTurn> {
+  return withProviders(
+    () => claudeAssistant(messages),
+    // Lite model first: a conversation needs quick answers.
+    () =>
+      geminiJson(
+        [GEMINI_LITE_MODEL, GEMINI_MODEL],
+        AssistantTurnSchema,
+        messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        ASSISTANT_PROMPT,
+        ThinkingLevel.LOW,
+      ),
+  );
+}

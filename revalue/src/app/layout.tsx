@@ -3,6 +3,7 @@ import { Anton, Inter, Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import BottomNav from "@/components/BottomNav";
+import VoiceAssistant from "@/components/VoiceAssistant";
 import Header from "@/components/Header";
 import "./globals.css";
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <Suspense fallback={null}>
           <BottomNav />
+          <VoiceAssistant />
         </Suspense>
       </body>
     </html>

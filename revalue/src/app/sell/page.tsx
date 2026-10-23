@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { DetectedItem } from "@/lib/ai";
+import type { AssistantTurn, DetectedItem } from "@/lib/ai";
 import { HOLD_HOURS } from "@/lib/config";
 import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
+import { VOICE_SELL_KEY } from "@/components/VoiceAssistant";
 
 type Strategy = "priceFast" | "priceMid" | "priceHigh";
 const STRATEGIES: { id: Strategy; label: string }[] = [
@@ -72,6 +73,21 @@ export default function SellPage() {
   const [justPosted, setJustPosted] = useState<{ id: string; title: string } | null>(null);
   const { user } = useUser();
   const dbReady = Boolean(getSupabase());
+  // Details said to the voice assistant, applied to the first item after the scan.
+  const [spoken, setSpoken] = useState<AssistantTurn["sell"]>(null);
+
+  useEffect(() => {
+    const read = () => {
+      try {
+        const raw = sessionStorage.getItem(VOICE_SELL_KEY);
+        if (raw) setSpoken(JSON.parse(raw));
+      } catch {}
+    };
+    read();
+    // The assistant also fires this when you're already on this page.
+    window.addEventListener(VOICE_SELL_KEY, read);
+    return () => window.removeEventListener(VOICE_SELL_KEY, read);
+  }, []);
 
   // Restore a scan saved before a login redirect.
   useEffect(() => {
@@ -124,6 +140,20 @@ export default function SellPage() {
         price: String(item.priceMid),
         photo: photos[i],
       }));
+      if (spoken) {
+        const d = next[0];
+        next[0] = {
+          ...d,
+          title: spoken.title && !d.title.includes(spoken.title) ? spoken.title : d.title,
+          description: spoken.description ? `${spoken.description}\n\n${d.description}` : d.description,
+          condition: spoken.condition ?? d.condition,
+          price: spoken.price ? String(spoken.price) : d.price,
+        };
+        setSpoken(null);
+        try {
+          sessionStorage.removeItem(VOICE_SELL_KEY);
+        } catch {}
+      }
       setDrafts(next);
       setSelected(0);
       setNotice(data.demo ? `โหมดตัวอย่าง: ${data.notice} จึงแสดงผลตัวอย่างแทนการวิเคราะห์รูปจริง` : null);
@@ -198,6 +228,14 @@ export default function SellPage() {
           <div className="flex flex-col gap-2">
             <Breadcrumb items={[{ label: "ลงขาย" }]} />
             <h1 className="type-h1">ลงขายด้วยรูปเดียว</h1>
+            {spoken && (
+              <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm">
+                <b>รายละเอียดจากเสียง:</b>{" "}
+                {[spoken.title, spoken.description, spoken.condition, spoken.price && `${formatBaht(spoken.price)} บาท`].filter(Boolean).join(" · ")}
+                <br />
+                <span className="text-fg-muted">ถ่ายรูปของชิ้นนี้ แล้วระบบจะใส่รายละเอียดเหล่านี้ให้</span>
+              </p>
+            )}
             <p className="max-w-[640px] text-fg-muted">
               ถ่ายของชิ้นเดียว หรือทั้งตู้ AI แยกทุกชิ้น ตัดรูปให้แต่ละชิ้น ประเมินราคา และเขียนประกาศให้ ลองสแกนได้เลยไม่ต้องสมัคร
             </p>
