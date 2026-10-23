@@ -34,8 +34,17 @@ Webhooks (optional): Opn can't reach `localhost`. Once the site is deployed, add
 ## 3. Put the keys in the app
 
 1. In the `revalue` folder, copy `.env.example` to `.env.local`.
-2. Paste the values. Add `ANTHROPIC_API_KEY` too if you want real AI photo analysis.
+2. Paste the values. For real AI photo analysis and search, add a free `GEMINI_API_KEY` from https://aistudio.google.com/apikey (or a paid `ANTHROPIC_API_KEY`).
 3. Restart the dev server.
+
+### Optional: add sample products
+
+A new database is empty. To fill it with the 8 sample listings (each with a drawn photo marked ตัวอย่าง):
+
+1. Start the app and sign up once, so there is an account to post them under.
+2. In the `revalue` folder run `npm run seed`. To post them under a specific account, run `npm run seed -- "<display name>"`.
+
+Running it again skips listings that account already has. Remove samples later from **ประกาศของฉัน**.
 
 ## 4. Try the whole flow
 
