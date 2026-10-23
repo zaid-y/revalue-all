@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // Phone: opens the system share sheet (LINE, Messenger…). PC: copies the link.
-export default function ShareButton({ title, className = "btn-glass" }: { title: string; className?: string }) {
+export default function ShareButton({ title, className = "btn-outline" }: { title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button

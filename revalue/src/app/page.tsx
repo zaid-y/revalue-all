@@ -9,7 +9,7 @@ const TRUST = [
 
 export default function Home() {
   return (
-    <main className="theme-light pb-16">
+    <main className="pb-16">
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <HomeContent />
       </Suspense>

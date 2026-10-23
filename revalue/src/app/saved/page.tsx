@@ -15,12 +15,12 @@ export default function SavedPage() {
 
   let body: React.ReactNode;
   if (!getSupabase()) {
-    body = <div className="glass rounded-3xl p-8 text-center text-[#d5dce6]">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
+    body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">เข้าสู่ระบบเพื่อดูของที่บันทึกไว้</p>
-        <Link href="/login?next=/saved" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูของที่บันทึกไว้</p>
+        <Link href="/login?next=/saved" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
       </div>
@@ -29,17 +29,17 @@ export default function SavedPage() {
     body = <div className="min-h-40" />;
   } else if (!shown.length) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">ยังไม่มีของที่บันทึกไว้</p>
-        <p className="text-sm text-muted">กดรูปหัวใจบนประกาศที่สนใจ แล้วกลับมาดูที่นี่ได้</p>
-        <Link href="/" className="btn-gold">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">ยังไม่มีของที่บันทึกไว้</p>
+        <p className="text-fg-muted">กดรูปหัวใจบนประกาศที่สนใจ แล้วกลับมาดูที่นี่ได้</p>
+        <Link href="/" className="btn-solid mt-1">
           ไปเลือกของ
         </Link>
       </div>
     );
   } else {
     body = (
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-3.5">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-3 md:gap-x-3 md:gap-y-10 lg:grid-cols-4">
         {shown.map((l, i) => (
           <ListingCard key={l.id} listing={l} index={i} />
         ))}
@@ -48,8 +48,11 @@ export default function SavedPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-5 px-[clamp(12px,3vw,32px)] pt-7 pb-14">
-      <h1 className="font-display text-[clamp(26px,3.6vw,40px)] font-bold text-white">ที่บันทึกไว้</h1>
+    <main className="page-width flex flex-col gap-6 pt-10 pb-16">
+      <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">
+        ที่บันทึกไว้
+        {shown.length > 0 && <span className="ml-2 text-fg-muted">({shown.length})</span>}
+      </h1>
       {body}
     </main>
   );

@@ -39,7 +39,7 @@ function Countdown({ until }: { until: string }) {
   }, []);
   const left = Math.max(0, new Date(until).getTime() - now);
   return (
-    <b className="text-[#f3c64a]">
+    <b className="text-fg">
       {Math.floor(left / 3_600_000)}:{String(Math.floor((left % 3_600_000) / 60_000)).padStart(2, "0")} ชม.
     </b>
   );
@@ -47,26 +47,26 @@ function Countdown({ until }: { until: string }) {
 
 function Step({ done, current, title, children }: { done: boolean; current: boolean; title: string; children?: React.ReactNode }) {
   return (
-    <li className="flex gap-3 pb-3.5 last:pb-0">
+    <li className="flex gap-3 pb-4 last:pb-0">
       <span
         aria-hidden="true"
         className={`flex h-7 w-7 flex-none items-center justify-center rounded-full ${
-          done ? "bg-[#2fa84f]" : current ? "border-[3px] border-gold" : "border-2 border-white/25"
+          done ? "bg-inverse text-on-inverse" : current ? "border-[3px] border-fg" : "border-2 border-line-strong"
         }`}
       >
         {done && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>
         )}
       </span>
       <span>
-        <b className={done || current ? "text-white" : "text-muted"}>{title}</b>
+        <b className={done || current ? "font-semibold" : "font-medium text-fg-muted"}>{title}</b>
         <span className="sr-only">{done ? " (เสร็จแล้ว)" : current ? " (ขั้นตอนปัจจุบัน)" : ""}</span>
         {children && (
           <>
             <br />
-            <span className="text-sm text-[#d5dce6]">{children}</span>
+            <span className="text-sm text-fg-muted">{children}</span>
           </>
         )}
       </span>
@@ -108,16 +108,16 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
   };
 
   return (
-    <section className="glass-strong flex flex-col gap-4 rounded-[30px] p-5.5">
-      <div className="flex flex-wrap items-center gap-3.5">
+    <section className="flex flex-col gap-5 rounded-2xl border border-line p-6">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-[1_1_200px] flex-col">
-          <span className="text-xs text-gold-soft">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
-          <span className="font-display text-lg font-semibold text-white">{order.title}</span>
-          <span className="text-sm text-[#d5dce6]">
-            #{order.id.slice(0, 8).toUpperCase()} · {formatBaht(order.amount)} บาท
+          <span className="text-sm font-medium text-fg-muted">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
+          <span className="text-lg font-semibold">{order.title}</span>
+          <span className="text-sm text-fg-muted">
+            #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
           </span>
         </div>
-        <span className={`badge badge-${status.tone}`}>{status.label}</span>
+        <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
       </div>
 
       {!["cancelled", "refunded"].includes(order.status) && (
@@ -140,7 +140,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
         </ol>
       )}
 
-      {error && <p className="rounded-2xl bg-[rgba(255,120,100,0.15)] px-3.5 py-2.5 text-sm text-[#ffd6cf]">{error}</p>}
+      {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
 
       {!isBuyer && order.status === "held" && (
         <form
@@ -154,7 +154,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
             เลขพัสดุ
           </label>
           <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ" value={tracking} onChange={(e) => setTracking(e.target.value)} />
-          <button type="submit" className="btn-gold flex-[1_1_140px]">
+          <button type="submit" className="btn-solid flex-[1_1_140px]">
             ยืนยันส่งของแล้ว
           </button>
         </form>
@@ -163,11 +163,11 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
       {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && (
         <div className="flex flex-wrap gap-2.5">
           {order.status === "shipped" && (
-            <button type="button" className="btn-gold min-h-[52px] flex-[2_1_200px]" onClick={() => act({ action: "confirm" })}>
+            <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => act({ action: "confirm" })}>
               ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
             </button>
           )}
-          <button type="button" className="btn-glass min-h-[52px] flex-[1_1_160px]" onClick={() => setDisputing(true)}>
+          <button type="button" className="btn-outline min-h-14 flex-[1_1_160px]" onClick={() => setDisputing(true)}>
             มีปัญหา? เปิดเคส
           </button>
         </div>
@@ -175,25 +175,25 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
 
       {disputing && (
         <form
-          className="glass-dark flex flex-col gap-3 rounded-[24px] p-4.5"
+          className="flex flex-col gap-3 rounded-xl bg-surface p-5"
           onSubmit={(e) => {
             e.preventDefault();
             act({ action: "dispute", reason });
           }}
         >
-          <label htmlFor={`reason-${order.id}`} className="font-semibold text-white">
+          <label htmlFor={`reason-${order.id}`} className="font-semibold">
             ปัญหาคืออะไร
           </label>
           <select id={`reason-${order.id}`} className="field" value={reason} onChange={(e) => setReason(e.target.value)}>
             <option>ของไม่ตรงคำอธิบายอย่างชัดเจน</option>
             <option>ไม่ได้รับของ</option>
           </select>
-          <p className="text-sm text-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
+          <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
           <div className="flex flex-wrap gap-2.5">
-            <button type="submit" className="btn-gold">
+            <button type="submit" className="btn-solid">
               ส่งเคส
             </button>
-            <button type="button" className="btn-glass" onClick={() => setDisputing(false)}>
+            <button type="button" className="btn-outline" onClick={() => setDisputing(false)}>
               ยกเลิก
             </button>
           </div>
@@ -220,12 +220,12 @@ export default function OrdersPage() {
 
   let body: React.ReactNode;
   if (!supabase) {
-    body = <div className="glass rounded-3xl p-8 text-center text-[#d5dce6]">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
+    body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">เข้าสู่ระบบเพื่อดูคำสั่งซื้อ</p>
-        <Link href="/login?next=/orders" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูคำสั่งซื้อ</p>
+        <Link href="/login?next=/orders" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
       </div>
@@ -234,9 +234,9 @@ export default function OrdersPage() {
     body = <div className="min-h-40" />;
   } else if (!orders.length) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">ยังไม่มีคำสั่งซื้อ</p>
-        <Link href="/" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">ยังไม่มีคำสั่งซื้อ</p>
+        <Link href="/" className="btn-solid">
           ไปเลือกของ
         </Link>
       </div>
@@ -246,19 +246,19 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-5 px-[clamp(12px,3vw,32px)] pt-7 pb-14">
-      <h1 className="font-display text-[clamp(26px,3.6vw,40px)] font-bold text-white">คำสั่งซื้อของฉัน</h1>
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_440px] flex-col gap-4">{body}</div>
-        <aside className="glass flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-[28px] p-5">
-          <h2 className="font-display text-lg font-semibold text-gold-soft">เงินของคุณปลอดภัยอย่างไร</h2>
-          <p className="text-sm text-[#d5dce6]">ไม่ให้เงินเคลื่อน ก่อนมีหลักฐาน และไม่มีฝ่ายไหนมีอำนาจเด็ดขาดในข้อพิพาท</p>
-          <ul className="list-disc pl-5 text-sm text-[#d5dce6]">
+    <main className="page-width flex flex-col gap-6 pt-10 pb-16">
+      <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">คำสั่งซื้อของฉัน</h1>
+      <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">{body}</div>
+        <aside className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-6">
+          <h2 className="text-lg font-semibold">เงินของคุณปลอดภัยอย่างไร</h2>
+          <p className="text-sm text-fg-muted">ไม่ให้เงินเคลื่อน ก่อนมีหลักฐาน และไม่มีฝ่ายไหนมีอำนาจเด็ดขาดในข้อพิพาท</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
             <li>คุ้มครองกรณีไม่ได้รับของ</li>
             <li>คุ้มครองกรณีของไม่ตรงคำอธิบายอย่างชัดเจน</li>
             <li>ฝ่ายที่ผิดเป็นคนจ่ายค่าส่งคืน</li>
           </ul>
-          <p className="text-xs text-muted">ระยะทดสอบ: ใช้ Opn โหมดทดสอบ ไม่มีการตัดเงินจริง</p>
+          <p className="text-xs text-fg-muted">ระยะทดสอบ: ใช้ Opn โหมดทดสอบ ไม่มีการตัดเงินจริง</p>
         </aside>
       </div>
     </main>

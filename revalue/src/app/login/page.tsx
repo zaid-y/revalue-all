@@ -21,7 +21,7 @@ function LoginForm() {
 
   if (!supabase) {
     return (
-      <div className="glass rounded-3xl p-6 text-center text-[#d5dce6]">
+      <div className="rounded-2xl border border-line p-6 text-center text-fg-muted">
         ยังไม่ได้เชื่อมต่อ Supabase ดูวิธีตั้งค่าใน <code>SETUP.md</code>
       </div>
     );
@@ -58,8 +58,8 @@ function LoginForm() {
   };
 
   return (
-    <form onSubmit={submit} className="glass-strong flex flex-col gap-4 rounded-[30px] p-6">
-      <button type="button" onClick={google} className="btn-glass min-h-[52px] gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <button type="button" onClick={google} className="btn-outline min-h-14 gap-3 bg-page hover:bg-fg hover:text-page">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.6 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -68,23 +68,23 @@ function LoginForm() {
         </svg>
         เข้าสู่ระบบด้วย Google
       </button>
-      <p className="-mt-1 text-center text-xs text-muted">
+      <p className="-mt-1 text-center text-xs text-fg-muted">
         การเข้าสู่ระบบด้วย Google ถือว่าคุณยอมรับ{" "}
-        <Link href="/terms" className="text-gold-soft underline">ข้อตกลงการใช้งาน</Link> และ{" "}
-        <Link href="/privacy" className="text-gold-soft underline">นโยบายความเป็นส่วนตัว</Link>
+        <Link href="/terms" className="font-medium text-fg underline underline-offset-2">ข้อตกลงการใช้งาน</Link> และ{" "}
+        <Link href="/privacy" className="font-medium text-fg underline underline-offset-2">นโยบายความเป็นส่วนตัว</Link>
       </p>
       {googleFailed && (
-        <p role="alert" className="rounded-2xl bg-[rgba(255,120,100,0.15)] px-3.5 py-2.5 text-sm text-[#ffd6cf]">
+        <p role="alert" className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">
           เข้าสู่ระบบด้วย Google ไม่สำเร็จหรือถูกยกเลิก ลองใหม่อีกครั้ง
         </p>
       )}
-      <div className="flex items-center gap-3 text-xs text-muted" aria-hidden="true">
-        <span className="h-px flex-1 bg-white/15" />
+      <div className="flex items-center gap-3 text-xs text-fg-muted" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
         หรือใช้อีเมล
-        <span className="h-px flex-1 bg-white/15" />
+        <span className="h-px flex-1 bg-line" />
       </div>
 
-      <div role="tablist" aria-label="เข้าสู่ระบบหรือสมัคร" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/5 p-1">
+      <div role="tablist" aria-label="เข้าสู่ระบบหรือสมัคร" className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -92,7 +92,7 @@ function LoginForm() {
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`min-h-11 rounded-xl text-sm ${mode === m ? "bg-white font-semibold text-navy" : "text-ink"}`}
+            className={`min-h-11 rounded-full text-sm transition-colors ${mode === m ? "bg-inverse font-semibold text-on-inverse" : "hover:bg-surface-strong"}`}
           >
             {m === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
           </button>
@@ -100,11 +100,13 @@ function LoginForm() {
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm text-muted">อีเมล</span>
+        <span className="text-sm font-medium">อีเมล</span>
         <input className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm text-muted">รหัสผ่าน (อย่างน้อย 8 ตัว)</span>
+        <span className="text-sm font-medium">
+          รหัสผ่าน <span className="font-normal text-fg-muted">(อย่างน้อย 8 ตัว)</span>
+        </span>
         <input
           className="field"
           type="password"
@@ -117,24 +119,22 @@ function LoginForm() {
       </label>
 
       {mode === "signup" && (
-        <label className="flex items-start gap-2.5 text-sm text-[#d5dce6]">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#e4b028]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+        <label className="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#111111]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
-            ฉันยอมรับ <Link href="/terms" className="text-gold-soft underline">ข้อตกลงการใช้งาน</Link> และ{" "}
-            <Link href="/privacy" className="text-gold-soft underline">นโยบายความเป็นส่วนตัว</Link>
+            ฉันยอมรับ <Link href="/terms" className="font-medium underline underline-offset-2">ข้อตกลงการใช้งาน</Link> และ{" "}
+            <Link href="/privacy" className="font-medium underline underline-offset-2">นโยบายความเป็นส่วนตัว</Link>
           </span>
         </label>
       )}
 
       <div aria-live="polite">
         {message && (
-          <p className={`rounded-2xl px-3.5 py-2.5 text-sm ${message.tone === "error" ? "bg-[rgba(255,120,100,0.15)] text-[#ffd6cf]" : "bg-[rgba(110,220,140,0.12)] text-[#d9f3df]"}`}>
-            {message.text}
-          </p>
+          <p className={`rounded-lg bg-surface px-4 py-3 text-sm ${message.tone === "error" ? "tone-warn" : "tone-fair"}`}>{message.text}</p>
         )}
       </div>
 
-      <button type="submit" className="btn-gold min-h-[52px]" disabled={busy || (mode === "signup" && !consent)}>
+      <button type="submit" className="btn-solid min-h-14 disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || (mode === "signup" && !consent)}>
         {busy ? "กำลังดำเนินการ…" : mode === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
       </button>
     </form>
@@ -143,8 +143,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-4 pt-10 pb-16">
-      <h1 className="font-display text-3xl font-bold text-white">เข้าสู่ ReValue</h1>
+    <main className="mx-auto flex w-full max-w-[440px] flex-col gap-6 px-4 pt-12 pb-16">
+      <h1 className="text-[clamp(32px,5vw,44px)] leading-tight font-semibold tracking-[-0.02em]">เข้าสู่ ReValue</h1>
       <Suspense fallback={<div className="min-h-80" />}>
         <LoginForm />
       </Suspense>

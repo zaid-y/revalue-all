@@ -11,12 +11,12 @@ type Status = { tone: "ok" | "error"; text: string } | null;
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="glass flex flex-col gap-4 rounded-[28px] p-5.5">
+    <section aria-labelledby={id} className="flex flex-col gap-4 border-t border-line pt-6">
       <div>
-        <h2 id={id} className="font-display text-xl font-semibold text-white">
+        <h2 id={id} className="text-xl font-semibold">
           {title}
         </h2>
-        {description && <p className="text-sm text-muted">{description}</p>}
+        {description && <p className="text-sm text-fg-muted">{description}</p>}
       </div>
       {children}
     </section>
@@ -25,7 +25,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 
 function StatusLine({ status }: { status: Status }) {
   return (
-    <p aria-live="polite" className={`min-h-5 text-sm ${status?.tone === "error" ? "text-[#ffb8aa]" : "text-[#a8ebb8]"}`}>
+    <p aria-live="polite" className={`min-h-5 text-sm font-medium ${status?.tone === "error" ? "tone-warn" : "tone-fair"}`}>
       {status?.text}
     </p>
   );
@@ -70,13 +70,13 @@ function ProfileSection({ userId }: { userId: string }) {
 
   return (
     <Section id="profile" title="โปรไฟล์" description="ผู้ซื้อจะเห็นชื่อนี้บนประกาศของคุณ">
-      <form onSubmit={save} className="flex flex-col gap-3.5">
+      <form onSubmit={save} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm text-muted">ชื่อที่แสดง</span>
+          <span className="text-sm font-medium">ชื่อที่แสดง</span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} disabled={!loaded} maxLength={40} required />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm text-muted">มหาวิทยาลัย</span>
+          <span className="text-sm font-medium">มหาวิทยาลัย</span>
           <input
             className="field"
             value={university}
@@ -87,7 +87,7 @@ function ProfileSection({ userId }: { userId: string }) {
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn-gold" disabled={busy || !loaded}>
+          <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || !loaded}>
             {busy ? "กำลังบันทึก…" : "บันทึกโปรไฟล์"}
           </button>
           <StatusLine status={status} />
@@ -127,26 +127,28 @@ function PasswordSection({ email }: { email: string }) {
 
   return (
     <Section id="account" title="บัญชีและความปลอดภัย">
-      <p className="text-sm text-[#d5dce6]">
-        อีเมล: <b className="text-white">{email}</b>
+      <p className="text-sm text-fg-muted">
+        อีเมล: <b className="font-semibold text-fg">{email}</b>
       </p>
-      <form onSubmit={save} className="flex flex-col gap-3.5">
+      <form onSubmit={save} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm text-muted">รหัสผ่านปัจจุบัน</span>
+          <span className="text-sm font-medium">รหัสผ่านปัจจุบัน</span>
           <input className="field" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         </label>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-muted">รหัสผ่านใหม่ (8 ตัวขึ้นไป)</span>
+            <span className="text-sm font-medium">
+              รหัสผ่านใหม่ <span className="font-normal text-fg-muted">(8 ตัวขึ้นไป)</span>
+            </span>
             <input className="field" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-muted">ยืนยันรหัสผ่านใหม่</span>
+            <span className="text-sm font-medium">ยืนยันรหัสผ่านใหม่</span>
             <input className="field" type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn-gold" disabled={busy}>
+          <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy}>
             {busy ? "กำลังเปลี่ยน…" : "เปลี่ยนรหัสผ่าน"}
           </button>
           <StatusLine status={status} />
@@ -162,19 +164,20 @@ function DisplaySection() {
     <Section id="display" title="การแสดงผล" description="ตั้งค่าเฉพาะเครื่องนี้">
       <div className="flex items-center justify-between gap-4">
         <span>
-          <b className="text-white">ลดเอฟเฟกต์ 3D และการเคลื่อนไหว</b>
+          <b className="font-semibold">ลดเอฟเฟกต์ 3D และการเคลื่อนไหว</b>
           <br />
-          <span className="text-sm text-[#d5dce6]">ช่วยให้เครื่องที่ช้าลื่นขึ้น และสบายตาขึ้น</span>
+          <span className="text-sm text-fg-muted">ช่วยให้เครื่องที่ช้าลื่นขึ้น และสบายตาขึ้น</span>
         </span>
+        {/* Off: dark knob on a light track. On: light knob on a black track. Both keep 3:1 contrast. */}
         <button
           type="button"
           role="switch"
           aria-checked={reduce3D}
           aria-label="ลดเอฟเฟกต์ 3D และการเคลื่อนไหว"
           onClick={() => setReduce3D(!reduce3D)}
-          className={`relative h-8 w-14 flex-none rounded-full border border-white/25 transition ${reduce3D ? "bg-gold" : "bg-white/10"}`}
+          className={`relative h-8 w-14 flex-none rounded-full border transition ${reduce3D ? "border-inverse bg-inverse" : "border-line-strong bg-page"}`}
         >
-          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${reduce3D ? "left-7" : "left-1"}`} />
+          <span className={`absolute top-[3px] h-6 w-6 rounded-full transition-all ${reduce3D ? "left-7 bg-page" : "left-[3px] bg-fg-muted"}`} />
         </button>
       </div>
     </Section>
@@ -186,16 +189,16 @@ function DangerSection() {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   return (
-    <section aria-labelledby="danger" className="flex flex-col gap-3 rounded-[28px] border border-[rgba(255,150,130,0.4)] bg-[rgba(255,120,100,0.08)] p-5.5">
-      <h2 id="danger" className="font-display text-xl font-semibold text-[#ffb8aa]">
+    <section aria-labelledby="danger" className="flex flex-col gap-3 border-t border-line pt-6">
+      <h2 id="danger" className="tone-warn text-xl font-semibold">
         ออกจากระบบทุกอุปกรณ์
       </h2>
-      <p className="text-sm text-[#d5dce6]">ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ</p>
+      <p className="text-sm text-fg-muted">ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ</p>
       {confirming ? (
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
-            className="btn-glass border-[rgba(255,150,130,0.6)] text-[#ffb8aa]"
+            className="btn-outline border-tone-warn text-tone-warn hover:bg-tone-warn hover:text-page"
             onClick={async () => {
               await supabase.auth.signOut({ scope: "global" });
               router.replace("/login");
@@ -204,12 +207,12 @@ function DangerSection() {
           >
             ยืนยัน ออกจากระบบทุกเครื่อง
           </button>
-          <button type="button" className="btn-glass" onClick={() => setConfirming(false)}>
+          <button type="button" className="btn-outline" onClick={() => setConfirming(false)}>
             ยกเลิก
           </button>
         </div>
       ) : (
-        <button type="button" className="btn-glass self-start" onClick={() => setConfirming(true)}>
+        <button type="button" className="btn-outline self-start border-tone-warn text-tone-warn hover:bg-tone-warn hover:text-page" onClick={() => setConfirming(true)}>
           ออกจากระบบทุกอุปกรณ์…
         </button>
       )}
@@ -223,14 +226,14 @@ export default function SettingsPage() {
 
   let body: React.ReactNode;
   if (!supabase) {
-    body = <div className="glass rounded-3xl p-8 text-center text-[#d5dce6]">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
+    body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (!ready) {
     body = <div className="min-h-60" />;
   } else if (!user) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">เข้าสู่ระบบเพื่อตั้งค่าบัญชี</p>
-        <Link href="/login?next=/settings" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อตั้งค่าบัญชี</p>
+        <Link href="/login?next=/settings" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
       </div>
@@ -244,25 +247,28 @@ export default function SettingsPage() {
           <PasswordSection email={user.email ?? ""} />
         ) : (
           <Section id="account" title="บัญชีและความปลอดภัย">
-            <p className="text-sm text-[#d5dce6]">
-              อีเมล: <b className="text-white">{user.email}</b>
+            <p className="text-sm text-fg-muted">
+              อีเมล: <b className="font-semibold text-fg">{user.email}</b>
             </p>
-            <p className="flex items-center gap-2 text-sm text-[#d5dce6]">
-              <span className="badge badge-neutral">Google</span>
+            <p className="flex items-center gap-2 text-sm text-fg-muted">
+              <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg">Google</span>
               บัญชีนี้เข้าสู่ระบบด้วย Google จึงไม่มีรหัสผ่านให้เปลี่ยน จัดการความปลอดภัยได้ที่บัญชี Google ของคุณ
             </p>
           </Section>
         )}
-        <DisplaySection />
         <DangerSection />
       </>
     );
   }
 
   return (
-    <main className="mx-auto flex max-w-[760px] flex-col gap-5 px-[clamp(12px,3vw,32px)] pt-7 pb-14">
-      <h1 className="font-display text-[clamp(26px,3.6vw,40px)] font-bold text-white">ตั้งค่า</h1>
-      {body}
+    <main className="page-width pt-10 pb-16">
+      <div className="flex max-w-[760px] flex-col gap-8">
+        <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">ตั้งค่า</h1>
+        {body}
+        {/* Device-only, so it works without an account (the home page has 3D). */}
+        <DisplaySection />
+      </div>
     </main>
   );
 }

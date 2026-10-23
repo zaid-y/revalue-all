@@ -191,7 +191,7 @@ export default function SellPage() {
   const step = allPosted ? 3 : drafts.length ? 2 : 1;
 
   return (
-    <main className="theme-light pb-16">
+    <main className="pb-16">
       <div className="page-width flex flex-col gap-8 pt-8">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

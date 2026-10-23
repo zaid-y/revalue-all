@@ -1,16 +1,10 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-sarabun), Tahoma, sans-serif;
-  --font-display: var(--font-kanit), Tahoma, sans-serif;
-  --color-navy: #0b1849;
-  --color-forest: #124d1c;
-  --color-gold: #e4b028;
-  --color-gold-soft: #f3d57a;
-  --color-ink: #e9edf2;
-  --color-muted: #c9d2e0;
-  /* Theme tokens. Shared parts (header, footer, cards) use these so they fit
-     both the older dark pages and pages already moved to the light look. */
+  /* Inter for Latin text, Noto Sans Thai for Thai (the closest free match to Nike's Helvetica). */
+  --font-sans: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+  --font-display: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+  /* Theme tokens: every page and component uses these, never raw colors. */
   --color-page: var(--page);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
@@ -21,36 +15,13 @@
   --color-inverse: var(--inverse);
   --color-on-inverse: var(--on-inverse);
   --color-accent: var(--accent);
+  --color-tone-fair: var(--tone-fair);
+  --color-tone-high: var(--tone-high);
+  --color-tone-warn: var(--tone-warn);
 }
 
-html {
-  color-scheme: dark;
-}
-
-/* Dark theme: the original look, still used by pages not yet redesigned. */
+/* The ReValue theme: warm cream, black type and an orange accent (PULSE-style), with a Nike-style layout. */
 :root {
-  --page: #0b1849;
-  --header-bg: rgba(11, 24, 73, 0.55);
-  --fg: #ffffff;
-  --fg-muted: #c9d2e0;
-  --line: rgba(255, 255, 255, 0.16);
-  --line-strong: rgba(255, 255, 255, 0.4);
-  --surface: rgba(255, 255, 255, 0.08);
-  --surface-strong: rgba(255, 255, 255, 0.16);
-  --inverse: #ffffff;
-  --on-inverse: #0b1849;
-  --tone-fair: #a8ebb8;
-  --tone-high: #f6db8c;
-  --tone-warn: #ffb8aa;
-  --focus: #f3d57a;
-  --accent: #e4b028;
-  --field-bg: rgba(11, 24, 73, 0.45);
-  --field-border: rgba(255, 255, 255, 0.25);
-}
-
-/* Light theme: warm cream, black type and orange accent (PULSE-style), with Nike-style layout.
-   A page opts in by putting .theme-light on its <main>; when every page has moved, this becomes the default. */
-:root:has(.theme-light) {
   color-scheme: light;
   --page: #f4efe6;
   --header-bg: #f4efe6;
@@ -74,20 +45,22 @@ html {
   --field-border: #877c6b;
 }
 
-:root:has(.theme-light) ::selection {
+::selection {
   background: var(--accent);
   color: #ffffff;
 }
 
-:root:has(.theme-light) body {
+body {
+  margin: 0;
+  min-height: 100vh;
   background: var(--page);
   color: var(--fg);
-  font-family: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
 }
 
-:root:has(.theme-light) .font-display {
-  font-family: var(--font-inter), var(--font-noto-thai), Tahoma, sans-serif;
+.font-display {
+  font-family: var(--font-display);
 }
 
 /* Same max width and side gutter everywhere (header, footer, page sections). */
@@ -111,7 +84,7 @@ html {
   }
 }
 
-/* Pill buttons in the light look: solid (black) and outline.
+/* Pill buttons: solid (black) and outline.
    In the components layer, so utility classes (bg-*, px-*, min-h-*) can override them. */
 @layer components {
   .btn-solid,
@@ -164,7 +137,7 @@ html {
   }
 }
 
-/* Price-check label colors (the only color in the light look). */
+/* Price-check and status label colors. */
 .tone-fair {
   color: var(--tone-fair);
 }
@@ -174,115 +147,8 @@ html {
 .tone-warn {
   color: var(--tone-warn);
 }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  line-height: 1.55;
-  background:
-    radial-gradient(900px 600px at 90% 0%, #2b6a36 0%, rgba(43, 106, 54, 0) 65%),
-    radial-gradient(800px 700px at 0% 50%, #1a2c7a 0%, rgba(26, 44, 122, 0) 65%),
-    linear-gradient(180deg, #0b1849 0%, #0e2a3a 60%, #0b1849 100%);
-  background-attachment: fixed;
-}
-
-.font-display {
-  font-family: var(--font-display);
-}
-
-/* Frosted glass surfaces */
-.glass {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.glass-strong {
-  background: rgba(255, 255, 255, 0.11);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 20px 50px rgba(0, 0, 0, 0.25);
-}
-
-.glass-dark {
-  background: rgba(11, 24, 73, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.btn-gold {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  font-weight: 600;
-  background: var(--color-gold);
-  color: var(--color-navy);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  cursor: pointer;
-  transition: filter 0.15s;
-}
-.btn-gold:hover {
-  filter: brightness(1.08);
-}
-.btn-gold:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn-glass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn-glass:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.badge {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 10px;
-}
-.badge-fair {
-  background: rgba(110, 220, 140, 0.18);
-  border: 1px solid rgba(110, 220, 140, 0.4);
-  color: #a8ebb8;
-}
-.badge-high {
-  background: rgba(228, 176, 40, 0.18);
-  border: 1px solid rgba(243, 213, 122, 0.45);
-  color: #f6db8c;
-}
-.badge-warn {
-  background: rgba(255, 120, 100, 0.18);
-  border: 1px solid rgba(255, 150, 130, 0.45);
-  color: #ffb8aa;
-}
-.badge-neutral {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #e9edf2;
+.tone-neutral {
+  color: var(--fg-muted);
 }
 
 /* Text inputs and selects. In the components layer so utilities (w-*, py-*, text-*) can adjust them. */

@@ -91,11 +91,11 @@ export default function ProductView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (listing === undefined) return <main className="theme-light min-h-[60vh]" />;
+  if (listing === undefined) return <main className="min-h-[60vh]" />;
 
   if (!listing) {
     return (
-      <main className="theme-light page-width py-20 text-center">
+      <main className="page-width py-20 text-center">
         <h1 className="text-2xl font-semibold">ไม่พบสินค้านี้</h1>
         <p className="mt-2 text-fg-muted">ประกาศอาจถูกลบหรือขายไปแล้ว</p>
         <Link href="/" className="btn-solid mt-6">
@@ -145,7 +145,7 @@ export default function ProductView() {
   else if (busy) buyLabel = "กำลังสร้างการชำระเงิน…";
 
   return (
-    <main className="theme-light pb-16">
+    <main className="pb-16">
       <div className="page-width pt-6">
         <div className="mx-auto max-w-[1100px]">
           <nav aria-label="เส้นทาง" className="text-sm text-fg-muted">

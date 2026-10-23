@@ -34,31 +34,34 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
   };
 
   return (
-    <li className="glass flex flex-wrap items-center gap-4 rounded-3xl p-3.5">
+    <li className="flex flex-wrap items-center gap-4 border-b border-line py-5 first:pt-0">
       {listing.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={listing.photoUrl} alt="" className="h-20 w-20 flex-none rounded-2xl object-cover" />
+        <img src={listing.photoUrl} alt="" className="h-24 w-24 flex-none rounded-lg bg-surface object-cover" />
       ) : (
-        <div className="flex h-20 w-20 flex-none items-center justify-center rounded-2xl bg-white/10 text-[11px] text-muted">[รูป]</div>
+        <div className="flex h-24 w-24 flex-none items-center justify-center rounded-lg bg-surface text-xs text-fg-muted">ไม่มีรูป</div>
       )}
       <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
-        <Link href={`/product/${listing.id}`} className="font-semibold text-white hover:underline">
+        <Link href={`/product/${listing.id}`} className="font-semibold hover:underline">
           {listing.title}
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-display text-lg font-bold text-white">{formatBaht(listing.price)} บาท</span>
-          <span className={`badge badge-${badge.tone}`}>{badge.label}</span>
-          <span className={`badge badge-${status.tone}`}>{status.label}</span>
+        <span className="text-lg font-semibold">฿{formatBaht(listing.price)}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
+          <span className={`tone-${status.tone}`}>{status.label}</span>
+          <span aria-hidden="true" className="text-line-strong">
+            ·
+          </span>
+          <span className={`tone-${badge.tone}`}>{badge.label}</span>
         </div>
-        {error && <p className="text-sm text-[#ffb8aa]">{error}</p>}
+        {error && <p className="tone-warn text-sm">{error}</p>}
       </div>
 
       {active && !editing && !confirmRemove && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-glass" onClick={() => setEditing(true)}>
+          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setEditing(true)}>
             แก้ราคา
           </button>
-          <button type="button" className="btn-glass" onClick={() => setConfirmRemove(true)}>
+          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setConfirmRemove(true)}>
             ลบประกาศ
           </button>
         </div>
@@ -78,11 +81,13 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
             ราคาใหม่
           </label>
           <input id={`price-${listing.id}`} className="field w-32" type="number" inputMode="numeric" min={20} max={200000} value={price} onChange={(e) => setPrice(e.target.value)} />
-          <span className="text-sm text-muted">ตลาด {formatBaht(listing.marketLow)}–{formatBaht(listing.marketHigh)}</span>
-          <button type="submit" className="btn-gold">
+          <span className="text-sm text-fg-muted">
+            ตลาด ฿{formatBaht(listing.marketLow)}–฿{formatBaht(listing.marketHigh)}
+          </span>
+          <button type="submit" className="btn-solid min-h-10 px-4 text-sm">
             บันทึก
           </button>
-          <button type="button" className="btn-glass" onClick={() => setEditing(false)}>
+          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setEditing(false)}>
             ยกเลิก
           </button>
         </form>
@@ -90,11 +95,15 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
 
       {confirmRemove && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-[#ffd6cf]">ลบประกาศนี้?</span>
-          <button type="button" className="btn-glass border-[rgba(255,150,130,0.6)] text-[#ffb8aa]" onClick={() => run({ status: "removed" })}>
+          <span className="tone-warn text-sm font-semibold">ลบประกาศนี้?</span>
+          <button
+            type="button"
+            className="btn-outline min-h-10 border-tone-warn px-4 text-sm text-tone-warn hover:bg-tone-warn hover:text-page"
+            onClick={() => run({ status: "removed" })}
+          >
             ยืนยันลบ
           </button>
-          <button type="button" className="btn-glass" onClick={() => setConfirmRemove(false)}>
+          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setConfirmRemove(false)}>
             ยกเลิก
           </button>
         </div>
@@ -110,12 +119,12 @@ export default function MyListingsPage() {
 
   let body: React.ReactNode;
   if (!supabase) {
-    body = <div className="glass rounded-3xl p-8 text-center text-[#d5dce6]">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
+    body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">เข้าสู่ระบบเพื่อดูประกาศของคุณ</p>
-        <Link href="/login?next=/my-listings" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูประกาศของคุณ</p>
+        <Link href="/login?next=/my-listings" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
       </div>
@@ -124,16 +133,16 @@ export default function MyListingsPage() {
     body = <div className="min-h-40" />;
   } else if (!listings.length) {
     body = (
-      <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8 text-center">
-        <p className="text-white">คุณยังไม่มีประกาศ</p>
-        <Link href="/sell" className="btn-gold">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+        <p className="text-lg font-semibold">คุณยังไม่มีประกาศ</p>
+        <Link href="/sell" className="btn-solid">
           ลงขายด้วยรูปเดียว
         </Link>
       </div>
     );
   } else {
     body = (
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col">
         {listings.map((l) => (
           <MyListingRow key={l.id} listing={l} onChanged={reload} />
         ))}
@@ -142,14 +151,16 @@ export default function MyListingsPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-[900px] flex-col gap-5 px-[clamp(12px,3vw,32px)] pt-7 pb-14">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[clamp(26px,3.6vw,40px)] font-bold text-white">ประกาศของฉัน</h1>
-        <Link href="/sell" className="btn-gold">
-          + ลงขายเพิ่ม
-        </Link>
+    <main className="page-width pt-10 pb-16">
+      <div className="flex max-w-[900px] flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">ประกาศของฉัน</h1>
+          <Link href="/sell" className="btn-solid">
+            + ลงขายเพิ่ม
+          </Link>
+        </div>
+        {body}
       </div>
-      {body}
     </main>
   );
 }

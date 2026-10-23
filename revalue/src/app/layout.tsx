@@ -1,25 +1,12 @@
 import type { Metadata } from "next";
-import { Anton, Inter, Kanit, Noto_Sans_Thai, Sarabun } from "next/font/google";
+import { Anton, Inter, Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import BottomNav from "@/components/BottomNav";
 import Header from "@/components/Header";
 import "./globals.css";
 
-// Older dark pages.
-const kanit = Kanit({
-  variable: "--font-kanit",
-  subsets: ["thai", "latin"],
-  weight: ["400", "600", "700", "800"],
-});
-
-const sarabun = Sarabun({
-  variable: "--font-sarabun",
-  subsets: ["thai", "latin"],
-  weight: ["400", "600"],
-});
-
-// Light (Nike-style) pages: Inter for Latin text, Noto Sans Thai for Thai.
+// Inter for Latin text, Noto Sans Thai for Thai.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -45,7 +32,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${kanit.variable} ${sarabun.variable} ${inter.variable} ${notoThai.variable} ${anton.variable}`}>
+    <html lang="th" className={`${inter.variable} ${notoThai.variable} ${anton.variable}`}>
       <body>
         <Header />
         {children}
