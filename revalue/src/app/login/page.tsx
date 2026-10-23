@@ -21,8 +21,31 @@ function LoginForm() {
 
   if (!supabase) {
     return (
-      <div className="rounded-2xl border border-line p-6 text-center text-fg-muted">
-        ยังไม่ได้เชื่อมต่อ Supabase ดูวิธีตั้งค่าใน <code>SETUP.md</code>
+      <div role="status" className="flex flex-col gap-5 rounded-2xl border border-line p-6">
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 15l6-6" />
+              <path d="M11 6l.5-.5a4 4 0 0 1 5.7 5.7L16.5 12" />
+              <path d="M13 18l-.5.5a4 4 0 0 1-5.7-5.7L7.5 12" />
+              <path d="M4 4l16 16" />
+            </svg>
+          </span>
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">ระบบสมาชิกยังไม่ได้เชื่อมต่อ</h2>
+            <p className="text-fg-muted">
+              ตอนนี้เว็บเปิดอยู่ในโหมดตัวอย่าง ดูสินค้าและลองสแกนรูปได้ แต่ยังสมัครสมาชิก เข้าสู่ระบบ และโพสต์ขายไม่ได้
+            </p>
+          </div>
+        </div>
+        <p className="rounded-lg bg-surface px-4 py-3 text-sm">
+          <b className="font-semibold">สำหรับทีมพัฒนา:</b> ใส่ค่า <code className="font-mono text-[13px]">NEXT_PUBLIC_SUPABASE_URL</code> และ{" "}
+          <code className="font-mono text-[13px]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ในไฟล์ <code className="font-mono text-[13px]">.env.local</code>{" "}
+          แล้วรีสตาร์ทเซิร์ฟเวอร์ ดูขั้นตอนใน SETUP.md
+        </p>
+        <Link href="/" className="btn-solid self-start">
+          กลับไปดูสินค้า
+        </Link>
       </div>
     );
   }

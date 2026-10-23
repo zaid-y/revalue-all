@@ -15,15 +15,18 @@ export default function AccountButton() {
     if (menu.current) menu.current.open = false;
   };
 
-  if (!supabase || !ready) return null;
-
-  if (!user) {
+  // Always offer sign-in when nobody is signed in. Without Supabase, /login explains that
+  // accounts aren't connected yet instead of the button silently disappearing.
+  if (!supabase || (ready && !user)) {
     return (
       <Link href="/login" className="btn-outline min-h-10 px-4 text-sm">
         เข้าสู่ระบบ
       </Link>
     );
   }
+
+  // Still checking the session: hold the space so the header doesn't jump.
+  if (!user) return <span aria-hidden="true" className="inline-block h-10 w-10" />;
 
   const initial = (user.email ?? "?").charAt(0).toUpperCase();
 
