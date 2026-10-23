@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { HOLD_HOURS } from "./config";
 import { getOpn, promptPayQr } from "./opn";
+import { startPayout } from "./payouts";
 
 export type OrderRow = {
   id: string;
@@ -19,6 +20,12 @@ export type OrderRow = {
   release_after: string | null;
   released_at: string | null;
   created_at: string;
+  buyer_fee: number;
+  payout_to: "seller" | "buyer" | null;
+  payout_amount: number | null;
+  payout_status: "waiting_account" | "queued" | "paid" | "failed" | null;
+  opn_transfer_id: string | null;
+  payout_error: string | null;
 };
 
 const now = () => new Date().toISOString();
@@ -41,7 +48,7 @@ export async function releaseOrder(admin: SupabaseClient, order: OrderRow) {
     await admin.from("listings").update({ status: "sold" }).eq("id", order.listing_id);
     const { data: seller } = await admin.from("profiles").select("sales_count").eq("id", order.seller_id).single();
     await admin.from("profiles").update({ sales_count: (seller?.sales_count ?? 0) + 1 }).eq("id", order.seller_id);
-    // Phase 1b: send the payout with an Opn transfer to the seller's verified recipient.
+    return startPayout(admin, updated, "seller");
   }
   return updated;
 }
@@ -51,7 +58,8 @@ export async function refundOrder(admin: SupabaseClient, order: OrderRow) {
   const updated = await patch(admin, order, { status: "refunded" });
   if (updated.status === "refunded" && order.status !== "refunded") {
     await admin.from("listings").update({ status: "active" }).eq("id", order.listing_id).eq("status", "reserved");
-    // Phase 1b: return the money with an Opn refund on order.opn_charge_id.
+    // PromptPay charges can't be refunded through Opn, so the money goes back as a transfer.
+    return startPayout(admin, updated, "buyer");
   }
   return updated;
 }

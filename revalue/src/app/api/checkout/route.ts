@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buyerFee } from "@/lib/fees";
 import { getOpn, promptPayQr } from "@/lib/opn";
 import { cancelOrder, type OrderRow } from "@/lib/orders";
 import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
@@ -43,9 +44,10 @@ export async function POST(req: Request) {
     .maybeSingle();
   if (!reserved) return NextResponse.json({ error: "สินค้านี้มีคนกำลังซื้ออยู่หรือขายไปแล้ว" }, { status: 409 });
 
+  const fee = buyerFee(listing.price);
   const { data: order, error: orderError } = await admin
     .from("orders")
-    .insert({ listing_id: listing.id, buyer_id: user.id, seller_id: listing.seller_id, title: listing.title, amount: listing.price })
+    .insert({ listing_id: listing.id, buyer_id: user.id, seller_id: listing.seller_id, title: listing.title, amount: listing.price, buyer_fee: fee })
     .select("*")
     .single();
   if (orderError || !order) {
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const amount = listing.price * 100; // satang
+    const amount = (listing.price + fee) * 100; // satang: item price plus buyer protection fee
     const charge = await opn.charges.create({
       amount,
       currency: "thb",
@@ -63,7 +65,7 @@ export async function POST(req: Request) {
       metadata: { order_id: order.id },
     });
     await admin.from("orders").update({ opn_charge_id: charge.id }).eq("id", order.id);
-    return NextResponse.json({ orderId: order.id, qrUrl: promptPayQr(charge), expiresAt: charge.expires_at });
+    return NextResponse.json({ orderId: order.id, qrUrl: promptPayQr(charge), expiresAt: charge.expires_at, price: listing.price, fee, total: listing.price + fee });
   } catch (e) {
     console.error("opn charge failed", e);
     await cancelOrder(admin, order as OrderRow);

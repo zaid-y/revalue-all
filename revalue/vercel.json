@@ -1,5 +1,11 @@
 {
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/payouts",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }

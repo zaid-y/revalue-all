@@ -18,7 +18,31 @@ type Order = {
   dispute_reason: string | null;
   release_after: string | null;
   created_at: string;
+  buyer_fee: number;
+  payout_to: "seller" | "buyer" | null;
+  payout_amount: number | null;
+  payout_status: "waiting_account" | "queued" | "paid" | "failed" | null;
 };
+
+// Where the money is after the order ends, from the point of view of the person reading it.
+function payoutText(o: Order, isBuyer: boolean): { text: string; tone: string; needsAccount: boolean } | null {
+  if (!o.payout_to || !o.payout_status) return null;
+  const mine = (o.payout_to === "buyer") === isBuyer;
+  const amount = `฿${formatBaht(o.payout_amount ?? 0)}`;
+  const who = o.payout_to === "buyer" ? "คืนเงินให้ผู้ซื้อ" : "โอนเงินให้ผู้ขาย";
+  switch (o.payout_status) {
+    case "waiting_account":
+      return mine
+        ? { text: `รอคุณเพิ่มบัญชีรับเงิน เพื่อรับ ${amount}`, tone: "warn", needsAccount: true }
+        : { text: `${who} ${amount} · รออีกฝ่ายเพิ่มบัญชีรับเงิน`, tone: "neutral", needsAccount: false };
+    case "queued":
+      return { text: `${who} ${amount} · กำลังโอน (1–2 วันทำการ)`, tone: "high", needsAccount: false };
+    case "paid":
+      return { text: `${who} ${amount} แล้ว`, tone: "fair", needsAccount: false };
+    case "failed":
+      return { text: `${who} ${amount} ไม่สำเร็จ · ระบบจะลองใหม่ หรือตรวจบัญชีรับเงิน`, tone: "warn", needsAccount: mine };
+  }
+}
 
 const STATUS: Record<Order["status"], { label: string; tone: string }> = {
   awaiting_payment: { label: "รอชำระเงิน", tone: "neutral" },
@@ -84,6 +108,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
   const isBuyer = order.buyer_id === userId;
   const status = STATUS[order.status];
   const stepIndex = ORDER_OF_STEPS.indexOf(order.status);
+  const payout = payoutText(order, isBuyer);
 
   // Pull payment status and the auto-release timer from the server.
   useEffect(() => {
@@ -116,6 +141,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
           <span className="text-lg font-semibold">{order.title}</span>
           <span className="text-sm text-fg-muted">
             #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
+            {isBuyer && order.buyer_fee > 0 && ` + ค่าคุ้มครอง ฿${formatBaht(order.buyer_fee)}`}
           </span>
         </div>
         <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
@@ -139,6 +165,17 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
             {order.status === "released" && "เสร็จสมบูรณ์"}
           </Step>
         </ol>
+      )}
+
+      {payout && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-4 py-3 text-sm">
+          <span className={`tone-${payout.tone} font-semibold`}>{payout.text}</span>
+          {payout.needsAccount && (
+            <Link href="/settings#payout" className="underline underline-offset-2">
+              เพิ่มบัญชีรับเงิน
+            </Link>
+          )}
+        </p>
       )}
 
       {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}

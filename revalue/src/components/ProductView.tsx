@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { HOLD_HOURS } from "@/lib/config";
+import { BUYER_FEE_PERCENT, buyerFee } from "@/lib/fees";
 import { useListing, useListings, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
 import Breadcrumb from "./Breadcrumb";
@@ -11,7 +12,7 @@ import ListingCard from "./ListingCard";
 import SaveButton from "./SaveButton";
 import ShareButton from "./ShareButton";
 
-type Checkout = { orderId: string; qrUrl: string | null; expiresAt?: string };
+type Checkout = { orderId: string; qrUrl: string | null; expiresAt?: string; price?: number; fee?: number; total?: number };
 
 function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: () => void }) {
   const router = useRouter();
@@ -38,6 +39,15 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
         <h2 id="pp-title" className="text-xl font-semibold">
           สแกนจ่ายด้วย PromptPay
         </h2>
+        {checkout.total != null && (
+          <p>
+            <b className="text-2xl">฿{formatBaht(checkout.total)}</b>
+            <br />
+            <span className="text-sm text-fg-muted">
+              สินค้า ฿{formatBaht(checkout.price ?? 0)} + ค่าคุ้มครองผู้ซื้อ ฿{formatBaht(checkout.fee ?? 0)}
+            </span>
+          </p>
+        )}
         {checkout.qrUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={checkout.qrUrl} alt="QR PromptPay สำหรับชำระเงิน" className="w-64 rounded-xl border border-line bg-white p-2" />
@@ -214,13 +224,18 @@ export default function ProductView() {
                     <dd>฿{formatBaht(listing.price)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
+                    <dt className="text-fg-muted">ค่าคุ้มครองผู้ซื้อ {BUYER_FEE_PERCENT}%</dt>
+                    <dd>฿{formatBaht(buyerFee(listing.price))}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
                     <dt className="flex-none text-fg-muted">ค่าส่ง</dt>
                     <dd className="text-right">นัดรับในแคมปัส / ตกลงกับผู้ขาย</dd>
                   </div>
                   <div className="mt-1 flex justify-between gap-4 border-t border-line pt-2 font-semibold">
                     <dt>ยอดชำระ</dt>
-                    <dd>฿{formatBaht(listing.price)}</dd>
+                    <dd>฿{formatBaht(listing.price + buyerFee(listing.price))}</dd>
                   </div>
+                  <p className="text-sm text-fg-muted">ค่าคุ้มครองครอบคลุมระบบกักเงิน และคืนเงินเต็มจำนวนถ้าไม่ได้ของหรือของไม่ตรงประกาศ</p>
                 </dl>
               </section>
 

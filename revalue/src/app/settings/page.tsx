@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
 import { setReduce3D, useReduce3D } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
+import { BANKS, bankName } from "@/lib/walletRules";
 import Breadcrumb from "@/components/Breadcrumb";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
@@ -94,6 +95,112 @@ function ProfileSection({ userId }: { userId: string }) {
           <StatusLine status={status} />
         </div>
       </form>
+    </Section>
+  );
+}
+
+type PayoutAccount = { bank_code: string; last_digits: string; account_name: string };
+
+// Where sales money (and refunds) are transferred. The full number is sent to Opn, not stored here.
+function PayoutSection() {
+  const [account, setAccount] = useState<PayoutAccount | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [bankCode, setBankCode] = useState(BANKS[0].code);
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<Status>(null);
+
+  useEffect(() => {
+    fetch("/api/payout-account")
+      .then((r) => (r.ok ? r.json() : { account: null }))
+      .then((d) => {
+        setAccount(d.account);
+        setEditing(!d.account);
+        setLoaded(true);
+      });
+  }, []);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const res = await fetch("/api/payout-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bankCode, accountNumber, accountName }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setStatus({ tone: "error", text: data.error ?? "บันทึกไม่สำเร็จ" });
+      return;
+    }
+    setAccount(data.account);
+    setEditing(false);
+    setAccountNumber("");
+    setStatus({ tone: "ok", text: data.startedPayouts ? `บันทึกแล้ว · เริ่มโอนเงินที่รออยู่ ${data.startedPayouts} รายการ` : "บันทึกแล้ว" });
+  };
+
+  return (
+    <Section id="payout" title="บัญชีรับเงิน" description="เงินจากการขาย หรือเงินคืน จะโอนเข้าบัญชีนี้ ภายใน 1–2 วันทำการ">
+      {!loaded ? (
+        <div className="min-h-16" />
+      ) : account && !editing ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4">
+          <div className="flex flex-col">
+            <span className="font-semibold">{bankName(account.bank_code)}</span>
+            <span className="text-sm text-fg-muted">
+              {account.account_name} · เลขบัญชีลงท้าย {account.last_digits}
+            </span>
+          </div>
+          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setEditing(true)}>
+            เปลี่ยนบัญชี
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={save} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">ธนาคาร</span>
+            <select className="field" value={bankCode} onChange={(e) => setBankCode(e.target.value)}>
+              {BANKS.map((b) => (
+                <option key={b.code} value={b.code}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">เลขบัญชี</span>
+            <input
+              className="field"
+              inputMode="numeric"
+              autoComplete="off"
+              value={accountNumber}
+              onChange={(e) => setAccountNumber(e.target.value)}
+              placeholder="เช่น 123-4-56789-0"
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium">ชื่อบัญชี (ตรงกับสมุดบัญชี)</span>
+            <input className="field" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={100} required />
+          </label>
+          <p className="text-sm text-fg-muted">เราเก็บแค่ธนาคารและเลข 4 หลักท้าย เลขบัญชีเต็มส่งให้ Opn ผู้ให้บริการชำระเงินเท่านั้น</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy}>
+              {busy ? "กำลังบันทึก…" : "บันทึกบัญชีรับเงิน"}
+            </button>
+            {account && (
+              <button type="button" className="btn-outline" disabled={busy} onClick={() => setEditing(false)}>
+                ยกเลิก
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+      <StatusLine status={status} />
     </Section>
   );
 }
@@ -243,6 +350,7 @@ export default function SettingsPage() {
     body = (
       <>
         <ProfileSection userId={user.id} />
+        <PayoutSection />
         {/* Google-only accounts have no password to change. */}
         {(user.app_metadata?.providers ?? ["email"]).includes("email") ? (
           <PasswordSection email={user.email ?? ""} />

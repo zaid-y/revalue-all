@@ -105,10 +105,18 @@ create table if not exists public.orders (
   shipped_at timestamptz,
   release_after timestamptz,
   released_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Buyer protection fee on top of the item price, and the payout that ends the order.
+  buyer_fee integer not null default 0,
+  payout_to text check (payout_to in ('seller', 'buyer')),
+  payout_amount integer,
+  payout_status text check (payout_status in ('waiting_account', 'queued', 'paid', 'failed')),
+  opn_transfer_id text,
+  payout_error text
 );
 
 create index if not exists orders_buyer on public.orders (buyer_id, created_at desc);
+create index if not exists orders_payout_status on public.orders (payout_status) where payout_status is not null;
 create index if not exists orders_seller on public.orders (seller_id, created_at desc);
 
 alter table public.orders enable row level security;
@@ -116,6 +124,23 @@ alter table public.orders enable row level security;
 drop policy if exists "buyer and seller see their orders" on public.orders;
 create policy "buyer and seller see their orders" on public.orders for select to authenticated
   using (auth.uid() in (buyer_id, seller_id));
+
+-- ─── Payout accounts (where sellers and refunded buyers get paid) ───────────
+-- The full account number goes only to Opn; we keep the last digits.
+create table if not exists public.payout_accounts (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  opn_recipient_id text not null,
+  bank_code text not null,
+  last_digits text not null,
+  account_name text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.payout_accounts enable row level security;
+
+drop policy if exists "users read own payout account" on public.payout_accounts;
+create policy "users read own payout account" on public.payout_accounts for select to authenticated
+  using (user_id = auth.uid());
 
 -- ─── Saved items (hearts) ────────────────────────────────────────────────────
 create table if not exists public.favorites (
