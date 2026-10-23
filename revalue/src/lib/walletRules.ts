@@ -40,7 +40,11 @@ type TxBase = {
 };
 export type TopupTx = TxBase & { kind: "topup"; baht: number; method: TopupMethod; cardLast4?: string; slip?: string };
 export type WithdrawTx = TxBase & { kind: "withdraw"; fee: number; baht: number; account: BankAccount };
-export type WalletTx = TopupTx | WithdrawTx;
+// Staff correction or bonus: `coins` is signed (+ adds, − removes) and always comes with a reason.
+export type AdjustTx = TxBase & { kind: "adjust"; status: "approved"; reason: string };
+export type WalletTx = TopupTx | WithdrawTx | AdjustTx;
+// Rows that go through staff review (adjustments are already final).
+export type RequestTx = TopupTx | WithdrawTx;
 
 export const METHOD_LABEL: Record<TopupMethod, string> = {
   promptpay: "QR PromptPay",
@@ -89,7 +93,9 @@ export function walletBalance(txs: WalletTx[]) {
   let pendingIn = 0;
   let pendingOut = 0;
   for (const tx of txs) {
-    if (tx.kind === "topup") {
+    if (tx.kind === "adjust") {
+      available += tx.coins;
+    } else if (tx.kind === "topup") {
       if (tx.status === "approved") available += tx.coins;
       else if (tx.status === "pending") pendingIn += tx.coins;
     } else if (tx.status !== "rejected") {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
 import { CoinIcon, TestModeNote, TxRow, WalletRules } from "@/components/WalletParts";
-import { resetDemo, useWallet } from "@/lib/wallet";
+import { useWallet } from "@/lib/wallet";
 import { COIN, COINS_PER_BAHT, formatCoins, formatMoney, WITHDRAW } from "@/lib/walletRules";
 
 const FILTERS = [
@@ -16,9 +16,8 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["key"];
 
 export default function WalletPage() {
-  const { mine, balance, ready } = useWallet();
+  const { mine, balance, ready, error } = useWallet();
   const [filter, setFilter] = useState<Filter>("all");
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const shown = mine.filter((t) =>
     filter === "all" ? true : filter === "pending" ? t.status === "pending" : t.kind === filter,
@@ -32,7 +31,16 @@ export default function WalletPage() {
         <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">กระเป๋า{COIN}</h1>
       </div>
 
-      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {error && (
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
+          <p className="text-lg font-semibold">{error}</p>
+          <Link href="/login?next=/wallet" className="btn-solid">
+            เข้าสู่ระบบ
+          </Link>
+        </div>
+      )}
+
+      <div className={`grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px] ${error ? "hidden" : ""}`}>
         <div className="flex min-w-0 flex-col gap-8">
           {/* Balance */}
           <section aria-labelledby="balance-title" className="flex flex-col gap-6 rounded-3xl bg-inverse p-6 text-on-inverse sm:p-8">
@@ -140,32 +148,7 @@ export default function WalletPage() {
 
         <aside className="flex min-w-0 flex-col gap-4">
           <WalletRules />
-          <TestModeNote>
-            {confirmReset ? (
-              <div className="flex flex-col gap-3 pt-2">
-                <p className="font-semibold">ลบประวัติและยอด{COIN}จำลองทั้งหมดในเบราว์เซอร์นี้?</p>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    className="btn-solid min-h-10 px-4 text-sm"
-                    onClick={() => {
-                      resetDemo();
-                      setConfirmReset(false);
-                    }}
-                  >
-                    ล้างข้อมูล
-                  </button>
-                  <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setConfirmReset(false)}>
-                    ยกเลิก
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button type="button" className="btn-outline mt-2 min-h-10 self-start px-4 text-sm" onClick={() => setConfirmReset(true)}>
-                ล้างข้อมูลจำลอง
-              </button>
-            )}
-          </TestModeNote>
+          <TestModeNote />
         </aside>
       </div>
     </main>

@@ -82,6 +82,13 @@ test("balance holds pending withdrawals and returns rejected ones", () => {
   assert.deepEqual(walletBalance([]), { available: 0, pendingIn: 0, pendingOut: 0 });
 });
 
+test("staff adjustments add or remove coins (same rule as the wallet_balances view)", () => {
+  const adjust = (id: string, coins: number) =>
+    ({ id, ref: id, kind: "adjust", status: "approved", coins, reason: "ทดสอบ", createdAt: "2026-10-23T00:00:00Z" }) as const;
+  const txs = [topup("a", 1000, "approved"), adjust("b", 50), adjust("c", -200)];
+  assert.deepEqual(walletBalance(txs), { available: 850, pendingIn: 0, pendingOut: 0 });
+});
+
 test("bank account form", () => {
   const ok = { bank: "SCB", accountNumber: "123-4-56789-0", accountName: "สมชาย ใจดี" };
   assert.deepEqual(checkBankAccount(ok), {});

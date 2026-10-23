@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
-import { StatusLabel, wait, when } from "@/components/WalletParts";
-import { decide, useWallet } from "@/lib/wallet";
+import { StatusLabel, when } from "@/components/WalletParts";
+import { decide, useAdminWallet } from "@/lib/wallet";
 import {
   bankName,
   COIN,
@@ -14,10 +14,10 @@ import {
   formatMoney,
   METHOD_LABEL,
   type TxStatus,
-  type WalletTx,
+  type RequestTx,
 } from "@/lib/walletRules";
 
-const REASONS: Record<WalletTx["kind"], string[]> = {
+const REASONS: Record<RequestTx["kind"], string[]> = {
   topup: ["ยอดในสลิปไม่ตรงกับยอดที่แจ้ง", "สลิปไม่ชัด อ่านไม่ได้", "สลิปนี้เคยใช้แล้ว", "ไม่พบยอดเงินเข้าบัญชี"],
   withdraw: ["ชื่อบัญชีไม่ตรงกับเจ้าของบัญชี ReValue", "เลขที่บัญชีไม่ถูกต้อง", "พบความผิดปกติ ต้องตรวจสอบเพิ่ม"],
 };
@@ -29,13 +29,13 @@ const STATUS_FILTERS: { key: TxStatus | "all"; label: string }[] = [
   { key: "rejected", label: "ปฏิเสธ" },
   { key: "all", label: "ทั้งหมด" },
 ];
-const KIND_FILTERS: { key: WalletTx["kind"] | "all"; label: string }[] = [
+const KIND_FILTERS: { key: RequestTx["kind"] | "all"; label: string }[] = [
   { key: "all", label: "ทุกประเภท" },
   { key: "topup", label: `เติม${COIN}` },
   { key: "withdraw", label: "ถอนเงิน" },
 ];
 
-function RequestCard({ tx, onDecided }: { tx: WalletTx; onDecided: (id: string) => void }) {
+function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string) => void }) {
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   const [reason, setReason] = useState("");
   const [other, setOther] = useState("");
@@ -51,9 +51,8 @@ function RequestCard({ tx, onDecided }: { tx: WalletTx; onDecided: (id: string) 
   const submit = async (status: "approved" | "rejected") => {
     setBusy(true);
     setError(null);
-    await wait(600);
     try {
-      decide(tx.id, status, status === "rejected" ? finalReason : undefined);
+      await decide(tx.id, status, status === "rejected" ? finalReason : undefined);
       onDecided(tx.id);
       setMode(null);
     } catch (e) {
@@ -234,9 +233,9 @@ function RequestCard({ tx, onDecided }: { tx: WalletTx; onDecided: (id: string) 
 }
 
 export default function AdminWalletPage() {
-  const { all, ready } = useWallet();
+  const { all, ready, error } = useAdminWallet();
   const [status, setStatus] = useState<TxStatus | "all">("pending");
-  const [kind, setKind] = useState<WalletTx["kind"] | "all">("all");
+  const [kind, setKind] = useState<RequestTx["kind"] | "all">("all");
   // Requests decided on this visit stay on screen with their result instead of vanishing.
   const [recent, setRecent] = useState<Set<string>>(new Set());
 
@@ -308,6 +307,8 @@ export default function AdminWalletPage() {
 
           {!ready ? (
             <div className="min-h-40" />
+          ) : error ? (
+            <div className="rounded-2xl border border-line p-10 text-center text-lg font-semibold">{error}</div>
           ) : shown.length ? (
             shown.map((tx) => <RequestCard key={tx.id} tx={tx} onDecided={(id) => setRecent((r) => new Set(r).add(id))} />)
           ) : (

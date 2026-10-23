@@ -20,6 +20,8 @@ export const when = (iso: string) => new Date(iso).toLocaleString("th-TH", { dat
 const TONE = { pending: "tone-high", approved: "tone-fair", rejected: "tone-warn" } as const;
 
 export function statusText(tx: WalletTx) {
+  if (tx.kind === "adjust") return "สำเร็จ";
+  if (tx.kind === "topup" && tx.method !== "slip") return { pending: "รอชำระเงิน", approved: "สำเร็จ", rejected: "ชำระไม่สำเร็จ" }[tx.status];
   if (tx.kind === "topup") return { pending: "รอตรวจสลิป", approved: "สำเร็จ", rejected: "สลิปไม่ผ่าน" }[tx.status];
   return { pending: "รออนุมัติ", approved: "โอนแล้ว", rejected: `ปฏิเสธ · คืน${COIN}แล้ว` }[tx.status];
 }
@@ -53,13 +55,14 @@ export function CoinIcon({ size = 20, className = "" }: { size?: number; classNa
 }
 
 export function txTitle(tx: WalletTx) {
+  if (tx.kind === "adjust") return `${tx.coins > 0 ? "ทีมงานเพิ่ม" : "ทีมงานปรับลด"}${COIN} · ${tx.reason}`;
   if (tx.kind === "topup") return `เติม${COIN} · ${METHOD_LABEL[tx.method]}${tx.cardLast4 ? ` •••• ${tx.cardLast4}` : ""}`;
   return `ถอนเงิน · ${bankName(tx.account.bank)} ${maskAccount(tx.account.accountNumber)}`;
 }
 
 // One line of history: what, when, how much, where it stands.
 export function TxRow({ tx }: { tx: WalletTx }) {
-  const incoming = tx.kind === "topup";
+  const incoming = tx.kind === "topup" || (tx.kind === "adjust" && tx.coins > 0);
   return (
     <li className="flex items-start gap-4 border-b border-line py-4 last:border-b-0">
       <span
@@ -80,12 +83,12 @@ export function TxRow({ tx }: { tx: WalletTx }) {
             ได้รับ ฿{formatMoney(tx.baht)} (หักค่าธรรมเนียม {formatCoins(tx.fee)} {COIN})
           </span>
         )}
-        {tx.status === "rejected" && tx.reason && <span className="tone-warn text-sm">เหตุผล: {tx.reason}</span>}
+        {tx.kind !== "adjust" && tx.status === "rejected" && tx.reason && <span className="tone-warn text-sm">เหตุผล: {tx.reason}</span>}
       </div>
       <div className="flex flex-none flex-col items-end gap-1 text-right">
         <span className={`text-lg font-semibold tabular-nums ${tx.status === "rejected" ? "text-fg-muted line-through" : ""}`}>
           {incoming ? "+" : "−"}
-          {formatCoins(tx.coins)}
+          {formatCoins(Math.abs(tx.coins))}
         </span>
         <StatusLabel tx={tx} />
       </div>
@@ -136,7 +139,7 @@ export function TestModeNote({ children }: { children?: React.ReactNode }) {
     <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-5 text-sm">
       <p className="font-semibold">โหมดทดลอง · ยังไม่มีเงินจริง</p>
       <p className="text-fg-muted">
-        ข้อมูล{COIN}เก็บในเบราว์เซอร์นี้เท่านั้น ก่อนเปิดใช้เงินจริงต้องได้รับอนุญาตจากธนาคารแห่งประเทศไทย และให้ผู้ใช้ยืนยันตัวตน (KYC)
+        ใช้ Opn โหมดทดสอบ ไม่มีการตัดเงินจริง ก่อนเปิดใช้เงินจริงต้องได้รับอนุญาตจากธนาคารแห่งประเทศไทย และให้ผู้ใช้ยืนยันตัวตน (KYC)
       </p>
       {children}
     </div>

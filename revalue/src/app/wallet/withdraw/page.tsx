@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, wait, WalletRules } from "@/components/WalletParts";
+import { Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, WalletRules } from "@/components/WalletParts";
 import { lastAccount, requestWithdraw, useWallet } from "@/lib/wallet";
 import {
   BANKS,
@@ -87,9 +87,8 @@ export default function WithdrawPage() {
   const confirm = async () => {
     setBusy(true);
     setSubmitError(null);
-    await wait(800);
     try {
-      const tx = requestWithdraw(coins, {
+      const tx = await requestWithdraw(coins, {
         bank: account.bank,
         accountNumber: digitsOnly(account.accountNumber),
         accountName: account.accountName.trim().replace(/\s+/g, " "),

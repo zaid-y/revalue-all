@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { CoinIcon, Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, wait, WalletRules } from "@/components/WalletParts";
+import { CoinIcon, Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, WalletRules } from "@/components/WalletParts";
 import { toResizedDataUrl } from "@/lib/image";
-import { submitSlip, topUpInstant, useWallet } from "@/lib/wallet";
+import { pollTopup, submitSlip, topUpCard, topUpPromptPay, useWallet } from "@/lib/wallet";
 import {
   checkTopup,
   COIN,
   coinsForBaht,
-  DECLINED_TEST_CARD,
   digitsOnly,
   expiryValid,
   formatCoins,
@@ -39,60 +38,59 @@ const PAY_HEADING: Record<TopupMethod, string> = {
   slip: "แนบสลิปโอนเงิน",
 };
 
-// A QR-looking pattern for the simulated PromptPay step. It is not a real QR code and can't be scanned.
-function FakeQR({ seed }: { seed: string }) {
-  const N = 25;
-  const path = useMemo(() => {
-    let h = 2166136261;
-    for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-    const rand = () => {
-      h ^= h << 13;
-      h ^= h >>> 17;
-      h ^= h << 5;
-      return (h >>> 0) / 4294967296;
-    };
-    const corners = [
-      [0, 0],
-      [N - 7, 0],
-      [0, N - 7],
-    ];
-    const finder = (x: number, y: number) => {
-      for (const [cx, cy] of corners) {
-        const dx = x - cx;
-        const dy = y - cy;
-        if (dx >= -1 && dx <= 7 && dy >= -1 && dy <= 7) {
-          if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return false; // quiet ring
-          const ring = Math.min(dx, dy, 6 - dx, 6 - dy);
-          return ring !== 1;
-        }
-      }
-      return null;
-    };
-    let d = "";
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        const f = finder(x, y);
-        if (f ?? rand() > 0.52) d += `M${x + 2} ${y + 2}h1v1h-1z`;
-      }
-    }
-    return d;
-  }, [seed]);
-  return (
-    <svg viewBox={`0 0 ${N + 4} ${N + 4}`} className="h-56 w-56" shapeRendering="crispEdges" aria-hidden="true">
-      <rect width={N + 4} height={N + 4} fill="#ffffff" />
-      <path d={path} fill="#111111" />
-    </svg>
-  );
-}
+// Real PromptPay through Opn: create the charge, show its QR, and wait until Opn reports it paid.
+function PromptPayStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => void }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const [txId, setTxId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+  const paid = useRef(onPaid);
+  useEffect(() => {
+    paid.current = onPaid;
+  });
 
-function PromptPayStep({ baht, onPaid }: { baht: number; onPaid: () => void }) {
-  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (started.current) return; // one charge per visit to this step
+    started.current = true;
+    topUpPromptPay(baht)
+      .then(({ tx, qrUrl }) => {
+        setTxId(tx.id);
+        setQr(qrUrl);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [baht]);
+
+  useEffect(() => {
+    if (!txId) return;
+    const t = setInterval(async () => {
+      try {
+        const tx = await pollTopup(txId);
+        if (tx.status === "approved") {
+          clearInterval(t);
+          paid.current(tx);
+        } else if (tx.status === "rejected") {
+          clearInterval(t);
+          setError("การชำระเงินไม่สำเร็จหรือหมดเวลา ลองใหม่อีกครั้ง");
+        }
+      } catch {
+        // Network blip: try again on the next tick.
+      }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [txId]);
+
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-6 text-center">
-      <div className="rounded-2xl border border-line bg-white p-2" role="img" aria-label={`QR PromptPay จำลอง ยอด ${formatMoney(baht)} บาท`}>
-        <FakeQR seed={`revalue-${baht}`} />
-      </div>
-      <p className="text-sm text-fg-muted">QR จำลอง · สแกนจ่ายไม่ได้</p>
+      {error ? (
+        <p role="alert" className="tone-warn font-semibold">
+          {error}
+        </p>
+      ) : qr ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={qr} alt={`QR PromptPay ยอด ${formatMoney(baht)} บาท`} className="w-60 rounded-2xl border border-line bg-white p-2" />
+      ) : (
+        <div className="h-60 w-60 animate-pulse rounded-2xl bg-surface" role="img" aria-label="กำลังสร้าง QR" />
+      )}
       <p className="flex flex-col">
         <span className="text-sm text-fg-muted">ยอดชำระ</span>
         <span className="text-3xl font-semibold tabular-nums">฿{formatMoney(baht)}</span>
@@ -100,31 +98,26 @@ function PromptPayStep({ baht, onPaid }: { baht: number; onPaid: () => void }) {
       <ol className="list-decimal space-y-1 pl-5 text-left text-sm">
         <li>เปิดแอปธนาคาร เลือกสแกนจ่าย</li>
         <li>สแกน QR นี้ ตรวจยอดให้ตรง แล้วยืนยัน</li>
-        <li>{COIN}จะเข้ากระเป๋าทันทีที่จ่ายสำเร็จ</li>
+        <li>{COIN}จะเข้ากระเป๋าทันทีที่จ่ายสำเร็จ หน้านี้จะไปต่อเอง</li>
       </ol>
-      <button
-        type="button"
-        className="btn-solid w-full"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          await wait(900);
-          onPaid();
-        }}
-      >
-        {busy ? "กำลังยืนยันการชำระ…" : "จำลองว่าจ่ายแล้ว"}
-      </button>
+      {!error && (
+        <p aria-live="polite" className="text-sm text-fg-muted">
+          รอการชำระเงิน…
+        </p>
+      )}
+      <p className="text-xs text-fg-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง ทีมงานกด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
     </div>
   );
 }
 
-function CardStep({ baht, onPaid }: { baht: number; onPaid: (last4: string) => void }) {
+function CardStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => void }) {
+  const { publicKey } = useWallet();
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
   const [exp, setExp] = useState("");
   const [cvc, setCvc] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [declined, setDeclined] = useState(false);
+  const [declined, setDeclined] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -135,27 +128,36 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (last4: string) => v
     if (!expiryValid(exp, new Date())) next.exp = "ใส่เดือน/ปีที่ยังไม่หมดอายุ เช่น 08/29";
     if (!/^\d{3,4}$/.test(cvc)) next.cvc = "ใส่ 3–4 หลักหลังบัตร";
     setErrors(next);
-    setDeclined(false);
+    setDeclined(null);
     if (Object.keys(next).length) {
       focusFirstInvalid(e.currentTarget as HTMLElement);
       return;
     }
-    setBusy(true);
-    await wait(1100);
-    setBusy(false);
-    const digits = digitsOnly(number);
-    if (digits === DECLINED_TEST_CARD) {
-      setDeclined(true);
+    if (!publicKey) {
+      setDeclined("ระบบบัตรยังไม่พร้อม ลองรีเฟรชหน้า");
       return;
     }
-    onPaid(digits.slice(-4));
+    setBusy(true);
+    try {
+      const [mm, yy] = exp.split("/").map((v) => Number(v.trim()));
+      const { tx, authorizeUri } = await topUpCard(baht, { number: digitsOnly(number), name: name.trim(), expMonth: mm, expYear: 2000 + yy, cvc }, publicKey);
+      if (authorizeUri) {
+        window.location.assign(authorizeUri); // bank's 3-D Secure page, then back to ?return=<id>
+        return;
+      }
+      if (tx.status === "approved") onPaid(tx);
+      else setDeclined("ยังไม่ได้รับการยืนยันจากธนาคาร ดูสถานะได้ในประวัติรายการ");
+    } catch (e) {
+      setDeclined((e as Error).message);
+    }
+    setBusy(false);
   };
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-2xl border border-line p-6">
       <p className="rounded-xl bg-surface px-4 py-3 text-sm">
-        ใช้บัตรทดสอบเท่านั้น: <span className="font-semibold tabular-nums">4242 4242 4242 4242</span> ผ่าน ·{" "}
-        <span className="font-semibold tabular-nums">4000 0000 0000 0002</span> ถูกปฏิเสธ · วันหมดอายุเป็นอนาคตและ CVC อะไรก็ได้
+        ใช้บัตรทดสอบของ Opn เท่านั้น: <span className="font-semibold tabular-nums">4242 4242 4242 4242</span> ผ่าน ·{" "}
+        <span className="font-semibold tabular-nums">4111 1111 1114 0011</span> ถูกปฏิเสธ · วันหมดอายุเป็นอนาคตและ CVC อะไรก็ได้
       </p>
       <Field label="เลขบัตร" error={errors.number}>
         {({ id, describedBy }) => (
@@ -228,13 +230,13 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (last4: string) => v
       </div>
       {declined && (
         <p role="alert" className="tone-warn rounded-xl bg-surface px-4 py-3 text-sm font-semibold">
-          บัตรถูกปฏิเสธ (จำลอง) ลองบัตรอื่น หรือเลือกวิธีชำระอื่น
+          {declined}
         </p>
       )}
       <button type="submit" className="btn-solid" disabled={busy}>
         {busy ? "กำลังชำระเงิน…" : `จ่าย ฿${formatMoney(baht)}`}
       </button>
-      <p className="text-xs text-fg-muted">ระบบจริงจะส่งข้อมูลบัตรตรงไปที่ผู้ให้บริการชำระเงิน ReValue ไม่เก็บเลขบัตร</p>
+      <p className="text-xs text-fg-muted">ข้อมูลบัตรส่งตรงไปที่ Opn ผู้ให้บริการชำระเงิน ReValue ไม่เห็นและไม่เก็บเลขบัตร</p>
     </form>
   );
 }
@@ -269,9 +271,8 @@ function SlipStep({ baht, onSent }: { baht: number; onSent: (tx: TopupTx) => voi
       return;
     }
     setBusy(true);
-    await wait(700);
     try {
-      onSent(submitSlip(baht, slip));
+      onSent(await submitSlip(baht, slip));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -290,7 +291,7 @@ function SlipStep({ baht, onSent }: { baht: number; onSent: (tx: TopupTx) => voi
         </li>
       </ol>
       <p className="rounded-xl bg-surface px-4 py-3 text-sm">
-        บัญชีรับเงินจะแสดงที่นี่เมื่อเปิดระบบจริง · โหมดทดลองไม่ต้องโอน แนบรูปอะไรก็ได้เพื่อทดสอบ
+        บัญชีรับเงินจะแสดงที่นี่เมื่อเปิดระบบจริง · โหมดทดสอบไม่ต้องโอนจริง แนบรูปอะไรก็ได้ ทีมงานอนุมัติในหน้าผู้ดูแล
       </p>
 
       <input
@@ -363,6 +364,33 @@ export default function TopupPage() {
     go("done");
   };
 
+  // Back from the bank's 3-D Secure page (?return=<id>): wait for Opn's answer, then show the result.
+  const [returnError, setReturnError] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("return");
+    if (!id) return;
+    let tries = 0;
+    let stop = false;
+    const check = async () => {
+      try {
+        const tx = await pollTopup(id);
+        if (stop) return;
+        if (tx.status === "approved") {
+          setResult(tx);
+          setStep("done");
+        } else if (tx.status === "rejected") setReturnError("บัตรไม่ผ่านการยืนยัน ลองบัตรอื่น หรือเลือกวิธีชำระอื่น");
+        else if (++tries < 10) setTimeout(check, 3000);
+        else setReturnError("ยังไม่ได้รับการยืนยันจากธนาคาร ดูสถานะได้ในประวัติรายการ");
+      } catch (e) {
+        if (!stop) setReturnError((e as Error).message);
+      }
+    };
+    check();
+    return () => {
+      stop = true;
+    };
+  }, []);
+
   return (
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-4">
@@ -375,6 +403,11 @@ export default function TopupPage() {
 
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 max-w-[640px] flex-col gap-6">
+          {returnError && (
+            <p role="alert" className="tone-warn rounded-2xl bg-surface px-4 py-3 font-semibold">
+              {returnError}
+            </p>
+          )}
           {step === "amount" && (
             <form onSubmit={next} noValidate className="flex flex-col gap-6">
               <StepHeading focus={moved}>จะเติมเท่าไร</StepHeading>
@@ -481,8 +514,8 @@ export default function TopupPage() {
                   แก้ไข
                 </button>
               </div>
-              {method === "promptpay" && <PromptPayStep baht={baht} onPaid={() => finish(topUpInstant(baht, "promptpay"))} />}
-              {method === "card" && <CardStep baht={baht} onPaid={(last4) => finish(topUpInstant(baht, "card", last4))} />}
+              {method === "promptpay" && <PromptPayStep baht={baht} onPaid={finish} />}
+              {method === "card" && <CardStep baht={baht} onPaid={finish} />}
               {method === "slip" && <SlipStep baht={baht} onSent={finish} />}
             </>
           )}

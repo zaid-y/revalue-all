@@ -1,24 +1,13 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/admin";
 import { opnBankBrand } from "@/lib/fees";
 import type { OrderRow } from "@/lib/orders";
 import { createRecipient, startPayout } from "@/lib/payouts";
-import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
 import { BANKS } from "@/lib/walletRules";
-
-async function signedIn() {
-  const supabase = await getServerSupabase();
-  const admin = getAdminSupabase();
-  if (!supabase || !admin) return { error: NextResponse.json({ error: "ยังไม่ได้ตั้งค่าฐานข้อมูล" }, { status: 503 }) };
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 }) };
-  return { admin, user };
-}
 
 // The signed-in user's payout account (bank and last digits only).
 export async function GET() {
-  const auth = await signedIn();
+  const auth = await requireUser();
   if ("error" in auth) return auth.error;
   const { data } = await auth.admin.from("payout_accounts").select("bank_code, last_digits, account_name, updated_at").eq("user_id", auth.user.id).maybeSingle();
   return NextResponse.json({ account: data ?? null });
@@ -26,7 +15,7 @@ export async function GET() {
 
 // Save or replace it. The full account number goes only to Opn.
 export async function POST(req: Request) {
-  const auth = await signedIn();
+  const auth = await requireUser();
   if ("error" in auth) return auth.error;
   const { admin, user } = auth;
 

@@ -12,6 +12,18 @@ export function isAdminEmail(email: string | null | undefined) {
   return admins.includes(email.toLowerCase());
 }
 
+// For route handlers that act for the signed-in user: the user plus a service-role client, or an error response.
+export async function requireUser() {
+  const supabase = await getServerSupabase();
+  const admin = getAdminSupabase();
+  if (!supabase || !admin) return { error: NextResponse.json({ error: "ยังไม่ได้ตั้งค่าฐานข้อมูล" }, { status: 503 }) };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 }) };
+  return { admin, user };
+}
+
 // For admin route handlers: the signed-in admin plus a service-role client, or an error response.
 export async function requireAdmin() {
   const supabase = await getServerSupabase();

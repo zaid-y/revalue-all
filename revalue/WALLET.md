@@ -1,6 +1,8 @@
 # Coin wallet (feature 1): backend handoff
 
-The wallet screens are built and work with **mock data saved in the browser** (`localStorage`). No money moves and nothing reaches Supabase yet. This file is for whoever wires the backend: what exists, the rules, a draft schema, and the API the pages expect.
+> **Status (2026-10-23): the backend is built**, in Opn TEST mode. `src/lib/wallet.ts` now calls the API routes below; the mock store and "clear mock data" button are gone. Schema: `supabase/migrations/2026-10-23-wallet.sql` (run on the shared project). It adds a third row kind, **`adjust`**: staff give or remove coins by inserting a row in the Supabase Table Editor (`kind = adjust`, `status = approved`, `coins` + or −, `baht = 0`, a `reason`, any unique `ref`). Approving a withdrawal sends an Opn transfer to the account in the request. Card top-ups use Omise.js tokens and 3-D Secure. Real money still needs everything under "Before real money".
+
+The wallet screens were first built with **mock data saved in the browser** (`localStorage`). The sections below are the original handoff: what exists, the rules, the draft schema, and the API the pages expect.
 
 ## What's built (frontend)
 
