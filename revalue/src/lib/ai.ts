@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
-import { CATEGORIES } from "./listings";
+import { CATEGORIES, CATEGORY_INFO } from "./listings";
 
 const MODEL = "claude-opus-5-5";
 
@@ -24,6 +24,9 @@ function getClient() {
 export class AIUnavailableError extends Error {}
 
 const categoryEnum = z.enum(CATEGORIES as [string, ...string[]]);
+
+// Category names with example items, so the AI picks the right one (e.g. a PS5 is a game, not IT).
+const CATEGORY_GUIDE = `หมวดสินค้า (category) ที่ใช้ได้ พร้อมตัวอย่าง:\n${CATEGORY_INFO.map((c) => `- ${c.name}: เช่น ${c.examples.join(", ")}`).join("\n")}`;
 
 export const DetectedItemSchema = z.object({
   name: z.string().describe("ชื่อสั้นของสิ่งของ ภาษาไทย"),
@@ -49,7 +52,9 @@ const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งร�
 ถ้าไม่แน่ใจรุ่นหรือสภาพ ให้ confidence เป็น low และอย่าเดาราคาสูงเกินจริง
 เขียน title และ description เป็นภาษาไทยที่เป็นธรรมชาติ บอกตำหนิที่เห็นตามจริง และอย่าอ้างสิ่งที่ดูจากรูปไม่ได้ เช่น "ใช้งานได้ปกติ" หรือ "แบตดี" ถ้าจำเป็นให้เขียนว่า "ผู้ขายควรระบุสภาพการใช้งาน"
 ถ้าอ่านยี่ห้อ รุ่น หรือชื่อหนังสือจากรูปได้ ให้ใส่ในชื่อประกาศ เพราะช่วยให้ผู้ซื้อค้นเจอ
-ใส่ box เป็นกรอบที่ครอบสิ่งของชิ้นนั้นให้พอดี เพื่อใช้ตัดเป็นรูปประกาศของชิ้นนั้น ถ้ารูปมีของชิ้นเดียว ให้กรอบครอบของชิ้นนั้นทั้งชิ้น`;
+ใส่ box เป็นกรอบที่ครอบสิ่งของชิ้นนั้นให้พอดี เพื่อใช้ตัดเป็นรูปประกาศของชิ้นนั้น ถ้ารูปมีของชิ้นเดียว ให้กรอบครอบของชิ้นนั้นทั้งชิ้น
+
+${CATEGORY_GUIDE}`;
 
 async function claudeAnalyze(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
   try {
@@ -85,8 +90,9 @@ export const SearchFiltersSchema = z.object({
 });
 export type SearchFilters = z.infer<typeof SearchFiltersSchema>;
 
-const SEARCH_PROMPT =
-  "แปลงสิ่งที่ผู้ใช้อยากซื้อ (ภาษาไทย อาจมาจากการพูด) ให้เป็นตัวกรองค้นหาสินค้ามือสอง ใส่เฉพาะเงื่อนไขที่ผู้ใช้บอกจริง";
+const SEARCH_PROMPT = `แปลงสิ่งที่ผู้ใช้อยากซื้อ (ภาษาไทย อาจมาจากการพูด) ให้เป็นตัวกรองค้นหาสินค้ามือสอง ใส่เฉพาะเงื่อนไขที่ผู้ใช้บอกจริง
+
+${CATEGORY_GUIDE}`;
 
 async function claudeSearch(query: string): Promise<SearchFilters> {
   try {

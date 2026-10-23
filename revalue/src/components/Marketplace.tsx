@@ -142,7 +142,7 @@ export default function Marketplace({ q, category }: { q: string; category: stri
 
       <div className="flex gap-10">
         {/* Desktop: categories in a left sidebar, like Nike's product pages. */}
-        <nav aria-label="หมวดสินค้า" className="hidden w-[200px] flex-none lg:block">
+        <nav aria-label="หมวดสินค้า" className="hidden w-[220px] flex-none lg:block">
           <ul className="sticky top-6 flex flex-col gap-1">
             {CATEGORY_ITEMS.map((c) => {
               const active = c === category;

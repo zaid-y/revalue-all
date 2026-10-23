@@ -115,7 +115,8 @@ export default function SellPage() {
         item,
         title: item.title,
         description: item.description,
-        category: (CATEGORIES as string[]).includes(item.category) ? (item.category as Category) : "ของใช้ในหอ",
+        // The AI only answers with known categories; the fallback is for anything unexpected.
+        category: (CATEGORIES as string[]).includes(item.category) ? (item.category as Category) : CATEGORIES[0],
         condition: item.condition,
         price: String(item.priceMid),
         photo: photos[i],

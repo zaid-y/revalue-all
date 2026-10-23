@@ -1,6 +1,26 @@
-export type Category = "เสื้อผ้า" | "รองเท้า" | "หนังสือเรียน" | "ไอที" | "ของใช้ในหอ";
+// Categories with example items. The examples show people (and the AI) what goes where.
+// Keep in sync with the category check on listings in supabase/schema.sql.
+export const CATEGORY_INFO = [
+  { name: "โทรศัพท์และแท็บเล็ต", examples: ["iPhone", "Samsung", "iPad"] },
+  { name: "คอมพิวเตอร์และไอที", examples: ["โน้ตบุ๊ก", "PC", "จอ", "อุปกรณ์คอม"] },
+  { name: "เกมและอุปกรณ์เกม", examples: ["PS5", "Nintendo Switch", "จอยเกม"] },
+  { name: "เสื้อผ้าและแฟชั่น", examples: ["เสื้อวินเทจ", "กางเกง", "รองเท้า"] },
+  { name: "นาฬิกาและเครื่องประดับ", examples: ["นาฬิกา", "แหวน", "สร้อย"] },
+  { name: "เฟอร์นิเจอร์", examples: ["โต๊ะ", "เก้าอี้", "เตียง", "ตู้"] },
+  { name: "เครื่องใช้ไฟฟ้า", examples: ["ตู้เย็น", "ทีวี", "เครื่องซักผ้า"] },
+  { name: "รถยนต์และยานพาหนะ", examples: ["รถยนต์", "มอเตอร์ไซค์", "จักรยาน"] },
+  { name: "เครื่องมือช่าง", examples: ["สว่าน", "เครื่องตัด", "อุปกรณ์ช่าง"] },
+  { name: "หนังสือและการศึกษา", examples: ["หนังสือเรียน", "นิยาย", "การ์ตูน"] },
+  { name: "กีฬาและออกกำลังกาย", examples: ["ดัมเบล", "รองเท้ากีฬา", "อุปกรณ์กีฬา"] },
+  { name: "กล้องและอุปกรณ์ถ่ายภาพ", examples: ["กล้อง DSLR", "เลนส์", "ขาตั้ง"] },
+  { name: "เครื่องดนตรี", examples: ["กีตาร์", "คีย์บอร์ด", "กลอง"] },
+  { name: "ของสะสมและของวินเทจ", examples: ["ฟิกเกอร์", "โมเดล", "เหรียญสะสม"] },
+  { name: "แม่และเด็ก", examples: ["รถเข็นเด็ก", "ของเล่น", "เสื้อผ้าเด็ก"] },
+] as const;
 
-export const CATEGORIES: Category[] = ["เสื้อผ้า", "รองเท้า", "หนังสือเรียน", "ไอที", "ของใช้ในหอ"];
+export type Category = (typeof CATEGORY_INFO)[number]["name"];
+
+export const CATEGORIES: Category[] = CATEGORY_INFO.map((c) => c.name);
 
 export type Listing = {
   id: string;
@@ -42,7 +62,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "gaming-chair",
     title: "เก้าอี้เกมมิ่ง สภาพดี ใช้ 1 ปี",
     price: 2500,
-    category: "ของใช้ในหอ",
+    category: "เฟอร์นิเจอร์",
     condition: "ดี",
     description: "น้ำหนักประมาณ 20 กิโล ปรับเอนได้ มีรอยถลอกเล็กน้อยที่ที่วางแขน นัดรับในแคมปัสได้",
     marketLow: 2300,
@@ -55,7 +75,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "white-sneakers",
     title: "รองเท้าผ้าใบสีขาว ใส่ 3 ครั้ง",
     price: 1200,
-    category: "รองเท้า",
+    category: "เสื้อผ้าและแฟชั่น",
     condition: "ดีมาก",
     description: "ไซซ์ 40 ใส่ไปแค่ 3 ครั้ง มีกล่อง",
     marketLow: 1100,
@@ -67,7 +87,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "calculus-book",
     title: "หนังสือแคลคูลัส 1",
     price: 380,
-    category: "หนังสือเรียน",
+    category: "หนังสือและการศึกษา",
     condition: "ดี",
     description: "มีขีดเส้นใต้บางหน้า",
     marketLow: 200,
@@ -79,7 +99,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "wireless-earbuds",
     title: "หูฟังไร้สาย พร้อมกล่องชาร์จ",
     price: 300,
-    category: "ไอที",
+    category: "คอมพิวเตอร์และไอที",
     condition: "ดี",
     description: "ราคาพิเศษ โอนก่อนส่งของ",
     marketLow: 700,
@@ -91,7 +111,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "denim-jacket",
     title: "แจ็คเก็ตยีนส์ ไซซ์ M",
     price: 450,
-    category: "เสื้อผ้า",
+    category: "เสื้อผ้าและแฟชั่น",
     condition: "ดี",
     description: "ใส่ไม่กี่ครั้ง ไม่มีรอยขาด",
     marketLow: 400,
@@ -103,7 +123,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "desk-lamp",
     title: "โคมไฟตั้งโต๊ะ LED",
     price: 250,
-    category: "ของใช้ในหอ",
+    category: "เครื่องใช้ไฟฟ้า",
     condition: "ดีมาก",
     description: "ปรับความสว่างได้ 3 ระดับ",
     marketLow: 220,
@@ -115,7 +135,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "desk-fan",
     title: "พัดลมตั้งโต๊ะ 12 นิ้ว",
     price: 420,
-    category: "ของใช้ในหอ",
+    category: "เครื่องใช้ไฟฟ้า",
     condition: "ดี",
     description: "ใช้มา 1 เทอม",
     marketLow: 250,
@@ -128,7 +148,7 @@ export const SAMPLE_LISTINGS: Listing[] = [
     id: "gaming-keyboard",
     title: "คีย์บอร์ดเกมมิ่ง มีไฟ",
     price: 890,
-    category: "ไอที",
+    category: "คอมพิวเตอร์และไอที",
     condition: "ดี",
     description: "ปุ่มครบ ไฟทำงานปกติ",
     marketLow: 800,

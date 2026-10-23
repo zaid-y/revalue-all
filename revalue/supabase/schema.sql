@@ -53,7 +53,12 @@ create table if not exists public.listings (
   seller_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   title text not null check (char_length(title) between 3 and 120),
   description text not null default '',
-  category text not null check (category in ('เสื้อผ้า','รองเท้า','หนังสือเรียน','ไอที','ของใช้ในหอ')),
+  -- Same list as CATEGORY_INFO in src/lib/listings.ts. Existing projects: run supabase/migrations/2026-10-23-new-categories.sql.
+  category text not null check (category in (
+    'โทรศัพท์และแท็บเล็ต','คอมพิวเตอร์และไอที','เกมและอุปกรณ์เกม','เสื้อผ้าและแฟชั่น','นาฬิกาและเครื่องประดับ',
+    'เฟอร์นิเจอร์','เครื่องใช้ไฟฟ้า','รถยนต์และยานพาหนะ','เครื่องมือช่าง','หนังสือและการศึกษา',
+    'กีฬาและออกกำลังกาย','กล้องและอุปกรณ์ถ่ายภาพ','เครื่องดนตรี','ของสะสมและของวินเทจ','แม่และเด็ก'
+  )),
   condition text not null default 'ดี',
   price integer not null check (price >= 20 and price <= 200000),
   market_low integer not null check (market_low > 0),

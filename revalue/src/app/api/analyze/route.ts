@@ -11,9 +11,9 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 // Shown when no API key is configured, so the flow can still be demoed.
 const DEMO_ITEMS: DetectedItem[] = [
-  { name: "แจ็คเก็ตยีนส์", title: "แจ็คเก็ตยีนส์ ไซซ์ M สภาพดี", category: "เสื้อผ้า", condition: "ดี", description: "ใส่ไม่กี่ครั้ง ไม่มีรอยขาด", priceFast: 400, priceMid: 450, priceHigh: 520, confidence: "medium", box: { x: 0, y: 0, w: 0.5, h: 1 } },
-  { name: "รองเท้าผ้าใบสีขาว", title: "รองเท้าผ้าใบสีขาว สภาพดี ใส่ 3 ครั้ง", category: "รองเท้า", condition: "ดีมาก", description: "ใส่ไปแค่ 3 ครั้ง พื้นยังใหม่", priceFast: 1100, priceMid: 1200, priceHigh: 1350, confidence: "high", box: { x: 0.5, y: 0, w: 0.5, h: 0.5 } },
-  { name: "หูฟังไร้สาย", title: "หูฟังไร้สาย พร้อมกล่องชาร์จ", category: "ไอที", condition: "ดี", description: "เสียงปกติ แบตใช้ได้ มีรอยที่กล่องเล็กน้อย", priceFast: 700, priceMid: 800, priceHigh: 900, confidence: "medium", box: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } },
+  { name: "แจ็คเก็ตยีนส์", title: "แจ็คเก็ตยีนส์ ไซซ์ M สภาพดี", category: "เสื้อผ้าและแฟชั่น", condition: "ดี", description: "ใส่ไม่กี่ครั้ง ไม่มีรอยขาด", priceFast: 400, priceMid: 450, priceHigh: 520, confidence: "medium", box: { x: 0, y: 0, w: 0.5, h: 1 } },
+  { name: "รองเท้าผ้าใบสีขาว", title: "รองเท้าผ้าใบสีขาว สภาพดี ใส่ 3 ครั้ง", category: "เสื้อผ้าและแฟชั่น", condition: "ดีมาก", description: "ใส่ไปแค่ 3 ครั้ง พื้นยังใหม่", priceFast: 1100, priceMid: 1200, priceHigh: 1350, confidence: "high", box: { x: 0.5, y: 0, w: 0.5, h: 0.5 } },
+  { name: "หูฟังไร้สาย", title: "หูฟังไร้สาย พร้อมกล่องชาร์จ", category: "คอมพิวเตอร์และไอที", condition: "ดี", description: "เสียงปกติ แบตใช้ได้ มีรอยที่กล่องเล็กน้อย", priceFast: 700, priceMid: 800, priceHigh: 900, confidence: "medium", box: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } },
 ];
 
 export async function POST(req: Request) {
