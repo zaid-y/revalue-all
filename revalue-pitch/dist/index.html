@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B1849">
+  <meta name="description" content="ReValue — เปลี่ยนของในห้อง ให้เป็นเงินในกระเป๋า สำรวจแนวคิดตลาดมือสองที่ช่วยให้คุณรู้ราคาที่ขายได้จริง ผ่านประสบการณ์ 3D และเดโมข้อมูลจำลอง">
+  <title>ReValue — ของที่ไม่ใช้ ยังมีคุณค่า</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/nKKU-Go6G5tXcr4uPiWg.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body class="is-prologue">
+  <a class="skip-link" href="#demo">ข้ามไปลองเดโม</a>
+  <div class="stage" id="visual-stage" aria-hidden="true"><div class="stage-fallback"><img src="./assets/objects-poster.webp" alt=""><div class="fallback-orbit"></div><span>re<span class="gold">value.</span></span><small>EVERY OBJECT. ANOTHER CHAPTER.</small></div></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="pointer-glow" aria-hidden="true"></div>
+  <header class="site-header">
+    <a href="#prologue" class="wordmark" aria-label="ReValue หน้าแรก"><span class="brand-symbol" aria-hidden="true">r↗</span> revalue<span class="gold">.</span></a>
+    <a class="header-caption" href="#how">A SECOND LIFE. A REAL VALUE.</a>
+    <div class="header-actions"><button class="motion-toggle" type="button" aria-pressed="false" aria-label="ลดการเคลื่อนไหว"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M12 8v8M18 3v18"/></svg><span>Motion on</span></button><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="chapter-menu"><span>สำรวจ</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button></div>
+  </header>
+  <nav class="chapter-menu" id="chapter-menu" aria-label="สารบัญเรื่องราว" hidden>
+    <p class="eyebrow">THE REVALUE STORY</p>
+    <a href="#prologue"><span>01–02</span> เกริ่น · Persona (เมย์)</a><a href="#how"><span>03</span> Concept</a><a href="#demo"><span>04</span> Peak</a><a href="#next"><span>05</span> Business</a>
+    <p class="menu-note">PROJECT CONCEPT · INTERACTIVE PITCH</p>
+  </nav>
+  <aside class="chapter-rail" aria-label="ความคืบหน้า"><span class="rail-number">03</span><div class="rail-track"><i></i></div><span class="rail-total">05</span></aside>
+  <main>
+    <section class="prologue" id="prologue" aria-label="หนึ่งวันของเมย์ — เรื่องเปิดของ ReValue" data-beat="0" data-shot="1">
+      <div class="prologue-sticky" id="prologue-stage">
+        <div class="prologue-scrim" aria-hidden="true"></div>
+        <div class="prologue-topline"><span>01 เกริ่น · 02 PERSONA — หนึ่งวันของเมย์</span><a class="prologue-skip" href="#how">ข้ามไปดู ReValue <span aria-hidden="true">↗</span></a></div>
+        <div class="prologue-beats">
+          <article class="prologue-beat is-active" data-beat="0" data-shot="1"><h2 id="prologue-title"><span>นี่คือเมย์</span><small>นักศึกษาปีสอง</small></h2></article>
+          <article class="prologue-beat" data-beat="1" data-shot="2"><h2><span>เรียนก็หนัก</span><small>งานก็ต้องทำ</small></h2></article>
+          <article class="prologue-beat" data-beat="2" data-shot="3"><h2><span>แต่เงินต้องพอ</span><small>ถึงสิ้นเดือน</small></h2><div class="beat-visual calendar-chip"><span class="tiny-label">ปฏิทินในมือถือ</span><b>30</b><span>สิ้นเดือน · เหลืออีก 9 วัน</span></div></article>
+          <article class="prologue-beat" data-beat="3" data-shot="4"><h2><span>หูฟังเก่าก็มี</span><small>อยากขาย</small></h2></article>
+          <article class="prologue-beat" data-beat="4" data-shot="5"><h2><span>ไม่มีเวลาเช็กราคา</span><small>แล้วควรขายเท่าไร?</small></h2><div class="beat-visual price-tags" aria-hidden="true"><i>฿ ?</i><i>฿ ?</i><i>฿ ?</i></div></article>
+          <article class="prologue-beat" data-beat="5" data-shot="6"><h1><span>เราเลยสร้าง</span><strong>ReValue<span class="gold">.</span></strong></h1></article>
+          <article class="prologue-beat" data-beat="6" data-shot="6"><h2><span>เริ่มขาย</span><small>ใช้เวลาน้อยลง</small></h2></article>
+          <article class="prologue-beat prologue-resolution" data-beat="7" data-shot="6"><h2><span>รู้ช่วงราคา</span><small>ก่อนส่งต่อ</small></h2>
+            <div class="beat-visual handoff-card" id="handoff-card">
+              <div class="app-bar"><span class="app-logo">revalue<span>.</span></span><span class="demo-pill"><i></i> ข้อมูลจำลอง</span></div>
+              <div class="handoff-art" id="handoff-art"><svg class="handoff-fallback" aria-hidden="true" viewBox="0 0 500 320"><ellipse cx="250" cy="277" rx="122" ry="14" fill="#0b1849" opacity=".09"/><path d="M154 191v-57a96 96 0 0 1 192 0v57" fill="none" stroke="#1d2541" stroke-width="30"/><path d="M154 153v-19a96 96 0 0 1 192 0v19" fill="none" stroke="#566078" stroke-width="14"/><rect x="123" y="157" width="74" height="102" rx="30" fill="#1d2541" transform="rotate(-9 160 210)"/><rect x="303" y="157" width="74" height="102" rx="30" fill="#1d2541" transform="rotate(9 340 210)"/><rect x="138" y="168" width="40" height="81" rx="18" fill="#e4b028" transform="rotate(-9 160 210)"/><rect x="322" y="168" width="40" height="81" rx="18" fill="#e4b028" transform="rotate(9 340 210)"/></svg></div>
+              <div class="handoff-body"><p class="handoff-name" id="handoff-name">หูฟังที่พักไว้</p>
+              <p class="range-caption">ช่วงราคาที่ใช้สาธิต</p>
+              <p class="handoff-range">฿<span id="handoff-range">650 – 990</span></p>
+              <p class="handoff-strategies" aria-label="ตัวเลือกตั้งราคา"><span>ขายเร็ว</span><span class="is-on">สมดุล</span><span>ราคาสูง</span></p>
+              <a class="button button-gold" id="prologue-enter" href="#demo" data-product="headphones">ลองประเมินหูฟัง <span aria-hidden="true">↘</span></a></div>
+            </div>
+          </article>
+        </div>
+        <div class="prologue-bottom"><div class="prologue-progress"><span>ช็อต <b id="prologue-step">01</b> / 06</span><div class="prologue-progress-track"><i id="prologue-progress-fill"></i></div></div><div class="prologue-scroll"><span>เลื่อนเพื่อเล่าต่อ · เลื่อนขึ้นเพื่อย้อน</span><span aria-hidden="true">↓</span></div><span class="prologue-signature">เมย์เป็น persona สมมติ · ราคาเป็นข้อมูลจำลอง</span></div>
+      </div>
+    </section>
+    <section class="chapter how light-section" id="how" data-chapter="03" data-title="Concept">
+      <div class="section-tag"><span>03 / CONCEPT</span><span>THREE FEATURES FOR A BUSY STUDENT</span></div>
+      <div class="how-intro"><p class="eyebrow reveal">นี่คือแนวคิดของ ReValue</p><h2 class="reveal">ไม่มีเวลา<br><em>ก็ขายได้</em></h2><p class="body-copy reveal">สามฟีเจอร์ที่ออกแบบมาให้คนอย่างเมย์<br>ถ่ายครั้งเดียว สั่งด้วยเสียงได้ และซื้อขายอย่างสบายใจ</p></div>
+      <div class="features">
+        <article class="feature reveal" id="feature-scan">
+          <div class="feature-copy"><span class="feature-no">01 · ONE-SHOT SCAN</span><h3>ถ่ายครั้งเดียว<br><em>AI เขียนประกาศให้</em></h3>
+            <ol class="feature-flow"><li>เปิดกล้องถ่ายสินค้า</li><li>AI สแกนหายี่ห้อ รุ่น และสภาพภายนอก</li><li>เห็นช่วงราคาตลาดพร้อมระดับความมั่นใจ</li><li>AI ร่างชื่อและคำอธิบายภาษาไทยให้</li><li>พอใจก็กดโพสต์ อยากแก้ก็แตะแก้ราคาหรือข้อความก่อน</li></ol></div>
+          <div class="feature-art"><svg viewBox="0 0 440 330" role="img" aria-label="มือถือสแกนรองเท้า พร้อมป้ายราคาจำลอง ฿1,150 และสภาพ 92%">
+          <defs><linearGradient id="scan-beam" x1="0" x2="1"><stop stop-color="#e4b028" stop-opacity=".45"/><stop offset="1" stop-color="#e4b028" stop-opacity="0"/></linearGradient></defs>
+          <ellipse cx="255" cy="272" rx="160" ry="26" fill="#13235a"/><ellipse cx="255" cy="272" rx="160" ry="26" fill="none" stroke="#e4b02855"/>
+          <path d="M255 246v52M95 272h320" stroke="#ebede314"/>
+          <polygon points="98,150 128,108 382,104 382,262 128,260" fill="url(#scan-beam)"/>
+          <svg x="118" y="96" width="270" height="174" viewBox="0 0 500 320"><defs><linearGradient id="scan-shoe-fill" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8f5df"/><stop offset="1" stop-color="#c9c5ae"/></linearGradient></defs><ellipse cx="252" cy="265" rx="170" ry="17" fill="#0b1849" opacity=".09"/><path d="M81 202q15-13 29-79l23-27 39 40 80 34 95 22q39 4 59 35l-9 20H92q-25-4-20-24z" fill="url(#scan-shoe-fill)" stroke="#8e927f" stroke-width="2"/><path d="m109 132 41 38 27-25m-26 32 66 29 84 3 41 20" fill="none" stroke="#a5aa94" stroke-width="3"/><path d="m176 147 12 28m8-20 10 28m10-19 9 27" stroke="#faf8ed" stroke-width="9" stroke-linecap="round"/><path d="m203 189 80 26 53-1-35-11-74-31z" fill="#124d1c"/><path d="m72 227 335-1-4 24q-163 17-311-1-22-4-20-22" fill="#f5eed8" stroke="#a9a48d" stroke-width="2"/><path d="m92 241 291-1" stroke="#c7c0a6" stroke-width="2"/><path d="m113 126 18-30 28 28-19 21" fill="#124d1c"/></svg>
+          <path d="M128 128v-20h22M382 128v-20h-22M128 240v20h22M382 240v20h-22" fill="none" stroke="#10b981" stroke-width="3"/>
+          <rect class="scan-line" x="130" y="110" width="250" height="2.5" fill="#10b981"/>
+          <g transform="translate(28 84) rotate(-9)"><rect width="74" height="136" rx="13" fill="#060d2b" stroke="#e4b028" stroke-width="1.5"/><rect x="7" y="16" width="60" height="104" rx="5" fill="#1b2b5b"/><circle cx="37" cy="9" r="2.5" fill="#e4b028"/><path d="M20 58h34M20 68h22" stroke="#10b981" stroke-width="3" stroke-linecap="round"/></g>
+          <g transform="translate(300 40)"><rect width="104" height="32" rx="16" fill="#e4b028"/><circle cx="16" cy="16" r="4" fill="#0b1849"/><text x="60" y="22" text-anchor="middle" font-family="Kanit" font-size="17" font-weight="500" fill="#0b1849">฿1,150</text></g>
+          <g transform="translate(146 46)"><rect width="104" height="30" rx="15" fill="#0b1849" stroke="#10b981"/><text x="52" y="20" text-anchor="middle" font-family="Sarabun" font-size="13" fill="#ebede3">สภาพ 92%</text></g>
+          <g transform="translate(398 140)"><circle r="17" fill="#10b981"/><path d="m-7 0 5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+        </svg></div>
+        </article>
+        <article class="feature reveal" id="feature-voice">
+          <div class="feature-copy"><span class="feature-no">02 · HANDS-FREE VOICE AGENT</span><h3>ไม่ว่างพิมพ์?<br><em>สั่งด้วยเสียง</em></h3>
+            <ol class="feature-flow"><li>เปิดไมค์แล้วพูด เช่น "ช่วยลงขายหูฟังตัวนี้ สภาพดีมาก"</li><li>AI แปลงเสียงเป็นข้อความและเข้าใจสิ่งที่ต้องการ</li><li>จับคู่กับรูปสินค้า แล้ววิเคราะห์ราคาตลาด</li><li>ผู้ช่วยตอบกลับด้วยเสียงพร้อมราคาแนะนำ และสรุปเป็นการ์ดพรีวิว</li><li>พูดว่า "ยืนยันลงขาย" หรือกดปุ่มเดียว ไม่ต้องพิมพ์</li></ol></div>
+          <div class="feature-art"><svg viewBox="0 0 440 330" role="img" aria-label="ผู้ช่วย AI รับคำสั่งเสียงแล้วแนะนำราคาจำลอง ฿820">
+          <defs><radialGradient id="orb-core"><stop stop-color="#ffe2a8"/><stop offset=".55" stop-color="#e4b028"/><stop offset="1" stop-color="#8b5cf6"/></radialGradient></defs>
+          <path d="M30 288h380" stroke="#ebede322"/>
+          <path d="M150 284l22-20h96l22 20z" fill="#060d2b" stroke="#e4b02866"/>
+          <g class="orb"><circle cx="220" cy="160" r="74" fill="none" stroke="#e4b02866"/><circle cx="220" cy="160" r="58" fill="none" stroke="#8b5cf6" stroke-dasharray="4 7"/><circle cx="220" cy="160" r="38" fill="url(#orb-core)" opacity=".9"/></g>
+          <g class="wave" fill="#0b1849"><rect x="198" y="150" width="5" height="20" rx="2.5"/><rect x="207" y="142" width="5" height="36" rx="2.5"/><rect x="216" y="136" width="5" height="48" rx="2.5"/><rect x="225" y="144" width="5" height="32" rx="2.5"/><rect x="234" y="152" width="5" height="16" rx="2.5"/></g>
+          <path class="ribbon" d="M86 250C120 200 150 230 182 190M354 250C320 205 292 228 258 190" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6 8"/>
+          <g transform="translate(46 236)"><path d="M6 30V18a26 26 0 0 1 52 0v12" fill="none" stroke="#ebede3" stroke-width="7"/><rect x="0" y="24" width="18" height="26" rx="8" fill="#e4b028"/><rect x="46" y="24" width="18" height="26" rx="8" fill="#e4b028"/></g>
+          <g transform="translate(20 34)"><rect width="196" height="58" rx="14" fill="#ebede3"/><path d="M40 58l-8 14 22-14" fill="#ebede3"/><text x="16" y="25" font-family="Sarabun" font-size="13" fill="#0b1849">"ช่วยลงขายหูฟังตัวนี้</text><text x="16" y="44" font-family="Sarabun" font-size="13" fill="#0b1849">สภาพดีมาก"</text></g>
+          <g transform="translate(250 64)"><rect width="172" height="58" rx="14" fill="#e4b028"/><path d="M130 58l8 14-22-14" fill="#e4b028"/><text x="16" y="25" font-family="Sarabun" font-size="13" fill="#0b1849">แนะนำราคา ฿820</text><text x="16" y="44" font-family="Sarabun" font-size="13" fill="#0b1849">ยืนยันลงขายเลยไหม?</text></g>
+        </svg></div>
+        </article>
+        <article class="feature reveal" id="feature-verify">
+          <div class="feature-copy"><span class="feature-no">03 · TRUST &amp; ANTI-COUNTERFEIT</span><h3>ไม่รับของก๊อป<br><em>มีระบบยืนยัน</em></h3>
+            <ol class="feature-flow"><li>ส่งภาพสินค้าและป้ายแท็ก</li><li>AI ตรวจหลายจุด: ซีเรียล โลโก้ รอยเย็บ</li><li>ผ่านเกณฑ์ได้ป้าย Authentic · พบจุดน่าสงสัยจะไม่ให้ลงขายหรือส่งตรวจเพิ่ม</li><li>ยืนยันตัวตนด้วยบัญชีมหาวิทยาลัย (.ac.th)</li><li>ซื้อขายผ่านการกักเงิน 72 ชม. คืนเงินเต็มจำนวนหากพบของปลอม</li></ol></div>
+          <div class="feature-art"><svg viewBox="0 0 440 330" role="img" aria-label="แท่นตรวจสินค้า เลเซอร์ชี้จุดตรวจ โล่ยืนยัน ป้ายบัญชีมหาวิทยาลัย และตู้นิรภัยกักเงิน 72 ชั่วโมง">
+          <path d="M220 40l78 26v58c0 52-44 82-78 96-34-14-78-44-78-96V66z" fill="#10b98122" stroke="#10b981" stroke-width="2"/>
+          <path d="M220 52l66 22v50c0 44-37 70-66 82" fill="none" stroke="#e4b02888"/>
+          <path d="M120 286l30-26h140l30 26-30 22H150z" fill="#13235a" stroke="#e4b028" stroke-width="1.5"/>
+          <path d="M178 120l22-14h40l22 14 30 40-20 14-14-18v96h-96v-96l-14 18-20-14z" fill="#ebede3" stroke="#0b1849" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M220 106v152" stroke="#0b184955" stroke-dasharray="4 5"/>
+          <rect x="210" y="110" width="20" height="10" fill="#e4b028"/><circle cx="244" cy="150" r="9" fill="#124d1c"/><path d="M276 168l12 16" stroke="#0b1849" stroke-dasharray="3 3"/>
+          <g class="laser" stroke="#10b981" stroke-width="1.5"><path d="M404 30L230 116"/><path d="M404 30L250 150"/><path d="M404 30L284 178"/></g>
+          <circle cx="404" cy="30" r="6" fill="#10b981"/><circle cx="230" cy="116" r="4" fill="#10b981"/><circle cx="250" cy="150" r="4" fill="#10b981"/><circle cx="284" cy="178" r="4" fill="#10b981"/>
+          <g transform="translate(272 98)"><circle r="14" fill="#10b981"/><path d="m-6 0 4 4 8-9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <g transform="translate(22 236)"><path d="M0 14l30-12 30 12-30 12z" fill="#e4b028"/><path d="M12 19v12c10 6 26 6 36 0V19" fill="none" stroke="#e4b028" stroke-width="3"/><rect x="0" y="44" width="76" height="24" rx="12" fill="#ebede3"/><text x="38" y="61" text-anchor="middle" font-family="Sarabun" font-size="12" fill="#0b1849">.ac.th</text></g>
+          <g transform="translate(346 226)"><rect x="6" y="22" width="56" height="44" rx="8" fill="#e4b028"/><path d="M18 22v-8a16 16 0 0 1 32 0v8" fill="none" stroke="#e4b028" stroke-width="5"/><circle cx="34" cy="42" r="6" fill="#0b1849"/><text x="34" y="86" text-anchor="middle" font-family="Sarabun" font-size="12" fill="#ebede3">กักเงิน 72 ชม.</text></g>
+        </svg></div>
+        </article>
+      </div>
+      <p class="concept-footnote">ทั้งสามฟีเจอร์เป็นแนวคิดโครงการ ยังไม่เปิดให้ใช้งานจริง · ราคา สภาพ และผลตรวจในภาพเป็นข้อมูลจำลอง · การคืนเงินและการกักเงินต้องผ่านพาร์ตเนอร์ที่ได้รับอนุญาตก่อนเปิดบริการ</p>
+    </section>
+
+    <section class="chapter demo light-section" id="demo" data-chapter="04" data-title="Peak">
+      <div class="section-tag"><span>04 / PEAK</span><span>INTERACTIVE CONCEPT DEMO</span></div>
+      <div class="demo-heading"><div><p class="eyebrow reveal">ต่อจากเรื่องของเมย์ · ลองกับหูฟังของเธอ</p><h2 class="reveal">ชิ้นนี้...<em>มีค่าเท่าไร?</em></h2></div><p class="demo-disclaimer">ข้อมูลจำลองเพื่อสาธิตแนวคิด<br>ไม่อัปโหลดภาพ ไม่ประกาศขาย ไม่ชำระเงินจริง</p></div>
+      <div class="app-window spotlight-card" id="demo-window">
+        <div class="app-bar"><span class="app-logo">revalue<span>.</span></span><span class="demo-pill"><i></i> CONCEPT DEMO</span><span class="app-window-menu" aria-hidden="true">•••</span></div>
+        <div class="app-layout">
+          <div class="item-display"><div class="item-heading"><span class="tiny-label">YOUR NEXT CHAPTER</span><span id="item-index">01 / 03</span></div><div class="product-art" data-product="sneakers" aria-hidden="true"><svg class="art-sneakers" viewBox="0 0 500 320"><defs><linearGradient id="shoe-fill" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8f5df"/><stop offset="1" stop-color="#c9c5ae"/></linearGradient></defs><ellipse cx="252" cy="265" rx="170" ry="17" fill="#0b1849" opacity=".09"/><path d="M81 202q15-13 29-79l23-27 39 40 80 34 95 22q39 4 59 35l-9 20H92q-25-4-20-24z" fill="url(#shoe-fill)" stroke="#8e927f" stroke-width="2"/><path d="m109 132 41 38 27-25m-26 32 66 29 84 3 41 20" fill="none" stroke="#a5aa94" stroke-width="3"/><path d="m176 147 12 28m8-20 10 28m10-19 9 27" stroke="#faf8ed" stroke-width="9" stroke-linecap="round"/><path d="m203 189 80 26 53-1-35-11-74-31z" fill="#124d1c"/><path d="m72 227 335-1-4 24q-163 17-311-1-22-4-20-22" fill="#f5eed8" stroke="#a9a48d" stroke-width="2"/><path d="m92 241 291-1" stroke="#c7c0a6" stroke-width="2"/><path d="m113 126 18-30 28 28-19 21" fill="#124d1c"/></svg><svg class="art-headphones" viewBox="0 0 500 320"><ellipse cx="250" cy="277" rx="122" ry="14" fill="#0b1849" opacity=".09"/><path d="M154 191v-57a96 96 0 0 1 192 0v57" fill="none" stroke="#1d2541" stroke-width="30"/><path d="M154 153v-19a96 96 0 0 1 192 0v19" fill="none" stroke="#566078" stroke-width="14"/><rect x="123" y="157" width="74" height="102" rx="30" fill="#1d2541" transform="rotate(-9 160 210)"/><rect x="303" y="157" width="74" height="102" rx="30" fill="#1d2541" transform="rotate(9 340 210)"/><rect x="138" y="168" width="40" height="81" rx="18" fill="#e4b028" transform="rotate(-9 160 210)"/><rect x="322" y="168" width="40" height="81" rx="18" fill="#e4b028" transform="rotate(9 340 210)"/></svg><svg class="art-books" viewBox="0 0 500 320"><ellipse cx="250" cy="277" rx="145" ry="14" fill="#0b1849" opacity=".09"/><g transform="rotate(-7 250 210)"><path d="m109 221 191-49 96 51-192 52z" fill="#124d1c"/><path d="m109 221 95 51v-27l-95-48z" fill="#113d1c"/><path d="m204 245 192-49v27l-192 52z" fill="#eee7d1"/><path d="m109 196 191-49 96 49-192 52z" fill="#1d6630"/><path d="m118 183 177-46 89 46-179 49z" fill="#e4b028"/><path d="m118 158 177-46 89 46-179 49z" fill="#e4b028"/><path d="m118 158 87 49v25l-87-49z" fill="#bb8a16"/><path d="m205 207 179-49v25l-179 49z" fill="#f4eedf"/><path d="m140 139 149-40 81 42-148 42z" fill="#0b1849"/><path d="m140 119 149-40 81 42-148 42z" fill="#24396e"/><path d="m140 119 82 44v20l-82-44z" fill="#0b1849"/><path d="m222 163 148-42v20l-148 42z" fill="#f4eedf"/><path d="m183 127 80-20" stroke="#e4b028" stroke-width="3"/></g></svg></div><div class="item-display-caption"><span id="item-label">SNEAKERS / 01</span><span class="round-arrow" aria-hidden="true">↗</span></div><div class="product-picker" role="tablist" aria-label="เลือกตัวอย่างสินค้า"><button type="button" role="tab" aria-selected="true" aria-controls="valuation-panel" id="product-sneakers" data-product="sneakers">รองเท้า</button><button type="button" role="tab" aria-selected="false" aria-controls="valuation-panel" id="product-headphones" tabindex="-1" data-product="headphones">หูฟัง</button><button type="button" role="tab" aria-selected="false" aria-controls="valuation-panel" id="product-books" tabindex="-1" data-product="books">หนังสือ</button></div></div>
+          <div class="valuation-panel" id="valuation-panel" role="tabpanel" aria-labelledby="product-sneakers"><div class="result-label"><span class="status-dot"></span> ประเมินตัวอย่างเสร็จแล้ว<span>ข้อมูลจำลอง</span></div><h3 id="product-name">รองเท้าคู่โปรด</h3><p class="product-detail" id="product-detail">รองเท้าผ้าใบ · สภาพดี · ใช้งาน 1 ปี</p><p class="range-caption">ช่วงราคาที่ใช้สาธิต</p><p class="price-range"><span>฿</span><span id="price-range">990 – 1,490</span></p><div class="confidence"><span>ความมั่นใจในตัวอย่าง <b id="confidence-value">สูง</b></span><div><i id="confidence-bar"></i></div></div><fieldset class="strategy"><legend>คุณอยากขายแบบไหน?</legend><div class="strategy-options"><label><input type="radio" name="strategy" value="fast"><span>ขายเร็ว <i>↗</i></span></label><label><input type="radio" name="strategy" value="balanced" checked><span>สมดุล <i>↗</i></span></label><label><input type="radio" name="strategy" value="value"><span>ราคาสูง <i>↗</i></span></label></div></fieldset><div class="recommendation" aria-live="polite" aria-atomic="true"><span>ราคาตั้งต้นสำหรับตัวอย่างนี้</span><strong>฿<span id="suggested-price">1,240</span></strong><p id="strategy-explanation">ราคาอยู่กลางช่วง เป็นจุดเริ่มต้นให้คุณตัดสินใจ</p></div><button class="button button-navy" id="listing-button" type="button">ดูประกาศตัวอย่าง <span aria-hidden="true">↗</span></button><p class="valuation-note">ราคาและความมั่นใจเป็นค่าที่กำหนดเพื่อสาธิต ไม่ใช่ผลจาก AI จริง</p></div>
+        </div>
+      </div>
+      <div class="buyer-note reveal"><span class="buyer-search" aria-hidden="true">⌕ <i>หูฟัง สำหรับอ่านหนังสือ</i> ↵</span><div><p class="eyebrow">DESIGNED FOR THE NEXT OWNER, TOO.</p><p>ฝั่งผู้ซื้อ พิมพ์หรือพูดบอกสิ่งที่อยากได้<br>พร้อมป้ายราคาให้เปรียบเทียบก่อนตัดสินใจ</p></div></div>
+    </section>
+
+    <section class="chapter next light-section" id="next" data-chapter="05" data-title="Business">
+      <div class="section-tag"><span>05 / BUSINESS</span><span>FOR THE NEXT GENERATION</span></div>
+      <div class="next-heading"><p class="eyebrow reveal">ออกแบบสำหรับวัยรุ่นและนักศึกษา อายุ 18–24 ปี</p><h2 class="reveal">เริ่มจากหนึ่งห้อง<br>ไปต่อได้<em>อีกหลายชีวิต</em></h2></div>
+      <div class="model-layout"><div class="model-copy"><span class="tiny-label">A MODEL THAT GROWS WITH YOU</span><h3>เริ่มส่งต่อได้ฟรี<br>ค่อยขยับเมื่อพร้อม</h3><p>แนวคิดแพ็กเกจที่ให้คุณเริ่มได้ง่าย<br>ค่าคอมมิชชันการซื้อขายยังไม่กำหนด</p><span class="note-pill">ราคาแพ็กเกจตามแผนโครงการ</span></div><div class="pricing"><article><div><span class="tiny-label">FOR A FRESH START</span><h3>Free</h3></div><p class="plan-price">฿0</p><p>เริ่มลงขายของที่อยากส่งต่อ<br><b>5 ชิ้น / เดือน</b></p></article><article class="plus-plan spotlight-card"><div><span class="tiny-label">FOR MORE POSSIBILITIES</span><h3>Plus <span>↗</span></h3></div><p class="plan-price">฿59<span>/ เดือน</span></p><p>เมื่อห้องคุณมีเรื่องราวอีกมาก<br><b>ลงขายได้ไม่จำกัด</b></p></article></div></div>
+      <div class="roadmap"><div class="roadmap-title"><span class="tiny-label">THE FIRST THREE STEPS</span><h3>โตทีละก้าว<br>เริ่มจากชุมชนใกล้ตัว</h3></div><ol><li class="reveal"><span>01</span><h4>หนึ่งมหาวิทยาลัย</h4><p>เริ่มทดสอบแนวคิดกับชุมชนเล็ก ๆ</p></li><li class="reveal"><span>02</span><h4>กิจกรรมเคลียร์หอ</h4><p>พาของที่ไม่ได้ใช้กลับมาหมุนเวียน</p></li><li class="reveal"><span>03</span><h4>ขยายสู่มหาวิทยาลัยถัดไป</h4><p>นำสิ่งที่เรียนรู้ไปพัฒนาต่อ</p></li></ol></div>
+    </section>
+
+    <section class="chapter future" id="future" data-chapter="05" data-title="Business · บทต่อไป">
+      <div class="section-tag"><span>05 / BUSINESS · CLOSING</span><span>THE NEXT CHAPTER IS YOURS.</span></div>
+      <div class="closing-content"><p class="eyebrow reveal"><i></i> OLD THINGS. NEW POSSIBILITIES.</p><h2 class="reveal">ของที่ไม่ใช้<br>ไม่ควรเป็นแค่<br><em>ฝุ่นในตู้<span class="gold">.</span></em></h2><div class="closing-actions reveal"><a href="#demo" class="button button-gold">ลองเห็นมูลค่าอีกครั้ง <span aria-hidden="true">↗</span></a><button class="text-link" id="summary-button" type="button">ดูสรุปแนวคิด <span aria-hidden="true">↗</span></button></div></div>
+      <div class="closing-mark" aria-hidden="true">revalue<span>.</span></div>
+      <footer><span>REVALUE © 2026 · PROJECT CONCEPT</span><span>เปลี่ยนของในห้อง ให้เป็นเงินในกระเป๋า</span><button type="button" id="credits-button">Design & credits ↗</button><a href="#prologue" aria-label="กลับไปด้านบน">↑</a></footer>
+    </section>
+  </main>
+  <div class="chapter-caption" aria-hidden="true"><span class="chapter-caption-number">03</span><span class="chapter-caption-title">Concept</span></div>
+  <dialog class="dialog" id="detail-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span class="tiny-label">REVALUE / CONCEPT NOTE</span><button type="button" class="dialog-close" aria-label="ปิดหน้าต่าง">×</button></div><div id="dialog-content"></div></dialog>
+  <script src="./vendor/gsap.min.js"></script><script src="./vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
+
+
+

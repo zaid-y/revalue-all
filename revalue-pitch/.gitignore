@@ -1,0 +1,7 @@
+qa/
+*.blend1
+node_modules/
+.sites-runtime/
+.vercel/
+
+.vercel
