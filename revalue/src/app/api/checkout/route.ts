@@ -3,8 +3,11 @@ import { buyerFee } from "@/lib/fees";
 import { getOpn, promptPayQr } from "@/lib/opn";
 import { cancelOrder, type OrderRow } from "@/lib/orders";
 import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
+import { COIN, formatCoins } from "@/lib/walletRules";
+import { newRef } from "@/lib/walletServer";
 
-// Buyer starts a purchase: reserve the listing, create the order, create a PromptPay charge.
+// Buyer starts a purchase: reserve the listing, create the order, then either create a PromptPay
+// charge or pay at once with coins.
 export async function POST(req: Request) {
   const supabase = await getServerSupabase();
   const admin = getAdminSupabase();
@@ -24,8 +27,11 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบก่อนซื้อ" }, { status: 401 });
 
   let listingId = "";
+  let payWithCoins = false;
   try {
-    listingId = String((await req.json()).listingId ?? "");
+    const body = await req.json();
+    listingId = String(body.listingId ?? "");
+    payWithCoins = body.method === "coins";
   } catch {
     return NextResponse.json({ error: "ข้อมูลไม่ถูกต้อง" }, { status: 400 });
   }
@@ -47,12 +53,41 @@ export async function POST(req: Request) {
   const fee = buyerFee(listing.price);
   const { data: order, error: orderError } = await admin
     .from("orders")
-    .insert({ listing_id: listing.id, buyer_id: user.id, seller_id: listing.seller_id, title: listing.title, amount: listing.price, buyer_fee: fee })
+    .insert({
+      listing_id: listing.id,
+      buyer_id: user.id,
+      seller_id: listing.seller_id,
+      title: listing.title,
+      amount: listing.price,
+      buyer_fee: fee,
+      pay_method: payWithCoins ? "coins" : "promptpay",
+    })
     .select("*")
     .single();
   if (orderError || !order) {
     await admin.from("listings").update({ status: "active" }).eq("id", listing.id);
     return NextResponse.json({ error: "สร้างคำสั่งซื้อไม่สำเร็จ" }, { status: 500 });
+  }
+
+  if (payWithCoins) {
+    // 1 coin = 1 baht. wallet_buy locks the buyer's wallet and checks the balance in one step.
+    const { error: coinError } = await admin.rpc("wallet_buy", {
+      p_user: user.id,
+      p_ref: newRef("PU"),
+      p_coins: listing.price + fee,
+      p_order: order.id,
+      p_title: listing.title,
+    });
+    if (coinError) {
+      await cancelOrder(admin, order as OrderRow);
+      if (coinError.message.includes("insufficient_coins")) {
+        return NextResponse.json({ error: `${COIN}ไม่พอ ใช้ได้ ${formatCoins(Number(coinError.hint ?? 0))} ${COIN}` }, { status: 400 });
+      }
+      console.error("coin payment failed", coinError);
+      return NextResponse.json({ error: "จ่ายด้วยคอยน์ไม่สำเร็จ ลองใหม่อีกครั้ง" }, { status: 500 });
+    }
+    await admin.from("orders").update({ status: "held", paid_at: new Date().toISOString() }).eq("id", order.id);
+    return NextResponse.json({ orderId: order.id, paid: true, price: listing.price, fee, total: listing.price + fee });
   }
 
   try {

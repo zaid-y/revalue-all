@@ -60,7 +60,7 @@ export function useWallet() {
 // Every user's requests, for /admin/wallet. `ownerName` is set on other people's rows.
 export function useAdminWallet() {
   const { txs, ready, error } = useStore("admin");
-  const all = useMemo(() => txs.filter((t): t is RequestTx => t.kind !== "adjust"), [txs]);
+  const all = useMemo(() => txs.filter((t): t is RequestTx => t.kind === "topup" || t.kind === "withdraw"), [txs]);
   return { all, ready, error };
 }
 

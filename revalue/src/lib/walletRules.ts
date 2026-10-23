@@ -42,7 +42,9 @@ export type TopupTx = TxBase & { kind: "topup"; baht: number; method: TopupMetho
 export type WithdrawTx = TxBase & { kind: "withdraw"; fee: number; baht: number; account: BankAccount };
 // Staff correction or bonus: `coins` is signed (+ adds, − removes) and always comes with a reason.
 export type AdjustTx = TxBase & { kind: "adjust"; status: "approved"; reason: string };
-export type WalletTx = TopupTx | WithdrawTx | AdjustTx;
+// Paying for an order with coins; `reason` holds the item title. Rejected = refunded (coins back).
+export type PurchaseTx = TxBase & { kind: "purchase"; reason: string };
+export type WalletTx = TopupTx | WithdrawTx | AdjustTx | PurchaseTx;
 // Rows that go through staff review (adjustments are already final).
 export type RequestTx = TopupTx | WithdrawTx;
 
@@ -95,6 +97,8 @@ export function walletBalance(txs: WalletTx[]) {
   for (const tx of txs) {
     if (tx.kind === "adjust") {
       available += tx.coins;
+    } else if (tx.kind === "purchase") {
+      if (tx.status !== "rejected") available -= tx.coins;
     } else if (tx.kind === "topup") {
       if (tx.status === "approved") available += tx.coins;
       else if (tx.status === "pending") pendingIn += tx.coins;

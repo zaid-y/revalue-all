@@ -21,6 +21,7 @@ const TONE = { pending: "tone-high", approved: "tone-fair", rejected: "tone-warn
 
 export function statusText(tx: WalletTx) {
   if (tx.kind === "adjust") return "สำเร็จ";
+  if (tx.kind === "purchase") return tx.status === "rejected" ? `คืน${COIN}แล้ว` : "ชำระแล้ว";
   if (tx.kind === "topup" && tx.method !== "slip") return { pending: "รอชำระเงิน", approved: "สำเร็จ", rejected: "ชำระไม่สำเร็จ" }[tx.status];
   if (tx.kind === "topup") return { pending: "รอตรวจสลิป", approved: "สำเร็จ", rejected: "สลิปไม่ผ่าน" }[tx.status];
   return { pending: "รออนุมัติ", approved: "โอนแล้ว", rejected: `ปฏิเสธ · คืน${COIN}แล้ว` }[tx.status];
@@ -55,6 +56,7 @@ export function CoinIcon({ size = 20, className = "" }: { size?: number; classNa
 }
 
 export function txTitle(tx: WalletTx) {
+  if (tx.kind === "purchase") return `ซื้อสินค้า · ${tx.reason}`;
   if (tx.kind === "adjust") return `${tx.coins > 0 ? "ทีมงานเพิ่ม" : "ทีมงานปรับลด"}${COIN} · ${tx.reason}`;
   if (tx.kind === "topup") return `เติม${COIN} · ${METHOD_LABEL[tx.method]}${tx.cardLast4 ? ` •••• ${tx.cardLast4}` : ""}`;
   return `ถอนเงิน · ${bankName(tx.account.bank)} ${maskAccount(tx.account.accountNumber)}`;
@@ -83,7 +85,7 @@ export function TxRow({ tx }: { tx: WalletTx }) {
             ได้รับ ฿{formatMoney(tx.baht)} (หักค่าธรรมเนียม {formatCoins(tx.fee)} {COIN})
           </span>
         )}
-        {tx.kind !== "adjust" && tx.status === "rejected" && tx.reason && <span className="tone-warn text-sm">เหตุผล: {tx.reason}</span>}
+        {(tx.kind === "topup" || tx.kind === "withdraw") && tx.status === "rejected" && tx.reason && <span className="tone-warn text-sm">เหตุผล: {tx.reason}</span>}
       </div>
       <div className="flex flex-none flex-col items-end gap-1 text-right">
         <span className={`text-lg font-semibold tabular-nums ${tx.status === "rejected" ? "text-fg-muted line-through" : ""}`}>

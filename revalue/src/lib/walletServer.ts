@@ -10,7 +10,7 @@ export type WalletRow = {
   id: string;
   user_id: string;
   ref: string;
-  kind: "topup" | "withdraw" | "adjust";
+  kind: "topup" | "withdraw" | "adjust" | "purchase";
   status: "pending" | "approved" | "rejected";
   coins: number;
   baht: number | string; // numeric comes back as a string
@@ -30,7 +30,7 @@ export type WalletRow = {
 
 export const SLIP_BUCKET = "wallet-slips";
 
-export function newRef(prefix: "TP" | "WD") {
+export function newRef(prefix: "TP" | "WD" | "PU") {
   return `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
@@ -46,6 +46,7 @@ export function toTx(row: WalletRow, extra: { ownerName?: string; slip?: string 
     reason: row.reason ?? undefined,
     ownerName: extra.ownerName,
   };
+  if (row.kind === "purchase") return { ...base, kind: "purchase", reason: row.reason ?? "" };
   if (row.kind === "adjust") return { ...base, kind: "adjust", status: "approved", reason: row.reason ?? "" };
   if (row.kind === "withdraw") {
     return {

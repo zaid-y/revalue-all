@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { HOLD_HOURS } from "@/lib/config";
 import { BUYER_FEE_PERCENT, buyerFee } from "@/lib/fees";
+import { useWallet } from "@/lib/wallet";
+import { COIN, formatCoins } from "@/lib/walletRules";
 import { useListing, useListings, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
 import Breadcrumb from "./Breadcrumb";
@@ -101,6 +103,7 @@ export default function ProductView() {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wallet = useWallet(); // coin balance for "pay with coins"; an error just means signed out
 
   // The listing loads in the browser, so put its name in the tab title once it arrives.
   const title = listing?.title;
@@ -134,7 +137,7 @@ export default function ProductView() {
     ...others.filter((l) => l.category !== listing.category && group?.categories.includes(l.category)),
   ].slice(0, 4);
 
-  const buy = async () => {
+  const buy = async (method: "promptpay" | "coins" = "promptpay") => {
     if (!user) {
       router.push(`/login?next=/product/${id}`);
       return;
@@ -144,7 +147,7 @@ export default function ProductView() {
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId: listing.id }),
+      body: JSON.stringify({ listingId: listing.id, method }),
     });
     const data = await res.json();
     setBusy(false);
@@ -152,8 +155,17 @@ export default function ProductView() {
       setError(data.error ?? "ซื้อไม่สำเร็จ");
       return;
     }
+    if (data.paid) {
+      // Paid with coins: nothing to scan, the order is already paid and held.
+      router.push("/orders");
+      return;
+    }
     setCheckout(data);
   };
+
+  const total = listing.price + buyerFee(listing.price);
+  const canBuy = !busy && !isMine && !listing.sample && !unavailable;
+  const enoughCoins = wallet.ready && !wallet.error && wallet.balance.available >= total;
 
   let buyLabel = "ซื้อเลย · จ่ายผ่าน PromptPay";
   if (listing.sample) buyLabel = "ประกาศตัวอย่าง ซื้อไม่ได้";
@@ -244,11 +256,37 @@ export default function ProductView() {
                 <button
                   type="button"
                   className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
-                  onClick={buy}
-                  disabled={busy || isMine || Boolean(listing.sample) || Boolean(unavailable)}
+                  onClick={() => buy()}
+                  disabled={!canBuy}
                 >
                   {buyLabel}
                 </button>
+                {canBuy && (
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      className="btn-outline min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
+                      onClick={() => buy("coins")}
+                      disabled={Boolean(user) && wallet.ready && !enoughCoins}
+                    >
+                      จ่ายด้วย{COIN} · {formatCoins(total)} {COIN}
+                    </button>
+                    {user && wallet.ready && !wallet.error && (
+                      <p className="text-center text-sm text-fg-muted">
+                        มี {formatCoins(wallet.balance.available)} {COIN}
+                        {!enoughCoins && (
+                          <>
+                            {" "}
+                            · ไม่พอ{" "}
+                            <Link href="/wallet/topup" className="font-medium text-fg underline underline-offset-2">
+                              เติม{COIN}
+                            </Link>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
                 {!listing.sample && <SaveButton listingId={listing.id} variant="pill" className="min-h-16 w-full text-base" />}
                 <ShareButton
                   title={listing.title}

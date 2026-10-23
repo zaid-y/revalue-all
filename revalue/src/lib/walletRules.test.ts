@@ -89,6 +89,13 @@ test("staff adjustments add or remove coins (same rule as the wallet_balances vi
   assert.deepEqual(walletBalance(txs), { available: 850, pendingIn: 0, pendingOut: 0 });
 });
 
+test("buying with coins takes them out; a refunded purchase gives them back (same rule as the view)", () => {
+  const buy = (id: string, coins: number, status: "approved" | "rejected") =>
+    ({ id, ref: id, kind: "purchase", status, coins, reason: "สินค้า", createdAt: "2026-10-24T00:00:00Z" }) as const;
+  const txs = [topup("a", 1000, "approved"), buy("b", 525, "approved"), buy("c", 105, "rejected")];
+  assert.deepEqual(walletBalance(txs), { available: 475, pendingIn: 0, pendingOut: 0 });
+});
+
 test("bank account form", () => {
   const ok = { bank: "SCB", accountNumber: "123-4-56789-0", accountName: "สมชาย ใจดี" };
   assert.deepEqual(checkBankAccount(ok), {});

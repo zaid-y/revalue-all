@@ -26,6 +26,7 @@ export type OrderRow = {
   payout_status: "waiting_account" | "queued" | "paid" | "failed" | null;
   opn_transfer_id: string | null;
   payout_error: string | null;
+  pay_method: "promptpay" | "coins";
 };
 
 const now = () => new Date().toISOString();
@@ -58,6 +59,11 @@ export async function refundOrder(admin: SupabaseClient, order: OrderRow) {
   const updated = await patch(admin, order, { status: "refunded" });
   if (updated.status === "refunded" && order.status !== "refunded") {
     await admin.from("listings").update({ status: "active" }).eq("id", order.listing_id).eq("status", "reserved");
+    if (order.pay_method === "coins") {
+      // Paid with coins: give them back by voiding the purchase row (it then stops counting).
+      await admin.from("wallet_transactions").update({ status: "rejected", decided_at: new Date().toISOString() }).eq("order_id", order.id).eq("kind", "purchase");
+      return updated;
+    }
     // PromptPay charges can't be refunded through Opn, so the money goes back as a transfer.
     return startPayout(admin, updated, "buyer");
   }
