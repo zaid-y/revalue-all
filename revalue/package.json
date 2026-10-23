@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test --experimental-strip-types src/lib/*.test.ts",
-    "seed": "node --env-file=.env.local --experimental-strip-types scripts/seed-samples.ts"
+    "seed": "node --env-file=.env.local --experimental-strip-types scripts/seed-samples.ts",
+    "live": "node scripts/auto-update.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
