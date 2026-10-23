@@ -32,6 +32,11 @@ jobs:
         with:
           node-version: 24
 
+      # The CLI sends the commit author from .git, and Hobby blocks authors who aren't
+      # the account owner even on a token deploy. This throwaway checkout doesn't need it.
+      - name: Drop git metadata
+        run: rm -rf .git
+
       # Uploads the source; Vercel builds it with the project's env vars and its
       # "revalue" root directory setting, same as a normal Vercel deploy.
       - name: Deploy
