@@ -109,6 +109,8 @@ export default function HeroObjects({ still = false, compact = false }: { still?
       dpr={[1, compact ? 1.5 : 2]}
       gl={{ antialias: true, alpha: true }}
       frameloop={still ? "demand" : "always"}
+      // The objects float over the hero buttons: let clicks pass through to them.
+      style={{ pointerEvents: "none" }}
     >
       <StudioLight />
       <Rig still={still}>
