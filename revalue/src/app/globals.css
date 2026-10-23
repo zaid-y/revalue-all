@@ -302,6 +302,31 @@ body {
   }
 }
 
+/* Scoped dashboard look for the seller shop page (/shop/[id]). Overrides the same tokens
+   the rest of the site uses, so every component on the page picks it up. WCAG AA checked:
+   fg >= 14.8:1, fg-muted >= 7.3:1, accent >= 5.3:1, tone-* >= 6.2:1, line-strong >= 3.2:1. */
+.shop-neon {
+  --page: #0a0c08;
+  --header-bg: #0a0c08;
+  --fg: #eef6dc;
+  --fg-muted: #a7b193;
+  --line: #222b18;
+  --line-strong: #66734f;
+  --surface: #131709;
+  --surface-strong: #1b2110;
+  --inverse: #c8ff3a;
+  --on-inverse: #0a0c08;
+  --accent: #ff5a2a;
+  --tone-fair: #b8ff3a;
+  --tone-high: #ffb020;
+  --tone-warn: #ff7272;
+  --focus: #c8ff3a;
+  --field-bg: #10140c;
+  --field-border: #66734f;
+  background: var(--page);
+  color: var(--fg);
+}
+
 /* Sell page: a light sweeping over the photo while the AI scans */
 @keyframes scan-sweep {
   from {

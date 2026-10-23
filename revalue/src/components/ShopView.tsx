@@ -21,9 +21,9 @@ const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:
 
 function Stat({ label, value, children }: { label: string; value: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-surface p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-2 text-2xl font-semibold tabular-nums">
+    <div className="flex flex-col gap-2 rounded-2xl border-t-2 border-t-inverse bg-surface p-4">
+      <dt className="font-mono text-xs tracking-[0.12em] text-fg-muted uppercase">{label}</dt>
+      <dd className="flex flex-wrap items-end gap-2 font-anton text-5xl leading-none tabular-nums">
         {value}
         {children}
       </dd>
@@ -63,7 +63,9 @@ export default function ShopView() {
     { id: "reviews", label: `รีวิว (${rating.count})` },
   ];
 
+  // Scoped "digital dashboard" look (dark, neon lime, big numerals) for this page only.
   return (
+    <div className="shop-neon min-h-[calc(100vh-4rem)]">
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-4">
         <Breadcrumb items={[{ label: "ร้านค้า" }, { label: profile.displayName }]} />
@@ -197,5 +199,6 @@ export default function ShopView() {
 
       <MockNote />
     </main>
+    </div>
   );
 }
