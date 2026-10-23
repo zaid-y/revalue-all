@@ -55,20 +55,23 @@ html {
   --page: #f4efe6;
   --header-bg: #f4efe6;
   --fg: #111111;
-  --fg-muted: #6b6358;
+  /* Contrast (WCAG 2.1 AA), checked on page, surface, surface-strong and field backgrounds:
+     fg-muted >= 4.7:1, tone-* >= 4.8:1 on page/surface, line-strong and field-border >= 3.2:1.
+     --line is for decorative dividers only, so it can stay light. */
+  --fg-muted: #625a4f;
   --line: #e0d7c8;
-  --line-strong: #c4b9a7;
+  --line-strong: #877c6b;
   --surface: #ebe4d7;
   --surface-strong: #e0d6c4;
   --inverse: #111111;
   --on-inverse: #f4efe6;
   --accent: #ff5a1f;
   --tone-fair: #00703f;
-  --tone-high: #c2410c;
+  --tone-high: #ad3608;
   --tone-warn: #c8000a;
   --focus: #111111;
   --field-bg: #fffdf8;
-  --field-border: #c4b9a7;
+  --field-border: #877c6b;
 }
 
 :root:has(.theme-light) ::selection {

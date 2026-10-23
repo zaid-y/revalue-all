@@ -39,7 +39,8 @@ export default function Hero() {
         <h1 id="hero-title" className="font-anton text-[clamp(84px,24vw,360px)] leading-[0.82] uppercase">
           ReValue
         </h1>
-        <p className="text-[clamp(26px,4.2vw,60px)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">
+        {/* Soft cream glow keeps the tagline readable where it crosses the orange tube's darker shading. */}
+        <p className="text-[clamp(26px,4.2vw,60px)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance [text-shadow:0_0_2px_var(--page),0_0_10px_var(--page),0_0_22px_var(--page)]">
           ซื้อขายของมือสอง ด้วยราคาที่ขายได้จริง
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-1">
