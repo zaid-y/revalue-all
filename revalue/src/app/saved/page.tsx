@@ -5,6 +5,7 @@ import ListingCard from "@/components/ListingCard";
 import { useListingsByIds, useUser } from "@/lib/data";
 import { useSavedIds } from "@/lib/saved";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 export default function SavedPage() {
   const { user, ready } = useUser();
@@ -48,11 +49,14 @@ export default function SavedPage() {
   }
 
   return (
-    <main className="page-width flex flex-col gap-6 pt-10 pb-16">
-      <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">
-        ที่บันทึกไว้
-        {shown.length > 0 && <span className="ml-2 text-fg-muted">({shown.length})</span>}
-      </h1>
+    <main className="page-width flex flex-col gap-8 pt-8 pb-16">
+      <div className="flex flex-col gap-2">
+        <Breadcrumb items={[{ label: "ที่บันทึกไว้" }]} />
+        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">
+          ที่บันทึกไว้
+          {shown.length > 0 && <span className="ml-2 text-fg-muted">({shown.length})</span>}
+        </h1>
+      </div>
       {body}
     </main>
   );

@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HOLD_HOURS } from "@/lib/config";
 import { useListing, useListings, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
+import Breadcrumb from "./Breadcrumb";
 import ListingCard from "./ListingCard";
 import SaveButton from "./SaveButton";
 import ShareButton from "./ShareButton";
@@ -66,7 +67,7 @@ function Accordion({ title, defaultOpen = false, children }: { title: string; de
           <path d="M6 9l6 6 6-6" />
         </svg>
       </summary>
-      <div className="pb-6 text-[15px]">{children}</div>
+      <div className="pb-6 text-base">{children}</div>
     </details>
   );
 }
@@ -90,6 +91,12 @@ export default function ProductView() {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The listing loads in the browser, so put its name in the tab title once it arrives.
+  const title = listing?.title;
+  useEffect(() => {
+    if (title) document.title = `${title} · ReValue`;
+  }, [title]);
 
   if (listing === undefined) return <main className="min-h-[60vh]" />;
 
@@ -146,43 +153,25 @@ export default function ProductView() {
 
   return (
     <main className="pb-16">
-      <div className="page-width pt-6">
+      <div className="page-width pt-8">
         <div className="mx-auto max-w-[1100px]">
-          <nav aria-label="เส้นทาง" className="text-sm text-fg-muted">
-            <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <li>
-                <Link href="/" className="hover:text-fg">
-                  หน้าแรก
-                </Link>
-              </li>
-              {group && (
-                <>
-                  <li aria-hidden="true">/</li>
-                  <li>
-                    <Link href={`/?group=${encodeURIComponent(group.name)}#listings`} className="hover:text-fg">
-                      {group.name}
-                    </Link>
-                  </li>
-                </>
-              )}
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link href={`/?cat=${encodeURIComponent(listing.category)}#listings`} className="hover:text-fg">
-                  {listing.category}
-                </Link>
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumb
+            items={[
+              ...(group ? [{ label: group.name, href: `/?group=${encodeURIComponent(group.name)}#listings` }] : []),
+              { label: listing.category, href: `/?cat=${encodeURIComponent(listing.category)}#listings` },
+              { label: listing.title },
+            ]}
+          />
 
           {/* Phones: title, photo, details (like Nike). Desktop: photo left, title and details right. */}
-          <div className="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="lg:col-start-2 lg:row-start-1">
-              <h1 className="text-2xl leading-snug font-semibold">{listing.title}</h1>
-              <p className="text-fg-muted">
+              <h1 className="text-2xl leading-snug font-semibold lg:text-3xl">{listing.title}</h1>
+              <p className="mt-1 text-fg-muted">
                 {listing.category} · สภาพ{listing.condition}
               </p>
-              <p className="mt-4 text-xl font-semibold">฿{formatBaht(listing.price)}</p>
-              <p className="mt-1 text-[15px]">
+              <p className="mt-4 text-2xl font-semibold">฿{formatBaht(listing.price)}</p>
+              <p className="mt-1 text-base">
                 <span className={`tone-${badge.tone} font-semibold`}>{badge.label}</span>
                 <span className="text-fg-muted">
                   {" "}
@@ -204,8 +193,8 @@ export default function ProductView() {
 
             <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
               {badge.tone === "warn" && (
-                <p className="flex gap-3 rounded-lg bg-surface p-4 text-[15px]">
-                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="tone-warn mt-0.5 flex-none">
+                <p className="flex gap-3 rounded-lg bg-surface p-4 text-base">
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="tone-warn mt-1 flex-none">
                     <path d="M12 3l10 18H2z" />
                     <path d="M12 10v4M12 17.5v.5" />
                   </svg>
@@ -219,7 +208,7 @@ export default function ProductView() {
                 <h2 id="cost-title" className="font-semibold">
                   ก่อนกดซื้อ เห็นครบ
                 </h2>
-                <dl className="mt-2 flex flex-col gap-1.5 text-[15px]">
+                <dl className="mt-2 flex flex-col gap-2 text-base">
                   <div className="flex justify-between gap-4">
                     <dt className="text-fg-muted">ราคาสินค้า</dt>
                     <dd>฿{formatBaht(listing.price)}</dd>
@@ -255,7 +244,7 @@ export default function ProductView() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-4 text-[15px]">
+              <div className="flex flex-col gap-4 text-base">
                 <p className="whitespace-pre-line">{listing.description}</p>
                 <ul className="list-disc space-y-1 pl-5">
                   <li>หมวด: {listing.category}</li>
@@ -275,7 +264,7 @@ export default function ProductView() {
                       <span className="text-sm text-fg-muted">ขายสำเร็จ {listing.seller.sales} ครั้ง</span>
                     </div>
                   </div>
-                  <p className={`mt-3 flex items-center gap-1.5 text-sm font-semibold ${listing.seller.verified ? "tone-fair" : "tone-warn"}`}>
+                  <p className={`mt-3 flex items-center gap-2 text-sm font-semibold ${listing.seller.verified ? "tone-fair" : "tone-warn"}`}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       {listing.seller.verified ? <path d="M5 12l5 5 9-10" /> : <path d="M12 7v6M12 16.5v.5" />}
                     </svg>

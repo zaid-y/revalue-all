@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
 import { formatBaht } from "@/lib/listings";
+import Breadcrumb from "@/components/Breadcrumb";
 
 type Person = { display_name: string; verified: boolean; sales_count: number; email: string | null };
 type Dispute = {
@@ -71,7 +72,10 @@ function DisputeCard({ d }: { d: Dispute }) {
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-line p-6">
       <div className="flex flex-wrap items-start gap-4">
-        {listing?.photoUrl && <img src={listing.photoUrl} alt={listing.title} className="h-24 w-24 flex-none rounded-xl object-cover" />}
+        {listing?.photoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={listing.photoUrl} alt={listing.title} className="h-24 w-24 flex-none rounded-xl object-cover" />
+        )}
         <div className="flex min-w-0 flex-[1_1_200px] flex-col">
           <span className="text-lg font-semibold">{order.title}</span>
           <span className="text-sm text-fg-muted">
@@ -125,7 +129,7 @@ function DisputeCard({ d }: { d: Dispute }) {
         <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
           <p className="font-semibold">{DECISION[pending].confirm}?</p>
           <p className="text-sm text-fg-muted">ตัดสินแล้วเปลี่ยนไม่ได้ ระยะทดสอบยังไม่มีการโอนเงินจริง</p>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3">
             <button type="button" className="btn-solid" disabled={busy} onClick={() => decide(pending)}>
               {busy ? "กำลังบันทึก…" : "ยืนยัน"}
             </button>
@@ -135,7 +139,7 @@ function DisputeCard({ d }: { d: Dispute }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-3">
           <button type="button" className="btn-solid min-h-14 flex-[1_1_180px]" onClick={() => setPending("release")}>
             {DECISION.release.label}
           </button>
@@ -186,8 +190,11 @@ export default function AdminDisputesPage() {
   }
 
   return (
-    <main className="page-width flex flex-col gap-6 pt-10 pb-16">
-      <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">เคสข้อพิพาท</h1>
+    <main className="page-width flex flex-col gap-8 pt-8 pb-16">
+      <div className="flex flex-col gap-2">
+        <Breadcrumb items={[{ label: "ผู้ดูแล" }, { label: "เคสข้อพิพาท" }]} />
+        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">เคสข้อพิพาท</h1>
+      </div>
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">{body}</div>
         <aside className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-6">

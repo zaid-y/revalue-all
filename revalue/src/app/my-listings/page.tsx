@@ -5,6 +5,7 @@ import { useState } from "react";
 import { updateMyListing, useMyListings, useUser } from "@/lib/data";
 import { formatBaht, priceBadge, type Listing } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 const STATUS_LABEL: Record<NonNullable<Listing["status"]>, { label: string; tone: string }> = {
   active: { label: "กำลังขาย", tone: "fair" },
@@ -151,13 +152,16 @@ export default function MyListingsPage() {
   }
 
   return (
-    <main className="page-width pt-10 pb-16">
-      <div className="flex max-w-[900px] flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">ประกาศของฉัน</h1>
-          <Link href="/sell" className="btn-solid">
-            + ลงขายเพิ่ม
-          </Link>
+    <main className="page-width pt-8 pb-16">
+      <div className="flex max-w-[900px] flex-col gap-8">
+        <div className="flex flex-col gap-2">
+          <Breadcrumb items={[{ label: "ประกาศของฉัน" }]} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ประกาศของฉัน</h1>
+            <Link href="/sell" className="btn-solid">
+              + ลงขายเพิ่ม
+            </Link>
+          </div>
         </div>
         {body}
       </div>

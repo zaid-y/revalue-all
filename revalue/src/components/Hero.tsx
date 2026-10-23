@@ -35,12 +35,12 @@ export default function Hero() {
         <HeroTube still={still} compact={small} />
       </div>
 
-      <div className="page-width flex min-h-[clamp(560px,80vh,860px)] flex-col items-center justify-center gap-[clamp(16px,2.4vw,30px)] py-14 text-center">
+      <div className="page-width flex min-h-[clamp(560px,80vh,860px)] flex-col items-center justify-center gap-4 md:gap-6 lg:gap-8 py-14 text-center">
         <h1 id="hero-title" className="font-anton text-[clamp(84px,24vw,360px)] leading-[0.82] uppercase">
           ReValue
         </h1>
         {/* Soft cream glow keeps the tagline readable where it crosses the orange tube's darker shading. */}
-        <p className="text-[clamp(26px,4.2vw,60px)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance [text-shadow:0_0_2px_var(--page),0_0_10px_var(--page),0_0_22px_var(--page)]">
+        <p className="text-3xl md:text-5xl xl:text-6xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance [text-shadow:0_0_2px_var(--page),0_0_10px_var(--page),0_0_22px_var(--page)]">
           ซื้อขายของมือสอง ด้วยราคาที่ขายได้จริง
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-1">
@@ -48,7 +48,7 @@ export default function Hero() {
             ลงขายด้วยรูปเดียว <span aria-hidden="true">↗</span>
           </Link>
           <a href="#listings" className="btn-outline min-h-14 bg-page px-7 hover:bg-fg hover:text-page">
-            ดูของใกล้คุณ <span aria-hidden="true">↓</span>
+            เลือกซื้อของ <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>

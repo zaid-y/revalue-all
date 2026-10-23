@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { safeNext } from "@/lib/safeRedirect";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 function LoginForm() {
   const router = useRouter();
@@ -39,8 +40,8 @@ function LoginForm() {
           </div>
         </div>
         <p className="rounded-lg bg-surface px-4 py-3 text-sm">
-          <b className="font-semibold">สำหรับทีมพัฒนา:</b> ใส่ค่า <code className="font-mono text-[13px]">NEXT_PUBLIC_SUPABASE_URL</code> และ{" "}
-          <code className="font-mono text-[13px]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ในไฟล์ <code className="font-mono text-[13px]">.env.local</code>{" "}
+          <b className="font-semibold">สำหรับทีมพัฒนา:</b> ใส่ค่า <code className="font-mono text-sm">NEXT_PUBLIC_SUPABASE_URL</code> และ{" "}
+          <code className="font-mono text-sm">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ในไฟล์ <code className="font-mono text-sm">.env.local</code>{" "}
           แล้วรีสตาร์ทเซิร์ฟเวอร์ ดูขั้นตอนใน SETUP.md
         </p>
         <Link href="/" className="btn-solid self-start">
@@ -122,11 +123,11 @@ function LoginForm() {
         ))}
       </div>
 
-      <label className="flex flex-col gap-1.5">
+      <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">อีเมล</span>
         <input className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
-      <label className="flex flex-col gap-1.5">
+      <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">
           รหัสผ่าน <span className="font-normal text-fg-muted">(อย่างน้อย 8 ตัว)</span>
         </span>
@@ -142,7 +143,7 @@ function LoginForm() {
       </label>
 
       {mode === "signup" && (
-        <label className="flex items-start gap-2.5 text-sm">
+        <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4 accent-[#111111]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
             ฉันยอมรับ <Link href="/terms" className="font-medium underline underline-offset-2">ข้อตกลงการใช้งาน</Link> และ{" "}
@@ -166,8 +167,11 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[440px] flex-col gap-6 px-4 pt-12 pb-16">
-      <h1 className="text-[clamp(32px,5vw,44px)] leading-tight font-semibold tracking-[-0.02em]">เข้าสู่ ReValue</h1>
+    <main className="mx-auto flex w-full max-w-[440px] flex-col gap-8 px-4 pt-8 pb-16">
+      <div className="flex flex-col gap-2">
+        <Breadcrumb items={[{ label: "เข้าสู่ระบบ" }]} />
+        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl">เข้าสู่ ReValue</h1>
+      </div>
       <Suspense fallback={<div className="min-h-80" />}>
         <LoginForm />
       </Suspense>

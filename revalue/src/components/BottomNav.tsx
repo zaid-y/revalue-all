@@ -17,8 +17,8 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="เมนูด้านล่าง"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-line bg-[var(--header-bg)] pt-1.5 backdrop-blur-md md:hidden"
-      style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
+      className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-line bg-[var(--header-bg)] pt-2 backdrop-blur-md md:hidden"
+      style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
     >
       {ITEMS.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -42,7 +42,7 @@ export default function BottomNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 text-[11px] ${active ? "font-semibold text-fg" : "text-fg-muted"}`}
+            className={`flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 text-xs ${active ? "font-semibold text-fg" : "text-fg-muted"}`}
           >
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
               {item.icon}

@@ -9,6 +9,7 @@ import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 type Strategy = "priceFast" | "priceMid" | "priceHigh";
 const STRATEGIES: { id: Strategy; label: string }[] = [
@@ -195,7 +196,8 @@ export default function SellPage() {
       <div className="page-width flex flex-col gap-8 pt-8">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <h1 className="text-[clamp(32px,5vw,56px)] leading-[1.1] font-semibold tracking-[-0.02em]">ลงขายด้วยรูปเดียว</h1>
+            <Breadcrumb items={[{ label: "ลงขาย" }]} />
+            <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ลงขายด้วยรูปเดียว</h1>
             <p className="max-w-[640px] text-fg-muted">
               ถ่ายของชิ้นเดียว หรือทั้งตู้ AI แยกทุกชิ้น ตัดรูปให้แต่ละชิ้น ประเมินราคา และเขียนประกาศให้ ลองสแกนได้เลยไม่ต้องสมัคร
             </p>
@@ -268,7 +270,7 @@ export default function SellPage() {
             <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
               {loading && (
                 <p className="flex items-center gap-2 font-semibold">
-                  <span aria-hidden="true" className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+                  <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
                   {SCAN_STEPS[scanStep]}
                 </p>
               )}
@@ -364,12 +366,12 @@ export default function SellPage() {
                   </div>
 
                   <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
-                    <label className="flex flex-col gap-1.5">
+                    <label className="flex flex-col gap-2">
                       <span className="text-sm font-medium">ชื่อประกาศ</span>
                       <input className="field" maxLength={120} value={cur.title} onChange={(e) => update({ title: e.target.value })} />
                     </label>
                     <div className="grid grid-cols-2 gap-3">
-                      <label className="flex min-w-0 flex-col gap-1.5">
+                      <label className="flex min-w-0 flex-col gap-2">
                         <span className="text-sm font-medium">หมวด</span>
                         <select className="field" value={cur.category} onChange={(e) => update({ category: e.target.value as Category })}>
                           {CATEGORIES.map((c) => (
@@ -377,7 +379,7 @@ export default function SellPage() {
                           ))}
                         </select>
                       </label>
-                      <label className="flex min-w-0 flex-col gap-1.5">
+                      <label className="flex min-w-0 flex-col gap-2">
                         <span className="text-sm font-medium">สภาพ</span>
                         <select className="field" value={cur.condition} onChange={(e) => update({ condition: e.target.value })}>
                           {CONDITIONS.map((c) => (
@@ -389,12 +391,12 @@ export default function SellPage() {
                   </div>
                 </div>
 
-                <label className="flex flex-col gap-1.5">
+                <label className="flex flex-col gap-2">
                   <span className="text-sm font-medium">
                     รายละเอียด <span className="font-normal text-fg-muted">(บอกตำหนิตามจริง ผู้ซื้อจะไว้ใจมากขึ้น)</span>
                   </span>
                   <textarea
-                    className="field min-h-28 py-2.5"
+                    className="field min-h-28 py-3"
                     maxLength={1000}
                     value={cur.description}
                     onChange={(e) => update({ description: e.target.value })}
@@ -443,7 +445,7 @@ export default function SellPage() {
                 </div>
 
                 <p className="flex gap-3 rounded-lg bg-surface p-4 text-sm">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 flex-none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-1 flex-none">
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 11v5M12 7.5v.5" />
                   </svg>
@@ -460,7 +462,7 @@ export default function SellPage() {
                     onClick={post}
                     disabled={!dbReady || posting || Boolean(cur.postedId) || !priceValid || cur.title.trim().length < 3}
                   >
-                    {cur.postedId ? "โพสต์ชิ้นนี้แล้ว" : posting ? "กำลังโพสต์…" : user ? "โพสต์บน ReValue" : "เข้าสู่ระบบเพื่อโพสต์"}
+                    {cur.postedId ? "ลงขายชิ้นนี้แล้ว" : posting ? "กำลังลงขาย…" : user ? "ลงขายชิ้นนี้" : "เข้าสู่ระบบเพื่อลงขาย"}
                   </button>
                 </div>
               </>

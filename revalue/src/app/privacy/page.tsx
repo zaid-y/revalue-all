@@ -1,12 +1,17 @@
-export const metadata = { title: "นโยบายความเป็นส่วนตัว · ReValue" };
+import Breadcrumb from "@/components/Breadcrumb";
+
+export const metadata = { title: "นโยบายความเป็นส่วนตัว" };
 
 export default function PrivacyPage() {
   return (
-    <main className="page-width pt-10 pb-16">
+    <main className="page-width pt-8 pb-16">
       <div className="flex max-w-[760px] flex-col gap-6">
-        <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">นโยบายความเป็นส่วนตัว</h1>
+        <div className="flex flex-col gap-2">
+          <Breadcrumb items={[{ label: "นโยบายความเป็นส่วนตัว" }]} />
+          <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">นโยบายความเป็นส่วนตัว</h1>
+        </div>
         <p className="rounded-lg bg-surface px-4 py-3 text-sm">ฉบับร่างสำหรับระยะทดสอบ ต้องให้ผู้เชี่ยวชาญด้านกฎหมาย (PDPA) ตรวจก่อนเปิดใช้งานจริง</p>
-        <div className="flex flex-col gap-6 text-[15px] leading-[1.7]">
+        <div className="flex flex-col gap-6 text-base leading-[1.7]">
           <section className="flex flex-col gap-2 border-t border-line pt-6">
             <h2 className="text-xl font-semibold">ข้อมูลที่เราเก็บ</h2>
             <ul className="list-disc space-y-1 pl-5">

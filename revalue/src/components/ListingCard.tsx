@@ -29,13 +29,13 @@ export default function ListingCard({ listing }: { listing: Listing; index?: num
             </div>
           )}
         </div>
-        <div className="flex flex-col pt-3 text-[15px] leading-[1.55]">
+        <div className="flex flex-col pt-3 text-base leading-[1.55]">
           <span className={`tone-${badge.tone} font-semibold`}>{badge.label}</span>
           <span className="line-clamp-2 font-semibold text-fg group-hover:underline">{listing.title}</span>
           <span className="text-fg-muted">
             {listing.category} · {listing.condition}
           </span>
-          <span className="mt-1.5 font-medium text-fg">฿{formatBaht(listing.price)}</span>
+          <span className="mt-2 font-medium text-fg">฿{formatBaht(listing.price)}</span>
         </div>
       </Link>
     </div>

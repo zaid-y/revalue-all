@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
 import { formatBaht } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 type Order = {
   id: string;
@@ -144,7 +145,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
 
       {!isBuyer && order.status === "held" && (
         <form
-          className="flex flex-wrap gap-2.5"
+          className="flex flex-wrap gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             act({ action: "ship", trackingNumber: tracking });
@@ -161,7 +162,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
       )}
 
       {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-3">
           {order.status === "shipped" && (
             <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => act({ action: "confirm" })}>
               ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
@@ -189,7 +190,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
             <option>ไม่ได้รับของ</option>
           </select>
           <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn-solid">
               ส่งเคส
             </button>
@@ -246,8 +247,11 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="page-width flex flex-col gap-6 pt-10 pb-16">
-      <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">คำสั่งซื้อของฉัน</h1>
+    <main className="page-width flex flex-col gap-8 pt-8 pb-16">
+      <div className="flex flex-col gap-2">
+        <Breadcrumb items={[{ label: "คำสั่งซื้อของฉัน" }]} />
+        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">คำสั่งซื้อของฉัน</h1>
+      </div>
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">{body}</div>
         <aside className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-6">

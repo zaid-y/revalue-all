@@ -32,7 +32,7 @@ export default function HomeContent() {
               <li key={n} className="border-t-2 border-fg pt-4">
                 <span className="text-sm font-medium text-fg-muted">{n}</span>
                 <p className="mt-1 text-lg font-semibold">{title}</p>
-                <p className="text-[15px] text-fg-muted">{text}</p>
+                <p className="text-base text-fg-muted">{text}</p>
               </li>
             ))}
           </ol>

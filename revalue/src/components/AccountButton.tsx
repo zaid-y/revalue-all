@@ -38,23 +38,23 @@ export default function AccountButton() {
       >
         {initial}
       </summary>
-      <div onClick={close} className="absolute right-0 z-30 mt-2 flex w-56 flex-col gap-0.5 rounded-2xl border border-line bg-page p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+      <div onClick={close} className="absolute right-0 z-30 mt-2 flex w-56 flex-col gap-1 rounded-2xl border border-line bg-page p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
         <p className="truncate px-3 py-2 text-xs text-fg-muted">{user.email}</p>
-        <Link href="/my-listings" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
+        <Link href="/my-listings" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           ประกาศของฉัน
         </Link>
-        <Link href="/saved" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
+        <Link href="/saved" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           ที่บันทึกไว้
         </Link>
-        <Link href="/orders" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
+        <Link href="/orders" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           คำสั่งซื้อ
         </Link>
-        <Link href="/settings" className="rounded-xl px-3 py-2.5 text-fg hover:bg-surface">
+        <Link href="/settings" className="rounded-xl px-3 py-3 text-fg hover:bg-surface">
           ตั้งค่า
         </Link>
         <button
           type="button"
-          className="tone-warn rounded-xl px-3 py-2.5 text-left hover:bg-surface"
+          className="tone-warn rounded-xl px-3 py-3 text-left hover:bg-surface"
           onClick={async () => {
             await supabase.auth.signOut();
             router.replace("/");

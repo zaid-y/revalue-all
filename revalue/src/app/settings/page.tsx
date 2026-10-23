@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
 import { setReduce3D, useReduce3D } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
+import Breadcrumb from "@/components/Breadcrumb";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
 
@@ -71,11 +72,11 @@ function ProfileSection({ userId }: { userId: string }) {
   return (
     <Section id="profile" title="โปรไฟล์" description="ผู้ซื้อจะเห็นชื่อนี้บนประกาศของคุณ">
       <form onSubmit={save} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
+        <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">ชื่อที่แสดง</span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} disabled={!loaded} maxLength={40} required />
         </label>
-        <label className="flex flex-col gap-1.5">
+        <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">มหาวิทยาลัย</span>
           <input
             className="field"
@@ -131,18 +132,18 @@ function PasswordSection({ email }: { email: string }) {
         อีเมล: <b className="font-semibold text-fg">{email}</b>
       </p>
       <form onSubmit={save} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
+        <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">รหัสผ่านปัจจุบัน</span>
           <input className="field" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         </label>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-          <label className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-2">
             <span className="text-sm font-medium">
               รหัสผ่านใหม่ <span className="font-normal text-fg-muted">(8 ตัวขึ้นไป)</span>
             </span>
             <input className="field" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
           </label>
-          <label className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-2">
             <span className="text-sm font-medium">ยืนยันรหัสผ่านใหม่</span>
             <input className="field" type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </label>
@@ -195,7 +196,7 @@ function DangerSection() {
       </h2>
       <p className="text-sm text-fg-muted">ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ</p>
       {confirming ? (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-3">
           <button
             type="button"
             className="btn-outline border-tone-warn text-tone-warn hover:bg-tone-warn hover:text-page"
@@ -251,7 +252,7 @@ export default function SettingsPage() {
               อีเมล: <b className="font-semibold text-fg">{user.email}</b>
             </p>
             <p className="flex items-center gap-2 text-sm text-fg-muted">
-              <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg">Google</span>
+              <span className="rounded-full border border-line-strong px-2 py-1 text-xs font-semibold text-fg">Google</span>
               บัญชีนี้เข้าสู่ระบบด้วย Google จึงไม่มีรหัสผ่านให้เปลี่ยน จัดการความปลอดภัยได้ที่บัญชี Google ของคุณ
             </p>
           </Section>
@@ -262,9 +263,12 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="page-width pt-10 pb-16">
+    <main className="page-width pt-8 pb-16">
       <div className="flex max-w-[760px] flex-col gap-8">
-        <h1 className="text-[clamp(32px,5vw,48px)] leading-tight font-semibold tracking-[-0.02em]">ตั้งค่า</h1>
+        <div className="flex flex-col gap-2">
+          <Breadcrumb items={[{ label: "ตั้งค่า" }]} />
+          <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ตั้งค่า</h1>
+        </div>
         {body}
         {/* Device-only, so it works without an account (the home page has 3D). */}
         <DisplaySection />

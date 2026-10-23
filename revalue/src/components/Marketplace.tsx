@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Breadcrumb, { type Crumb } from "./Breadcrumb";
 import ListingCard from "./ListingCard";
 import { useListings } from "@/lib/data";
 import { CATEGORIES, CATEGORY_GROUPS, formatBaht, type Category, type Listing } from "@/lib/listings";
@@ -112,20 +113,36 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
     ? `ผลการค้นหา “${q}”`
     : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"));
 
+  // Where you are when the list is filtered (none on the plain home page).
+  const categoryGroup = category ? CATEGORY_GROUPS.find((g) => g.categories.includes(category as Category)) : undefined;
+  const crumbs: Crumb[] = q
+    ? [{ label: `ค้นหา “${q}”` }]
+    : category
+      ? [...(categoryGroup ? [{ label: categoryGroup.name, href: homeUrl({ group: categoryGroup.name }) }] : []), { label: category }]
+      : groupInfo
+        ? [{ label: groupInfo.name }]
+        : sort === "fair"
+          ? [{ label: "ราคาคุ้ม" }]
+          : [];
+
+  // Search results hide the hero, so the list title becomes the page's main heading.
+  const Heading = q ? "h1" : "h2";
+
   return (
-    <section aria-labelledby="listings-title" className="flex flex-col gap-5">
+    <section aria-labelledby="listings-title" className="flex flex-col gap-6">
+      {crumbs.length > 0 && <Breadcrumb items={crumbs} className="-mb-4" />}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h2 id="listings-title" className="text-2xl leading-snug font-semibold">
+          <Heading id="listings-title" className="text-2xl leading-snug font-semibold">
             {title}
-            {listings && <span className="ml-1.5 font-normal text-fg-muted">({shown.length})</span>}
-          </h2>
+            {listings && <span className="ml-2 font-normal text-fg-muted">({shown.length})</span>}
+          </Heading>
           <p className="text-sm text-fg-muted">ป้ายราคาเทียบกับช่วงราคาตลาด (AI ประมาณการ)</p>
         </div>
-        <label className="relative flex items-center gap-1 text-[15px] whitespace-nowrap">
+        <label className="relative flex items-center gap-1 text-base whitespace-nowrap">
           <span className="text-fg-muted">เรียงตาม</span>
           <select
-            className="cursor-pointer appearance-none bg-transparent py-1.5 pr-6 pl-1 font-medium text-fg"
+            className="cursor-pointer appearance-none bg-transparent py-2 pr-6 pl-1 font-medium text-fg"
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
           >
@@ -151,7 +168,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
                 <Link
                   href={homeUrl({ cat: c ?? undefined })}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-10 items-center rounded-full px-4 text-[15px] ${
+                  className={`inline-flex h-10 items-center rounded-full px-4 text-base ${
                     active ? "bg-inverse text-on-inverse" : "border border-line-strong hover:border-fg"
                   }`}
                 >
@@ -196,7 +213,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
                           <Link
                             href={homeUrl({ cat: c })}
                             aria-current={active ? "page" : undefined}
-                            className={`block py-1 text-[15px] ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`}
+                            className={`block py-1 text-base ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`}
                           >
                             {c}
                           </Link>
@@ -250,11 +267,24 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
               ))}
             </div>
           ) : (
-            !loading && (
-              <p className="py-16 text-center text-fg-muted">
-                {all.length ? "ยังไม่พบสินค้าที่ตรงกับที่คุณหา ลองเปลี่ยนคำค้นหรือเพิ่มงบดูนะ" : "ยังไม่มีประกาศ เป็นคนแรกที่ลงขายเลย!"}
-              </p>
-            )
+            !loading &&
+            (all.length ? (
+              <div className="flex flex-col items-center gap-4 py-16 text-center">
+                <p className="text-lg font-semibold">{q ? `ไม่พบสินค้าที่ตรงกับ “${q}”` : "ยังไม่มีสินค้าในหมวดนี้"}</p>
+                <p className="text-fg-muted">ลองเปลี่ยนคำค้น เพิ่มงบ หรือดูสินค้าทั้งหมด</p>
+                <Link href="/#listings" className="btn-outline">
+                  ดูสินค้าทั้งหมด
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-4 py-16 text-center">
+                <p className="text-lg font-semibold">ยังไม่มีประกาศ</p>
+                <p className="text-fg-muted">เป็นคนแรกที่ลงขาย ถ่ายรูปเดียว AI ตั้งราคาให้</p>
+                <Link href="/sell" className="btn-solid">
+                  ลงขายชิ้นแรก
+                </Link>
+              </div>
+            ))
           )}
         </div>
       </div>
