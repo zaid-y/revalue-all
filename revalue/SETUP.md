@@ -61,3 +61,12 @@ Running it again skips listings that account already has. Remove samples later f
 - **e-KYC.** Seller identity checks need a Thai e-KYC provider (for example via NDID member banks or a commercial SDK).
 - **PDPA.** The privacy policy and terms pages are drafts and need a lawyer's review.
 - **ETDA.** Digital platform services must check the Royal Decree on Digital Platform Services and notify ETDA if it applies.
+
+## Deploying (live site)
+
+The live site is https://revalue-green.vercel.app. Every push to `main` that changes the `revalue` folder deploys it through the GitHub Action in `.github/workflows/vercel-deploy.yml` (about 1–2 minutes). Check progress in the repo's **Actions** tab.
+
+- It deploys with the owner's `VERCEL_TOKEN` repository secret, because Vercel's free plan blocks automatic deploys of commits by anyone but the account owner.
+- Vercel's own Git deploys are turned off in `vercel.json` so each push builds once.
+- Keys live in Vercel → Project → Settings → Environment Variables, not in the repo. A new key must be added there too.
+- To redeploy without a change: **Actions → Deploy to Vercel → Run workflow**.
