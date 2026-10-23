@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ListingCard from "./ListingCard";
 import { useListings } from "@/lib/data";
-import { CATEGORIES, formatBaht, type Listing } from "@/lib/listings";
+import { CATEGORIES, CATEGORY_GROUPS, formatBaht, type Category, type Listing } from "@/lib/listings";
 
 type Filters = {
   keywords: string[];
@@ -40,7 +41,17 @@ const CATEGORY_ITEMS: (string | null)[] = [null, ...CATEGORIES];
 
 const GRID = "grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-3 md:gap-x-3 md:gap-y-10";
 
-export default function Marketplace({ q, category }: { q: string; category: string | null }) {
+type Props = {
+  q: string;
+  category: string | null;
+  // A main-menu group (e.g. ไอทีและเกม): shows every category in it. A category wins over a group.
+  group: string | null;
+  // Sort order from the URL, so menu links like "ราคาคุ้ม" can set it.
+  sort: string | null;
+};
+
+export default function Marketplace({ q, category, group, sort: sortParam }: Props) {
+  const router = useRouter();
   const { listings, error, demo } = useListings();
   const all = listings ?? [];
   // The parsed filters for the query they were parsed from; stale results are ignored.
@@ -67,9 +78,26 @@ export default function Marketplace({ q, category }: { q: string; category: stri
   const ai = current?.ai ?? false;
   const loading = (Boolean(q) && !current) || listings === null;
 
-  const shown = all.filter((l) => (!category || l.category === category) && (!filters || matches(l, filters)));
-  const [sort, setSort] = useState<SortKey>("newest");
+  const groupInfo = !category ? CATEGORY_GROUPS.find((g) => g.name === group) : undefined;
+  const inScope = (c: Category) => (category ? c === category : !groupInfo || groupInfo.categories.includes(c));
+  const shown = all.filter((l) => inScope(l.category) && (!filters || matches(l, filters)));
+  const sort: SortKey = sortParam && sortParam in SORTS ? (sortParam as SortKey) : "newest";
   const sorted = SORTS[sort].apply([...shown]);
+
+  // Builds a home URL that keeps the search and sort, with a new category or group.
+  const homeUrl = (next: { cat?: string; group?: string; sort?: SortKey }, hash = "#listings") => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (next.cat) params.set("cat", next.cat);
+    else if (next.group) params.set("group", next.group);
+    const s = next.sort ?? sort;
+    if (s !== "newest") params.set("sort", s);
+    const query = params.toString();
+    return `/${query ? `?${query}` : ""}${hash}`;
+  };
+
+  const setSort = (s: SortKey) =>
+    router.replace(homeUrl({ cat: category ?? undefined, group: groupInfo?.name, sort: s }, ""), { scroll: false });
 
   const chips: string[] = [];
   if (filters) {
@@ -79,15 +107,10 @@ export default function Marketplace({ q, category }: { q: string; category: stri
     if (filters.minWeightKg != null) chips.push(`น้ำหนัก ${filters.minWeightKg} กก. ขึ้นไป`);
   }
 
-  const categoryHref = (c: string | null) => {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (c) params.set("cat", c);
-    const s = params.toString();
-    return s ? `/?${s}#listings` : "/#listings";
-  };
-
-  const title = q ? `ผลการค้นหา “${q}”` : (category ?? "ใกล้คุณใน [ชื่อมหาวิทยาลัย]");
+  const allActive = !category && !groupInfo;
+  const title = q
+    ? `ผลการค้นหา “${q}”`
+    : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"));
 
   return (
     <section aria-labelledby="listings-title" className="flex flex-col gap-5">
@@ -122,11 +145,11 @@ export default function Marketplace({ q, category }: { q: string; category: stri
       <nav aria-label="หมวดสินค้า" className="lg:hidden">
         <ul className="no-scrollbar bleed-x flex gap-2 overflow-x-auto">
           {CATEGORY_ITEMS.map((c) => {
-            const active = c === category;
+            const active = c ? c === category : allActive;
             return (
               <li key={c ?? "all"} className="flex-none">
                 <Link
-                  href={categoryHref(c)}
+                  href={homeUrl({ cat: c ?? undefined })}
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex h-10 items-center rounded-full px-4 text-[15px] ${
                     active ? "bg-inverse text-on-inverse" : "border border-line-strong hover:border-fg"
@@ -141,20 +164,46 @@ export default function Marketplace({ q, category }: { q: string; category: stri
       </nav>
 
       <div className="flex gap-10">
-        {/* Desktop: categories in a left sidebar, like Nike's product pages. */}
+        {/* Desktop: categories in a left sidebar, grouped like the main menu (Nike's product pages).
+            It scrolls on its own when taller than the screen. */}
         <nav aria-label="หมวดสินค้า" className="hidden w-[220px] flex-none lg:block">
-          <ul className="sticky top-6 flex flex-col gap-1">
-            {CATEGORY_ITEMS.map((c) => {
-              const active = c === category;
+          <ul className="no-scrollbar sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto pb-4">
+            <li>
+              <Link
+                href={homeUrl({})}
+                aria-current={allActive ? "page" : undefined}
+                className={`block py-1 text-base font-semibold ${allActive ? "underline underline-offset-4" : "hover:text-fg-muted"}`}
+              >
+                ทั้งหมด
+              </Link>
+            </li>
+            {CATEGORY_GROUPS.map((g) => {
+              const groupActive = groupInfo?.name === g.name;
               return (
-                <li key={c ?? "all"}>
+                <li key={g.name} className="mt-4">
                   <Link
-                    href={categoryHref(c)}
-                    aria-current={active ? "page" : undefined}
-                    className={`block py-1.5 text-base ${active ? "font-semibold underline underline-offset-4" : "font-medium hover:text-fg-muted"}`}
+                    href={homeUrl({ group: g.name })}
+                    aria-current={groupActive ? "page" : undefined}
+                    className={`block py-1 text-base font-semibold ${groupActive ? "underline underline-offset-4" : "hover:text-fg-muted"}`}
                   >
-                    {c ?? "ทั้งหมด"}
+                    {g.name}
                   </Link>
+                  <ul>
+                    {g.categories.map((c) => {
+                      const active = c === category;
+                      return (
+                        <li key={c}>
+                          <Link
+                            href={homeUrl({ cat: c })}
+                            aria-current={active ? "page" : undefined}
+                            className={`block py-1 text-[15px] ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`}
+                          >
+                            {c}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               );
             })}

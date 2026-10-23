@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { CATEGORY_INFO } from "@/lib/listings";
+import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
+import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
 
@@ -68,7 +69,8 @@ function SearchForm() {
 
 function IconLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
   return (
-    <Link href={href} aria-label={label} title={label} className="hidden h-11 w-11 items-center justify-center rounded-full hover:bg-surface md:flex">
+    // Hidden from 1024 to 1279px, where the main menu needs the room (both pages are also in the top bar / account menu).
+    <Link href={href} aria-label={label} title={label} className="hidden h-11 w-11 items-center justify-center rounded-full hover:bg-surface md:flex lg:hidden xl:flex">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
@@ -76,74 +78,175 @@ function IconLink({ href, label, children }: { href: string; label: string; chil
   );
 }
 
-// Nike-style mega menu: opens on mouse hover or on click/keyboard, shows every category.
-// The panel is positioned against the full-width main bar, so it spans the whole screen.
-function CategoryMenu() {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+const NAV_LINK = "flex items-center px-2.5 text-[15px] font-medium whitespace-nowrap decoration-2 underline-offset-[10px] hover:underline xl:px-3";
+
+const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
+
+// Nike-style main menu. Each group opens a full-width panel on mouse hover or keyboard focus:
+// one column per category, with example items that run a search.
+// The panels are positioned against the full-width main bar, so they span the whole screen.
+function MainNav() {
+  const [open, setOpen] = useState<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const show = (name: string | null) => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setOpen(name);
+  };
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        button.current?.focus();
-      }
-    };
-    const onDown = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      // Back to the group link, so keyboard users don't lose their place.
+      nav.current?.querySelector<HTMLElement>(`[data-group="${open}"]`)?.focus();
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Hover only for a real mouse; on touch screens a tap uses the click toggle.
-  const onEnter = (e: ReactPointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setOpen(true);
-  };
-  const onLeave = (e: ReactPointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    closeTimer.current = setTimeout(() => setOpen(false), 150);
+  // Hover only for a real mouse; on touch screens the group link just opens the group page.
+  const hover = (e: ReactPointerEvent, name: string | null) => {
+    if (e.pointerType === "mouse") show(name);
   };
 
   return (
-    <div ref={wrap} onPointerEnter={onEnter} onPointerLeave={onLeave} className="flex items-stretch">
-      <button
-        ref={button}
-        type="button"
-        aria-expanded={open}
-        aria-controls="category-menu"
-        onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1 px-3 text-[15px] font-medium decoration-2 underline-offset-[10px] hover:underline ${open ? "underline" : ""}`}
-      >
-        หมวดหมู่
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? "rotate-180" : ""}`}>
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <div id="category-menu" className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)]">
-          <ul className="page-width grid grid-cols-3 gap-x-8 gap-y-6 py-8 xl:grid-cols-5">
-            {CATEGORY_INFO.map((c) => (
-              <li key={c.name}>
-                <Link href={`/?cat=${encodeURIComponent(c.name)}#listings`} onClick={() => setOpen(false)} className="group block">
-                  <span className="font-semibold group-hover:underline">{c.name}</span>
-                  <span className="block text-sm text-fg-muted">{c.examples.join(", ")}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <nav
+      ref={nav}
+      aria-label="เมนูหลัก"
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") closeTimer.current = setTimeout(() => setOpen(null), 150);
+      }}
+      onBlur={(e) => {
+        if (!nav.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
+      }}
+      className="hidden flex-1 justify-center self-stretch lg:flex"
+    >
+      <Link href="/#listings" onPointerEnter={(e) => hover(e, null)} onFocus={() => show(null)} className={NAV_LINK}>
+        มาใหม่
+      </Link>
+
+      {CATEGORY_GROUPS.map((g) => (
+        <div key={g.name} className="flex" onPointerEnter={(e) => hover(e, g.name)} onFocus={() => show(g.name)}>
+          <Link
+            href={`/?group=${encodeURIComponent(g.name)}#listings`}
+            data-group={g.name}
+            onClick={() => setOpen(null)}
+            className={`${NAV_LINK} ${open === g.name ? "underline" : ""}`}
+          >
+            {g.name}
+          </Link>
+          {open === g.name && (
+            <div className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)]">
+              <div className="page-width flex flex-wrap justify-center gap-x-14 gap-y-8 pt-8 pb-10">
+                {g.categories.map((c) => (
+                  <div key={c} className="min-w-[150px]">
+                    <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="font-semibold hover:underline">
+                      {c}
+                    </Link>
+                    <ul className="mt-3 flex flex-col gap-2">
+                      {categoryExamples(c).map((ex) => (
+                        <li key={ex}>
+                          <Link
+                            href={`/?q=${encodeURIComponent(ex)}#listings`}
+                            onClick={() => setOpen(null)}
+                            className="text-[15px] text-fg-muted hover:text-fg"
+                          >
+                            {ex}
+                          </Link>
+                        </li>
+                      ))}
+                      <li>
+                        <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="text-[15px] text-fg-muted underline underline-offset-2 hover:text-fg">
+                          ดูทั้งหมด
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      ))}
+
+      <Link href="/?sort=fair#listings" onPointerEnter={(e) => hover(e, null)} onFocus={() => show(null)} className={NAV_LINK}>
+        ราคาคุ้ม
+      </Link>
+    </nav>
+  );
+}
+
+// Rotating messages under the main bar, like Nike's promo strip.
+const PROMOS: { text: string; links: { href: string; label: string }[] }[] = [
+  {
+    text: "ถ่ายรูปเดียว AI ตั้งราคาและเขียนประกาศให้",
+    links: [
+      { href: "/sell", label: "ลงขายเลย" },
+      { href: "/#how-it-works", label: "ดูวิธีขาย" },
+    ],
+  },
+  {
+    text: "จ่ายในระบบเท่านั้น เงินถูกกักไว้จนคุณได้ของ",
+    links: [{ href: "/terms", label: "อ่านข้อตกลงและการคืนเงิน" }],
+  },
+  {
+    text: "ทุกประกาศมีป้ายเทียบราคาตลาด รู้ทันทีว่าแพงหรือถูกผิดปกติ",
+    links: [{ href: "/?sort=fair#listings", label: "ดูของราคาคุ้ม" }],
+  },
+];
+
+function PromoStrip() {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const { reduceMotion } = useMotionPrefs();
+  const auto = !paused && !reduceMotion;
+
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => setI((n) => (n + 1) % PROMOS.length), 5000);
+    return () => clearInterval(t);
+  }, [auto]);
+
+  const step = (d: number) => setI((n) => (n + d + PROMOS.length) % PROMOS.length);
+  const promo = PROMOS[i];
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="ข่าวสารจาก ReValue"
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="bg-surface"
+    >
+      <div className="page-width flex min-h-[64px] items-center gap-2 py-2.5">
+        <button type="button" onClick={() => step(-1)} aria-label="ข้อความก่อนหน้า" className="hidden h-9 w-9 flex-none items-center justify-center rounded-full hover:bg-surface-strong md:flex">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        {/* Announced only when the visitor moves it; silent while it rotates by itself. */}
+        <div key={i} aria-live={auto ? "off" : "polite"} className="flex-1 text-center motion-safe:animate-[promo-in_0.4s_ease-out]">
+          <p className="text-[14px] md:text-[15px]">{promo.text}</p>
+          <p className="flex justify-center gap-3 text-xs font-semibold">
+            {promo.links.map((l) => (
+              <Link key={l.href} href={l.href} className="underline underline-offset-2 hover:text-fg-muted">
+                {l.label}
+              </Link>
+            ))}
+          </p>
+        </div>
+        <button type="button" onClick={() => step(1)} aria-label="ข้อความถัดไป" className="hidden h-9 w-9 flex-none items-center justify-center rounded-full hover:bg-surface-strong md:flex">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -172,7 +275,7 @@ export default function Header() {
       </div>
 
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
-          The outer div is the anchor for the full-width category menu. */}
+          The outer div is the anchor for the full-width menu panels. */}
       <div className="relative">
         <div className="page-width flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 md:h-[60px] md:flex-nowrap md:py-0">
           <Link href="/" className="flex min-h-11 flex-none items-center gap-2" aria-label="ReValue หน้าแรก">
@@ -183,17 +286,9 @@ export default function Header() {
             <span className="font-display text-[22px] font-extrabold tracking-[-0.02em]">ReValue</span>
           </Link>
 
-          <nav aria-label="เมนูหลัก" className="hidden flex-1 justify-center self-stretch lg:flex">
-            <Link href="/#listings" className="flex items-center px-3 text-[15px] font-medium decoration-2 underline-offset-[10px] hover:underline">
-              มาใหม่
-            </Link>
-            <CategoryMenu />
-            <Link href="/sell" className="flex items-center px-3 text-[15px] font-medium decoration-2 underline-offset-[10px] hover:underline">
-              ลงขาย
-            </Link>
-          </nav>
+          <MainNav />
 
-          <div className="order-last flex min-w-0 basis-full md:order-none md:ml-auto md:w-[clamp(200px,22vw,280px)] md:basis-auto lg:ml-0">
+          <div className="order-last flex min-w-0 basis-full md:order-none md:ml-auto md:w-[clamp(200px,22vw,280px)] md:basis-auto lg:ml-0 lg:w-[190px] xl:w-[clamp(200px,16vw,260px)]">
             <Suspense fallback={<div className="h-11 flex-1 rounded-full bg-surface" />}>
               <SearchForm />
             </Suspense>
@@ -214,15 +309,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Trust strip, like Nike's promo bar */}
-      <div className="bg-surface">
-        <p className="page-width py-2.5 text-center text-[13px] md:text-sm">
-          จ่ายในระบบเท่านั้น เงินถูกกักไว้จนคุณได้ของ{" "}
-          <Link href="/terms" className="font-medium underline underline-offset-2">
-            อ่านเพิ่มเติม
-          </Link>
-        </p>
-      </div>
+      <PromoStrip />
     </header>
   );
 }

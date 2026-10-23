@@ -15,6 +15,8 @@ export default function HomeContent() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("cat");
+  const group = params.get("group");
+  const sort = params.get("sort");
 
   return (
     <>
@@ -43,7 +45,7 @@ export default function HomeContent() {
       )}
 
       {!q && (
-        <section aria-labelledby="steps-title" className="page-width pt-14">
+        <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-4 pt-14">
           <h2 id="steps-title" className="text-2xl font-semibold">
             ขายง่ายใน 4 ขั้น
           </h2>
@@ -60,7 +62,7 @@ export default function HomeContent() {
       )}
 
       <div id="listings" className={`page-width scroll-mt-4 ${q ? "pt-8" : "pt-16"}`}>
-        <Marketplace q={q} category={cat} />
+        <Marketplace q={q} category={cat} group={group} sort={sort} />
       </div>
     </>
   );

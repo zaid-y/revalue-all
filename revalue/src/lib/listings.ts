@@ -22,6 +22,22 @@ export type Category = (typeof CATEGORY_INFO)[number]["name"];
 
 export const CATEGORIES: Category[] = CATEGORY_INFO.map((c) => c.name);
 
+export function categoryExamples(name: Category): readonly string[] {
+  return CATEGORY_INFO.find((c) => c.name === name)?.examples ?? [];
+}
+
+// Top-level groups for the main menu, like Nike's ผู้ชาย / ผู้หญิง / เด็ก.
+// Every category belongs to exactly one group.
+export const CATEGORY_GROUPS: { name: string; categories: Category[] }[] = [
+  { name: "ไอทีและเกม", categories: ["โทรศัพท์และแท็บเล็ต", "คอมพิวเตอร์และไอที", "เกมและอุปกรณ์เกม", "กล้องและอุปกรณ์ถ่ายภาพ"] },
+  { name: "แฟชั่น", categories: ["เสื้อผ้าและแฟชั่น", "นาฬิกาและเครื่องประดับ"] },
+  { name: "บ้านและหอพัก", categories: ["เฟอร์นิเจอร์", "เครื่องใช้ไฟฟ้า", "เครื่องมือช่าง", "แม่และเด็ก"] },
+  {
+    name: "ไลฟ์สไตล์",
+    categories: ["หนังสือและการศึกษา", "กีฬาและออกกำลังกาย", "เครื่องดนตรี", "ของสะสมและของวินเทจ", "รถยนต์และยานพาหนะ"],
+  },
+];
+
 export type Listing = {
   id: string;
   title: string;
