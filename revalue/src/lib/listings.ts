@@ -1,0 +1,139 @@
+export type Category = "เสื้อผ้า" | "รองเท้า" | "หนังสือเรียน" | "ไอที" | "ของใช้ในหอ";
+
+export const CATEGORIES: Category[] = ["เสื้อผ้า", "รองเท้า", "หนังสือเรียน", "ไอที", "ของใช้ในหอ"];
+
+export type Listing = {
+  id: string;
+  title: string;
+  price: number;
+  category: Category;
+  condition: string;
+  description: string;
+  // Estimated market range for this kind of item. In the MVP this is an AI estimate;
+  // once the platform has sales, it should come from real sold prices.
+  marketLow: number;
+  marketHigh: number;
+  weightKg?: number;
+  photoUrl?: string;
+  status?: "active" | "reserved" | "sold" | "removed";
+  sellerId?: string;
+  seller: { name: string; verified: boolean; sales: number };
+  // True for the built-in sample listings shown when no database is configured.
+  sample?: boolean;
+};
+
+export type PriceBadge = { label: string; tone: "fair" | "high" | "warn" };
+
+// Compare a listing's price with its market range.
+// Far below the range is a scam signal, not a bargain.
+export function priceBadge(price: number, low: number, high: number): PriceBadge {
+  if (price < low * 0.5) return { label: "ระวัง: ถูกผิดปกติ", tone: "warn" };
+  if (price > high * 1.1) return { label: "แพงกว่าตลาด", tone: "high" };
+  return { label: "ราคาเหมาะสม", tone: "fair" };
+}
+
+export function formatBaht(n: number): string {
+  return n.toLocaleString("th-TH");
+}
+
+// Demo listings. Prices are examples, not real market data.
+export const SAMPLE_LISTINGS: Listing[] = [
+  {
+    id: "gaming-chair",
+    title: "เก้าอี้เกมมิ่ง สภาพดี ใช้ 1 ปี",
+    price: 2500,
+    category: "ของใช้ในหอ",
+    condition: "ดี",
+    description: "น้ำหนักประมาณ 20 กิโล ปรับเอนได้ มีรอยถลอกเล็กน้อยที่ที่วางแขน นัดรับในแคมปัสได้",
+    marketLow: 2300,
+    marketHigh: 2700,
+    weightKg: 20,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 12 },
+    sample: true,
+  },
+  {
+    id: "white-sneakers",
+    title: "รองเท้าผ้าใบสีขาว ใส่ 3 ครั้ง",
+    price: 1200,
+    category: "รองเท้า",
+    condition: "ดีมาก",
+    description: "ไซซ์ 40 ใส่ไปแค่ 3 ครั้ง มีกล่อง",
+    marketLow: 1100,
+    marketHigh: 1350,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 4 },
+    sample: true,
+  },
+  {
+    id: "calculus-book",
+    title: "หนังสือแคลคูลัส 1",
+    price: 380,
+    category: "หนังสือเรียน",
+    condition: "ดี",
+    description: "มีขีดเส้นใต้บางหน้า",
+    marketLow: 200,
+    marketHigh: 300,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 2 },
+    sample: true,
+  },
+  {
+    id: "wireless-earbuds",
+    title: "หูฟังไร้สาย พร้อมกล่องชาร์จ",
+    price: 300,
+    category: "ไอที",
+    condition: "ดี",
+    description: "ราคาพิเศษ โอนก่อนส่งของ",
+    marketLow: 700,
+    marketHigh: 900,
+    seller: { name: "[ชื่อผู้ขาย]", verified: false, sales: 0 },
+    sample: true,
+  },
+  {
+    id: "denim-jacket",
+    title: "แจ็คเก็ตยีนส์ ไซซ์ M",
+    price: 450,
+    category: "เสื้อผ้า",
+    condition: "ดี",
+    description: "ใส่ไม่กี่ครั้ง ไม่มีรอยขาด",
+    marketLow: 400,
+    marketHigh: 520,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 7 },
+    sample: true,
+  },
+  {
+    id: "desk-lamp",
+    title: "โคมไฟตั้งโต๊ะ LED",
+    price: 250,
+    category: "ของใช้ในหอ",
+    condition: "ดีมาก",
+    description: "ปรับความสว่างได้ 3 ระดับ",
+    marketLow: 220,
+    marketHigh: 320,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 3 },
+    sample: true,
+  },
+  {
+    id: "desk-fan",
+    title: "พัดลมตั้งโต๊ะ 12 นิ้ว",
+    price: 420,
+    category: "ของใช้ในหอ",
+    condition: "ดี",
+    description: "ใช้มา 1 เทอม",
+    marketLow: 250,
+    marketHigh: 350,
+    weightKg: 2,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 1 },
+    sample: true,
+  },
+  {
+    id: "gaming-keyboard",
+    title: "คีย์บอร์ดเกมมิ่ง มีไฟ",
+    price: 890,
+    category: "ไอที",
+    condition: "ดี",
+    description: "ปุ่มครบ ไฟทำงานปกติ",
+    marketLow: 800,
+    marketHigh: 1000,
+    seller: { name: "[ชื่อผู้ขาย]", verified: true, sales: 9 },
+    sample: true,
+  },
+];

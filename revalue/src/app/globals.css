@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sarabun), Tahoma, sans-serif;
+  --font-display: var(--font-kanit), Tahoma, sans-serif;
+  --color-navy: #0b1849;
+  --color-forest: #124d1c;
+  --color-gold: #e4b028;
+  --color-gold-soft: #f3d57a;
+  --color-ink: #e9edf2;
+  --color-muted: #c9d2e0;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  background:
+    radial-gradient(900px 600px at 90% 0%, #2b6a36 0%, rgba(43, 106, 54, 0) 65%),
+    radial-gradient(800px 700px at 0% 50%, #1a2c7a 0%, rgba(26, 44, 122, 0) 65%),
+    linear-gradient(180deg, #0b1849 0%, #0e2a3a 60%, #0b1849 100%);
+  background-attachment: fixed;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Frosted glass surfaces */
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.glass-dark {
+  background: rgba(11, 24, 73, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--color-gold);
+  color: var(--color-navy);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.btn-gold:hover {
+  filter: brightness(1.08);
+}
+.btn-gold:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+.badge-fair {
+  background: rgba(110, 220, 140, 0.18);
+  border: 1px solid rgba(110, 220, 140, 0.4);
+  color: #a8ebb8;
+}
+.badge-high {
+  background: rgba(228, 176, 40, 0.18);
+  border: 1px solid rgba(243, 213, 122, 0.45);
+  color: #f6db8c;
+}
+.badge-warn {
+  background: rgba(255, 120, 100, 0.18);
+  border: 1px solid rgba(255, 150, 130, 0.45);
+  color: #ffb8aa;
+}
+.badge-neutral {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e9edf2;
+}
+
+.field {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(11, 24, 73, 0.45);
+  color: #fff;
+  font: inherit;
+}
+.field:focus {
+  outline: 2px solid var(--color-gold-soft);
+  outline-offset: 1px;
+}
+
+/* 3D tilt cards */
+.tilt-wrap {
+  perspective: 900px;
+}
+.tilt {
+  position: relative;
+  border-radius: 24px;
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out;
+  will-change: transform;
+}
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.22), transparent 55%);
+  opacity: var(--glare-o, 0);
+  transition: opacity 0.25s;
+}
+
+/* Hero 3D stage: a soft glowing floor under the scene */
+.stage {
+  position: relative;
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 4%;
+  height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(228, 176, 40, 0.35), transparent 70%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+/* Entrance: content rises toward the viewer */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) translateZ(-80px) translateY(24px) rotateX(8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Sell page: a light sweeping over the photo while the AI scans */
+@keyframes scan-sweep {
+  from {
+    top: 0%;
+  }
+  to {
+    top: 100%;
+  }
+}
+.scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #f3d57a, transparent);
+  box-shadow: 0 0 18px 6px rgba(228, 176, 40, 0.45);
+  animation: scan-sweep 1.6s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+    top: 50%;
+  }
+  .rise-in {
+    animation: none;
+  }
+  .tilt {
+    transition: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-soft);
+  outline-offset: 2px;
+}

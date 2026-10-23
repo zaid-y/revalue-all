@@ -1,0 +1,54 @@
+# ReValue phase 1 setup
+
+Phase 1 connects real accounts, a real database, photo storage, and PromptPay checkout in **test mode**. You need two free accounts. Keep every secret key out of chat, screenshots, and git.
+
+## 1. Supabase (accounts, database, photos)
+
+1. Sign up at https://supabase.com and click **New project**.
+   - Name: `revalue`
+   - Database password: generate one and save it in a password manager.
+   - Region: **Southeast Asia (Singapore)**, the closest to Thailand.
+2. Open **SQL Editor → New query**, paste everything from `supabase/schema.sql`, and click **Run**. This creates the tables, the security rules, and the `listing-photos` bucket.
+3. Open **Authentication → Sign In / Providers → Email**:
+   - Keep **Email** enabled.
+   - For testing, turn **Confirm email** off so you can sign up without checking your inbox. Turn it back on before real users.
+4. Open **Authentication → URL Configuration** and set **Site URL** to `http://localhost:3000`.
+5. Open **Project Settings → API** (called **API Keys** in newer dashboards) and copy:
+   - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
+   - **anon / publishable** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY` (safe in the browser)
+   - **service_role / secret** key → `SUPABASE_SERVICE_ROLE_KEY` (**server only, never share it**: it bypasses all security rules)
+
+## 2. Opn Payments (PromptPay, test mode)
+
+1. Sign up at https://dashboard.omise.co (Opn Payments, formerly Omise). You don't need to finish business verification to use test mode.
+2. Make sure the dashboard toggle says **Test mode**.
+3. Open **Keys** and copy:
+   - **Public key** (`pkey_test_…`) → `OPN_PUBLIC_KEY`
+   - **Secret key** (`skey_test_…`) → `OPN_SECRET_KEY` (server only)
+4. The app refuses live keys (`skey_live_…`) on purpose. See "Before real money" below.
+
+To pay in test mode: click **ซื้อเลย** on a listing to get a PromptPay QR, then open the charge in the Opn dashboard (**Charges**) and use **Mark as paid**. The order page updates within a few seconds.
+
+Webhooks (optional): Opn can't reach `localhost`. Once the site is deployed, add `https://<your-domain>/api/webhooks/opn` under **Webhooks**. Until then, the app checks payment status itself while the QR is open.
+
+## 3. Put the keys in the app
+
+1. In the `revalue` folder, copy `.env.example` to `.env.local`.
+2. Paste the values. Add `ANTHROPIC_API_KEY` too if you want real AI photo analysis.
+3. Restart the dev server.
+
+## 4. Try the whole flow
+
+1. Sign up with account A and post an item from **ลงขาย**.
+2. Sign out, sign up with account B, open the item, and click **ซื้อเลย**.
+3. Mark the charge as paid in the Opn dashboard. Order status becomes **ชำระแล้ว · เงินถูกกักไว้**.
+4. As account A, open **คำสั่งซื้อ** and enter a tracking number.
+5. As account B, click **ได้รับของแล้ว** or **เปิดเคส**.
+
+## Before real money (not done in phase 1)
+
+- **Escrow licence.** Holding a buyer's money for a seller falls under Thailand's Escrow Act B.E. 2551. Only licensed escrow agents or banks may do it. Use a licensed partner and get legal advice before switching to live keys.
+- **Seller payouts.** Releasing money currently only marks the order released. Phase 1b adds Opn **Recipients** (verified seller bank accounts) and **Transfers**.
+- **e-KYC.** Seller identity checks need a Thai e-KYC provider (for example via NDID member banks or a commercial SDK).
+- **PDPA.** The privacy policy and terms pages are drafts and need a lawyer's review.
+- **ETDA.** Digital platform services must check the Royal Decree on Digital Platform Services and notify ETDA if it applies.

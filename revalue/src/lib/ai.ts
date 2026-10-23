@@ -1,0 +1,230 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { z } from "zod";
+import { CATEGORIES } from "./listings";
+
+const MODEL = "claude-opus-5-5";
+
+// Server-side refusal fallback: if a request is declined, the API re-runs it on a
+// fallback model chosen by refusal category, inside the same call.
+const FALLBACK = {
+  betas: ["server-side-fallback-2026-07-01"],
+  fallbacks: "default" as const,
+};
+
+let client: Anthropic | null = null;
+function getClient() {
+  // Reads ANTHROPIC_API_KEY (or another configured credential) from the environment.
+  client ??= new Anthropic();
+  return client;
+}
+
+export class AIUnavailableError extends Error {}
+
+const categoryEnum = z.enum(CATEGORIES as [string, ...string[]]);
+
+export const DetectedItemSchema = z.object({
+  name: z.string().describe("ชื่อสั้นของสิ่งของ ภาษาไทย"),
+  title: z.string().describe("ชื่อประกาศขาย ภาษาไทย กระชับ บอกสภาพ"),
+  category: categoryEnum,
+  condition: z.enum(["ดีมาก", "ดี", "พอใช้"]),
+  description: z.string().describe("คำอธิบายประกาศ 1-2 ประโยค ภาษาไทย บอกตำหนิที่เห็นตามจริง"),
+  priceFast: z.number().int().describe("ราคาบาทที่น่าจะขายออกเร็ว"),
+  priceMid: z.number().int().describe("ราคาบาทที่สมดุล"),
+  priceHigh: z.number().int().describe("ราคาบาทสูงสุดที่ยังสมเหตุสมผล"),
+  confidence: z.enum(["high", "medium", "low"]),
+  box: z
+    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+    .describe("กรอบรอบสิ่งของนี้ในรูป เป็นสัดส่วน 0-1 ของความกว้าง/สูงรูป วัดจากมุมซ้ายบน (x,y = มุมซ้ายบนของกรอบ)"),
+});
+export type DetectedItem = z.infer<typeof DetectedItemSchema>;
+
+const AnalyzeSchema = z.object({ items: z.array(DetectedItemSchema) });
+
+const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งราคาของมือสองในตลาดประเทศไทย สำหรับนักศึกษาที่อยากขายของที่ไม่ได้ใช้แล้ว
+ดูรูปนี้ แล้วแยกสิ่งของทุกชิ้นที่ขายต่อได้ (ไม่เกิน 12 ชิ้น) ข้ามสิ่งที่เป็นเฟอร์นิเจอร์ติดห้องหรือมองไม่ชัด
+สำหรับแต่ละชิ้น ประเมินราคามือสองเป็นเงินบาท ตามราคาที่น่าจะขายได้จริงในไทย (ไม่ใช่ราคาตั้งขาย) โดยให้ priceFast <= priceMid <= priceHigh
+ถ้าไม่แน่ใจรุ่นหรือสภาพ ให้ confidence เป็น low และอย่าเดาราคาสูงเกินจริง
+เขียน title และ description เป็นภาษาไทยที่เป็นธรรมชาติ บอกตำหนิที่เห็นตามจริง และอย่าอ้างสิ่งที่ดูจากรูปไม่ได้ เช่น "ใช้งานได้ปกติ" หรือ "แบตดี" ถ้าจำเป็นให้เขียนว่า "ผู้ขายควรระบุสภาพการใช้งาน"
+ถ้าอ่านยี่ห้อ รุ่น หรือชื่อหนังสือจากรูปได้ ให้ใส่ในชื่อประกาศ เพราะช่วยให้ผู้ซื้อค้นเจอ
+ใส่ box เป็นกรอบที่ครอบสิ่งของชิ้นนั้นให้พอดี เพื่อใช้ตัดเป็นรูปประกาศของชิ้นนั้น ถ้ารูปมีของชิ้นเดียว ให้กรอบครอบของชิ้นนั้นทั้งชิ้น`;
+
+async function claudeAnalyze(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
+  try {
+    const response = await getClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 16000,
+      ...FALLBACK,
+      output_config: { effort: "medium", format: betaZodOutputFormat(AnalyzeSchema) },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+            { type: "text", text: ANALYZE_PROMPT },
+          ],
+        },
+      ],
+    });
+    if (response.stop_reason === "refusal" || !response.parsed_output) {
+      throw new Error("AI ไม่สามารถวิเคราะห์รูปนี้ได้");
+    }
+    return response.parsed_output.items;
+  } catch (err) {
+    throw claudeError(err);
+  }
+}
+
+export const SearchFiltersSchema = z.object({
+  keywords: z.array(z.string()).describe("คำสำคัญภาษาไทยที่ใช้หาในชื่อสินค้า เช่น เก้าอี้ เกมมิ่ง"),
+  category: categoryEnum.nullable(),
+  maxPrice: z.number().nullable().describe("งบสูงสุดเป็นบาท ถ้าผู้ใช้บอก"),
+  minWeightKg: z.number().nullable().describe("น้ำหนักขั้นต่ำเป็นกิโลกรัม ถ้าผู้ใช้บอก"),
+});
+export type SearchFilters = z.infer<typeof SearchFiltersSchema>;
+
+const SEARCH_PROMPT =
+  "แปลงสิ่งที่ผู้ใช้อยากซื้อ (ภาษาไทย อาจมาจากการพูด) ให้เป็นตัวกรองค้นหาสินค้ามือสอง ใส่เฉพาะเงื่อนไขที่ผู้ใช้บอกจริง";
+
+async function claudeSearch(query: string): Promise<SearchFilters> {
+  try {
+    const response = await getClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 2000,
+      ...FALLBACK,
+      output_config: { effort: "low", format: betaZodOutputFormat(SearchFiltersSchema) },
+      system: SEARCH_PROMPT,
+      messages: [{ role: "user", content: query }],
+    });
+    if (response.stop_reason === "refusal" || !response.parsed_output) {
+      throw new Error("AI ไม่สามารถอ่านคำค้นหานี้ได้");
+    }
+    return response.parsed_output;
+  } catch (err) {
+    throw claudeError(err);
+  }
+}
+
+function claudeError(err: unknown): Error {
+  if (err instanceof Anthropic.AuthenticationError) {
+    console.warn("Anthropic rejected the API key (401):", err.message);
+    return new AIUnavailableError("คีย์ ANTHROPIC_API_KEY ไม่ถูกต้องหรือถูกยกเลิก");
+  }
+  if (err instanceof Anthropic.PermissionDeniedError || err instanceof Anthropic.BadRequestError) {
+    console.warn(`Anthropic request refused (${err.status}):`, err.message);
+    return new AIUnavailableError("บัญชี AI ใช้งานไม่ได้ (เครดิตหมดหรือไม่มีสิทธิ์)");
+  }
+  if (err instanceof Error && /api key|apiKey|authentication/i.test(err.message)) {
+    return new AIUnavailableError("ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY");
+  }
+  if (err instanceof Anthropic.APIConnectionError) {
+    return new AIUnavailableError("เชื่อมต่อ AI ไม่ได้");
+  }
+  return err instanceof Error ? err : new Error(String(err));
+}
+
+// The AI is temporarily over its quota or overloaded; the caller should ask the user to retry.
+export class AIBusyError extends Error {}
+
+// ─── Google Gemini (free tier) ──────────────────────────────────────────────
+// Used when no Claude key is set, or when Claude rejects the key or has no credit.
+// The free tier allows about 5 requests per minute *per model*, so each task tries a
+// second model when the first is busy, doubling capacity.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+const GEMINI_LITE_MODEL = process.env.GEMINI_LITE_MODEL || "gemini-flash-lite-latest";
+
+let gemini: GoogleGenAI | null = null;
+function getGemini() {
+  gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return gemini;
+}
+
+// Gemini reads a plain JSON Schema; drop the "$schema" header Zod adds.
+function jsonSchema(schema: z.ZodType) {
+  const out = { ...(z.toJSONSchema(schema) as Record<string, unknown>) };
+  delete out.$schema;
+  return out;
+}
+
+type GeminiContents = Parameters<GoogleGenAI["models"]["generateContent"]>[0]["contents"];
+
+// Tries each model in order, moving on only when one is busy (quota or overload).
+async function geminiJson<T>(models: string[], schema: z.ZodType<T>, contents: GeminiContents, system?: string, thinkingLevel?: ThinkingLevel): Promise<T> {
+  let last: Error = new AIBusyError("AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
+  for (const model of models) {
+    try {
+      const res = await getGemini().models.generateContent({
+        model,
+        contents,
+        config: { systemInstruction: system, thinkingConfig: thinkingLevel && { thinkingLevel }, responseMimeType: "application/json", responseJsonSchema: jsonSchema(schema) },
+      });
+      // The model's JSON is untrusted: validate it before the app uses it.
+      return schema.parse(JSON.parse(res.text ?? ""));
+    } catch (err) {
+      last = geminiError(err, model);
+      if (!(last instanceof AIBusyError)) throw last;
+    }
+  }
+  throw last;
+}
+
+function geminiError(err: unknown, model: string): Error {
+  if (err instanceof ApiError) {
+    console.warn(`Gemini ${model} failed (${err.status}):`, err.message.slice(0, 200));
+    if (err.status === 429 || err.status === 503) {
+      const wait = /retry in (\d+)/i.exec(err.message)?.[1];
+      return new AIBusyError(`AI มีคนใช้เยอะ ลองใหม่ในอีก ${wait ? `${wait} วินาที` : "สักครู่"}`);
+    }
+    if (err.status === 400 || err.status === 401 || err.status === 403) return new AIUnavailableError("คีย์ GEMINI_API_KEY ไม่ถูกต้อง");
+  }
+  if (err instanceof SyntaxError || err instanceof z.ZodError) return new Error("AI ตอบกลับในรูปแบบที่อ่านไม่ได้ ลองใหม่อีกครั้ง");
+  return err instanceof Error ? err : new Error(String(err));
+}
+
+// ─── Provider choice ────────────────────────────────────────────────────────
+// Claude first when its key is set; Gemini as the free fallback.
+async function withProviders<T>(claude: () => Promise<T>, geminiCall: () => Promise<T>): Promise<T> {
+  const hasClaude = Boolean(process.env.ANTHROPIC_API_KEY);
+  const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+  if (hasClaude) {
+    try {
+      return await claude();
+    } catch (err) {
+      if (!(err instanceof AIUnavailableError) || !hasGemini) throw err;
+    }
+  }
+  if (hasGemini) return geminiCall();
+  throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY");
+}
+
+export function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
+  return withProviders(
+    () => claudeAnalyze(base64, mediaType),
+    async () =>
+      (
+        await geminiJson([GEMINI_MODEL, GEMINI_LITE_MODEL], AnalyzeSchema, [
+          { role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] },
+        ])
+      ).items,
+  );
+}
+
+// Same text, same filters: repeated searches (popular words, back/forward) cost no AI quota.
+// shortcut: in-memory per server process, lost on restart; move to a shared cache if we run several servers.
+const searchCache = new Map<string, SearchFilters>();
+
+export async function parseSearch(query: string): Promise<SearchFilters> {
+  const key = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const cached = searchCache.get(key);
+  if (cached) return cached;
+  const filters = await withProviders(
+    () => claudeSearch(query),
+    // Lite model first: search is simple, and it answers in ~1 s versus 3-5 s.
+    () => geminiJson([GEMINI_LITE_MODEL, GEMINI_MODEL], SearchFiltersSchema, query, SEARCH_PROMPT, ThinkingLevel.LOW),
+  );
+  if (searchCache.size >= 1000) searchCache.delete(searchCache.keys().next().value!);
+  searchCache.set(key, filters);
+  return filters;
+}

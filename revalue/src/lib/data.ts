@@ -1,0 +1,206 @@
+"use client";
+
+import type { User } from "@supabase/supabase-js";
+import { useCallback, useEffect, useState } from "react";
+import { PHOTO_BUCKET } from "./config";
+import { SAMPLE_LISTINGS, type Category, type Listing } from "./listings";
+import { getSupabase } from "./supabase/client";
+
+// Name the seller link: favorites also connects listings to profiles, which makes plain "profiles(...)" ambiguous.
+const LISTING_COLUMNS =
+  "id, seller_id, title, description, category, condition, price, market_low, market_high, weight_kg, photo_path, status, profiles!listings_seller_id_fkey(display_name, verified, sales_count)";
+
+type ListingRow = {
+  id: string;
+  seller_id: string;
+  title: string;
+  description: string;
+  category: Category;
+  condition: string;
+  price: number;
+  market_low: number;
+  market_high: number;
+  weight_kg: number | null;
+  photo_path: string | null;
+  status: Listing["status"];
+  profiles: { display_name: string; verified: boolean; sales_count: number } | null;
+};
+
+function toListing(row: ListingRow): Listing {
+  const supabase = getSupabase();
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    condition: row.condition,
+    price: row.price,
+    marketLow: row.market_low,
+    marketHigh: row.market_high,
+    weightKg: row.weight_kg ?? undefined,
+    status: row.status,
+    sellerId: row.seller_id,
+    photoUrl:
+      row.photo_path && supabase ? supabase.storage.from(PHOTO_BUCKET).getPublicUrl(row.photo_path).data.publicUrl : undefined,
+    seller: {
+      name: row.profiles?.display_name ?? "ผู้ขาย",
+      verified: row.profiles?.verified ?? false,
+      sales: row.profiles?.sales_count ?? 0,
+    },
+  };
+}
+
+export function useUser() {
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      queueMicrotask(() => setReady(true));
+      return;
+    }
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      setReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return { user, ready };
+}
+
+// Live listings from the database, or the built-in samples in demo mode.
+export function useListings() {
+  const [listings, setListings] = useState<Listing[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      queueMicrotask(() => setListings(SAMPLE_LISTINGS));
+      return;
+    }
+    supabase
+      .from("listings")
+      .select(LISTING_COLUMNS)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (error) setError("โหลดประกาศไม่สำเร็จ");
+        setListings(((data ?? []) as unknown as ListingRow[]).map(toListing));
+      });
+  }, []);
+  return { listings, error, demo: !getSupabase() };
+}
+
+export function useListing(id: string) {
+  const [listing, setListing] = useState<Listing | null | undefined>(undefined);
+  const reload = useCallback(() => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      setListing(SAMPLE_LISTINGS.find((l) => l.id === id) ?? null);
+      return;
+    }
+    supabase
+      .from("listings")
+      .select(LISTING_COLUMNS)
+      .eq("id", id)
+      .maybeSingle()
+      .then(({ data }) => setListing(data ? toListing(data as unknown as ListingRow) : null));
+  }, [id]);
+  useEffect(() => {
+    queueMicrotask(reload);
+  }, [reload]);
+  return listing;
+}
+
+// Listings for a set of ids (e.g. the user's saved items). Removed ones are skipped.
+export function useListingsByIds(ids: string[]) {
+  const [listings, setListings] = useState<Listing[] | null>(null);
+  const key = [...ids].sort().join(",");
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    if (!key) {
+      queueMicrotask(() => setListings([]));
+      return;
+    }
+    supabase
+      .from("listings")
+      .select(LISTING_COLUMNS)
+      .in("id", key.split(","))
+      .neq("status", "removed")
+      .then(({ data }) => setListings(((data ?? []) as unknown as ListingRow[]).map(toListing)));
+  }, [key]);
+  return listings;
+}
+
+// The signed-in seller's own listings, including reserved and sold ones.
+export function useMyListings(userId: string | undefined) {
+  const [listings, setListings] = useState<Listing[] | null>(null);
+  const reload = useCallback(() => {
+    const supabase = getSupabase();
+    if (!supabase || !userId) return;
+    supabase
+      .from("listings")
+      .select(LISTING_COLUMNS)
+      .eq("seller_id", userId)
+      .neq("status", "removed")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setListings(((data ?? []) as unknown as ListingRow[]).map(toListing)));
+  }, [userId]);
+  useEffect(() => {
+    queueMicrotask(reload);
+  }, [reload]);
+  return { listings, reload };
+}
+
+// Sellers may change price or remove a listing only while it's active (enforced by RLS too).
+export async function updateMyListing(id: string, fields: { price?: number; status?: "removed" }) {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล");
+  const { data, error } = await supabase.from("listings").update(fields).eq("id", id).eq("status", "active").select("id");
+  if (error || !data?.length) throw new Error("แก้ไขไม่ได้ ประกาศนี้อาจมีคนซื้อแล้ว");
+}
+
+export type NewListing = {
+  title: string;
+  description: string;
+  category: Category;
+  condition: string;
+  price: number;
+  marketLow: number;
+  marketHigh: number;
+  photo: Blob | null;
+};
+
+export async function createListing(input: NewListing, userId: string): Promise<string> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล");
+
+  let photoPath: string | null = null;
+  if (input.photo) {
+    photoPath = `${userId}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage
+      .from(PHOTO_BUCKET)
+      .upload(photoPath, input.photo, { contentType: "image/jpeg", upsert: false });
+    if (error) throw new Error("อัปโหลดรูปไม่สำเร็จ");
+  }
+
+  const { data, error } = await supabase
+    .from("listings")
+    .insert({
+      title: input.title,
+      description: input.description,
+      category: input.category,
+      condition: input.condition,
+      price: input.price,
+      market_low: input.marketLow,
+      market_high: Math.max(input.marketHigh, input.marketLow),
+      photo_path: photoPath,
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("บันทึกประกาศไม่สำเร็จ");
+  return data.id as string;
+}
