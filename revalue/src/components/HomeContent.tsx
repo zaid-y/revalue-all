@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import Hero from "./Hero";
 import Marketplace from "./Marketplace";
 
 const STEPS = [
@@ -20,29 +20,7 @@ export default function HomeContent() {
 
   return (
     <>
-      {!q && (
-        <section aria-labelledby="hero-title" className="bg-[#111] text-white">
-          <div className="page-width flex min-h-[clamp(400px,46vw,580px)] flex-col items-center justify-center gap-5 py-16 text-center">
-            <p className="text-sm font-medium text-white/70">ตลาดของมือสองสำหรับนักศึกษา</p>
-            <h1 id="hero-title" className="font-display text-[clamp(38px,7vw,88px)] leading-[1.2] font-black tracking-[-0.02em]">
-              ซื้อขายของมือสอง
-              <br />
-              ด้วยราคาที่ขายได้จริง
-            </h1>
-            <p className="max-w-[560px] text-[clamp(15px,1.4vw,18px)] text-white/80">
-              ทุกประกาศมีป้ายบอกว่าราคาเหมาะสมไหม จ่ายเงินผ่านระบบกักเงิน ผู้ขายได้เงินเมื่อคุณได้ของ
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Link href="/sell" className="btn-solid bg-white text-[#111]">
-                ลงขายด้วยรูปเดียว
-              </Link>
-              <a href="#listings" className="btn-outline border-white/60 text-white hover:border-white">
-                ดูของใกล้คุณ
-              </a>
-            </div>
-          </div>
-        </section>
-      )}
+      {!q && <Hero />}
 
       {!q && (
         <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-4 pt-14">

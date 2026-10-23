@@ -20,6 +20,7 @@
   --color-surface-strong: var(--surface-strong);
   --color-inverse: var(--inverse);
   --color-on-inverse: var(--on-inverse);
+  --color-accent: var(--accent);
 }
 
 html {
@@ -42,26 +43,33 @@ html {
   --tone-high: #f6db8c;
   --tone-warn: #ffb8aa;
   --focus: #f3d57a;
+  --accent: #e4b028;
 }
 
-/* Light theme (Nike-style black and white). A page opts in by putting
-   .theme-light on its <main>; when every page has moved, this becomes the default. */
+/* Light theme: warm cream, black type and orange accent (PULSE-style), with Nike-style layout.
+   A page opts in by putting .theme-light on its <main>; when every page has moved, this becomes the default. */
 :root:has(.theme-light) {
   color-scheme: light;
-  --page: #ffffff;
-  --header-bg: #ffffff;
+  --page: #f4efe6;
+  --header-bg: #f4efe6;
   --fg: #111111;
-  --fg-muted: #707072;
-  --line: #e5e5e5;
-  --line-strong: #cacacb;
-  --surface: #f5f5f5;
-  --surface-strong: #e5e5e5;
+  --fg-muted: #6b6358;
+  --line: #e0d7c8;
+  --line-strong: #c4b9a7;
+  --surface: #ebe4d7;
+  --surface-strong: #e0d6c4;
   --inverse: #111111;
-  --on-inverse: #ffffff;
-  --tone-fair: #007d48;
-  --tone-high: #d33918;
-  --tone-warn: #d30005;
+  --on-inverse: #f4efe6;
+  --accent: #ff5a1f;
+  --tone-fair: #00703f;
+  --tone-high: #c2410c;
+  --tone-warn: #c8000a;
   --focus: #111111;
+}
+
+:root:has(.theme-light) ::selection {
+  background: var(--accent);
+  color: #ffffff;
 }
 
 :root:has(.theme-light) body {
@@ -122,13 +130,19 @@ html {
   .btn-solid:hover {
     opacity: 0.72;
   }
+  /* Black outline pill that fills in on hover (PULSE-style). */
   .btn-outline {
-    border: 1.5px solid var(--line-strong);
+    border: 1.5px solid var(--fg);
     color: var(--fg);
   }
   .btn-outline:hover {
-    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--page);
   }
+}
+
+.font-anton {
+  font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
 }
 
 /* Header promo strip: each new message fades up into place. */
@@ -279,59 +293,6 @@ body {
   outline-offset: 1px;
 }
 
-/* 3D tilt cards */
-.tilt-wrap {
-  perspective: 900px;
-}
-.tilt {
-  position: relative;
-  border-radius: 24px;
-  transform-style: preserve-3d;
-  transition: transform 0.18s ease-out;
-  will-change: transform;
-}
-.tilt-glare {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.22), transparent 55%);
-  opacity: var(--glare-o, 0);
-  transition: opacity 0.25s;
-}
-
-/* Hero 3D stage: a soft glowing floor under the scene */
-.stage {
-  position: relative;
-}
-.stage::after {
-  content: "";
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  bottom: 4%;
-  height: 18%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(228, 176, 40, 0.35), transparent 70%);
-  filter: blur(18px);
-  pointer-events: none;
-}
-
-/* Entrance: content rises toward the viewer */
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: perspective(800px) translateZ(-80px) translateY(24px) rotateX(8deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.rise-in {
-  animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
 /* Sell page: a light sweeping over the photo while the AI scans */
 @keyframes scan-sweep {
   from {
@@ -355,12 +316,6 @@ body {
   .scan-line {
     animation: none;
     top: 50%;
-  }
-  .rise-in {
-    animation: none;
-  }
-  .tilt {
-    transition: none;
   }
 }
 

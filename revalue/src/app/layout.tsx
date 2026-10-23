@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Kanit, Noto_Sans_Thai, Sarabun } from "next/font/google";
+import { Anton, Inter, Kanit, Noto_Sans_Thai, Sarabun } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import BottomNav from "@/components/BottomNav";
@@ -30,6 +30,13 @@ const notoThai = Noto_Sans_Thai({
   subsets: ["thai"],
 });
 
+// Tall condensed display face for the giant "REVALUE" on the home hero.
+const anton = Anton({
+  variable: "--font-anton",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
   title: "ReValue · ซื้อขายของมือสอง ด้วยราคาที่ขายได้จริง",
   description:
@@ -38,7 +45,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${kanit.variable} ${sarabun.variable} ${inter.variable} ${notoThai.variable}`}>
+    <html lang="th" className={`${kanit.variable} ${sarabun.variable} ${inter.variable} ${notoThai.variable} ${anton.variable}`}>
       <body>
         <Header />
         {children}
