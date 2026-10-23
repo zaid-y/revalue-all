@@ -419,9 +419,9 @@ export default function SettingsPage() {
           <Breadcrumb items={[{ label: "ตั้งค่า" }]} />
           <h1 className="type-h1">ตั้งค่า</h1>
         </div>
-        {body}
-        {/* Device-only, so it works without an account (the home page has 3D). */}
+        {/* Device-only, so it works without an account. First, so the theme is easy to find. */}
         <DisplaySection />
+        {body}
       </div>
     </main>
   );
