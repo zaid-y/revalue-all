@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useIsAdmin } from "@/lib/data";
 import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
 import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useVoiceInput } from "@/lib/useVoiceInput";
@@ -261,6 +262,7 @@ const MENU_SUBROW = "flex min-h-12 items-center text-lg hover:underline";
 // Phones and tablets (below 1024px): a full-screen menu like Nike's, with every group and category.
 // Rendered into <body> so it covers the bottom tab bar too. Escape or ✕ closes it; Tab stays inside.
 function MobileMenu() {
+  const isAdmin = useIsAdmin();
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -367,6 +369,7 @@ function MobileMenu() {
                   ["/saved", "ที่บันทึกไว้"],
                   ["/my-listings", "ประกาศของฉัน"],
                   ["/settings", "ตั้งค่า"],
+                  ...(isAdmin ? [["/admin/products", "ผู้ดูแลระบบ"]] : []),
                   ["/terms", "ข้อตกลงและการคืนเงิน"],
                 ].map(([href, label]) => (
                   <li key={href}>

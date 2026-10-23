@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
-import { useUser } from "@/lib/data";
+import { useIsAdmin, useUser } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 
 export default function AccountButton() {
   const { user, ready } = useUser();
+  const isAdmin = useIsAdmin();
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
   const supabase = getSupabase();
@@ -55,6 +56,11 @@ export default function AccountButton() {
         <Link href="/settings" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           ตั้งค่า
         </Link>
+        {isAdmin && (
+          <Link href="/admin/products" className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-fg hover:bg-surface">
+            ผู้ดูแลระบบ
+          </Link>
+        )}
         <button
           type="button"
           className="tone-warn flex min-h-12 items-center rounded-xl px-4 py-2 text-left hover:bg-surface"

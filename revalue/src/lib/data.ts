@@ -69,6 +69,31 @@ export function useUser() {
   return { user, ready };
 }
 
+// Whether the signed-in user is staff (shows the admin link). Asked once per user per page load.
+const adminCache = new Map<string, Promise<boolean>>();
+export function useIsAdmin() {
+  const { user } = useUser();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    if (!adminCache.has(user.id)) {
+      adminCache.set(
+        user.id,
+        fetch("/api/admin/me")
+          .then((r) => r.json())
+          .then((d) => Boolean(d.admin))
+          .catch(() => false),
+      );
+    }
+    let live = true;
+    adminCache.get(user.id)!.then((a) => live && setAdmin(a));
+    return () => {
+      live = false;
+    };
+  }, [user]);
+  return Boolean(user) && admin;
+}
+
 // Live listings from the database, or the built-in samples in demo mode.
 export function useListings() {
   const [listings, setListings] = useState<Listing[] | null>(null);
