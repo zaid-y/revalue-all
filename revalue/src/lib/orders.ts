@@ -46,6 +46,16 @@ export async function releaseOrder(admin: SupabaseClient, order: OrderRow) {
   return updated;
 }
 
+// A dispute decided for the buyer: the order is refunded and the listing becomes available again.
+export async function refundOrder(admin: SupabaseClient, order: OrderRow) {
+  const updated = await patch(admin, order, { status: "refunded" });
+  if (updated.status === "refunded" && order.status !== "refunded") {
+    await admin.from("listings").update({ status: "active" }).eq("id", order.listing_id).eq("status", "reserved");
+    // Phase 1b: return the money with an Opn refund on order.opn_charge_id.
+  }
+  return updated;
+}
+
 // Bring an order up to date with Opn and the release timer. Returns the order and, while
 // unpaid, the PromptPay QR to show the buyer.
 export async function syncOrder(admin: SupabaseClient, order: OrderRow): Promise<{ order: OrderRow; qrUrl: string | null }> {
