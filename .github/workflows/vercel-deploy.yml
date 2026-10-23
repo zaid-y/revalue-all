@@ -1,0 +1,40 @@
+# Deploys the ReValue app to Vercel production on every push to main.
+# Why not Vercel's own Git integration: on the Hobby plan it blocks commits whose
+# author isn't the Vercel account owner, so collaborators' pushes never went live.
+# This deploys with the owner's token instead. Needs the VERCEL_TOKEN repo secret.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "revalue/**"
+      - ".github/workflows/vercel-deploy.yml"
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+# One deploy at a time; a newer push replaces a waiting one.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+env:
+  # Not secrets: they only identify the project. The token is the secret.
+  VERCEL_ORG_ID: team_LzGAsM2fRBdaZwhdqOU0vOzg
+  VERCEL_PROJECT_ID: prj_CoXVcbKKPsSXUDg6TuyBHHzWis8H
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Uploads the source; Vercel builds it with the project's env vars and its
+      # "revalue" root directory setting, same as a normal Vercel deploy.
+      - name: Deploy
+        run: npx --yes vercel@64 deploy --prod --yes --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
