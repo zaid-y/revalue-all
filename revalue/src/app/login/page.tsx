@@ -22,8 +22,8 @@ function LoginForm() {
 
   if (!supabase) {
     return (
-      <div role="status" className="flex flex-col gap-5 rounded-2xl border border-line p-6">
-        <div className="flex items-start gap-3">
+      <div role="status" className="flex flex-col gap-6 rounded-2xl border border-line p-6">
+        <div className="flex items-start gap-4">
           <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-surface">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 15l6-6" />
@@ -33,13 +33,13 @@ function LoginForm() {
             </svg>
           </span>
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">ระบบสมาชิกยังไม่ได้เชื่อมต่อ</h2>
+            <h2 className="type-h3">ระบบสมาชิกยังไม่ได้เชื่อมต่อ</h2>
             <p className="text-fg-muted">
               ตอนนี้เว็บเปิดอยู่ในโหมดตัวอย่าง ดูสินค้าและลองสแกนรูปได้ แต่ยังสมัครสมาชิก เข้าสู่ระบบ และโพสต์ขายไม่ได้
             </p>
           </div>
         </div>
-        <p className="rounded-lg bg-surface px-4 py-3 text-sm">
+        <p className="rounded-lg bg-surface p-4 text-sm">
           <b className="font-semibold">สำหรับทีมพัฒนา:</b> ใส่ค่า <code className="font-mono text-sm">NEXT_PUBLIC_SUPABASE_URL</code> และ{" "}
           <code className="font-mono text-sm">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ในไฟล์ <code className="font-mono text-sm">.env.local</code>{" "}
           แล้วรีสตาร์ทเซิร์ฟเวอร์ ดูขั้นตอนใน SETUP.md
@@ -83,7 +83,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <button type="button" onClick={google} className="btn-outline min-h-14 gap-3 bg-page hover:bg-fg hover:text-page">
+      <button type="button" onClick={google} className="btn-outline min-h-14 gap-4 bg-page hover:bg-fg hover:text-page">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.6 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -98,11 +98,11 @@ function LoginForm() {
         <Link href="/privacy" className="font-medium text-fg underline underline-offset-2">นโยบายความเป็นส่วนตัว</Link>
       </p>
       {googleFailed && (
-        <p role="alert" className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">
+        <p role="alert" className="tone-warn rounded-lg bg-surface p-4 text-sm">
           เข้าสู่ระบบด้วย Google ไม่สำเร็จหรือถูกยกเลิก ลองใหม่อีกครั้ง
         </p>
       )}
-      <div className="flex items-center gap-3 text-xs text-fg-muted" aria-hidden="true">
+      <div className="flex items-center gap-2 text-xs text-fg-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />
         หรือใช้อีเมล
         <span className="h-px flex-1 bg-line" />
@@ -143,7 +143,7 @@ function LoginForm() {
       </label>
 
       {mode === "signup" && (
-        <label className="flex items-start gap-3 text-sm">
+        <label className="flex items-start gap-4 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4 accent-[#111111]" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
             ฉันยอมรับ <Link href="/terms" className="font-medium underline underline-offset-2">ข้อตกลงการใช้งาน</Link> และ{" "}
@@ -154,7 +154,7 @@ function LoginForm() {
 
       <div aria-live="polite">
         {message && (
-          <p className={`rounded-lg bg-surface px-4 py-3 text-sm ${message.tone === "error" ? "tone-warn" : "tone-fair"}`}>{message.text}</p>
+          <p className={`rounded-lg bg-surface p-4 text-sm ${message.tone === "error" ? "tone-warn" : "tone-fair"}`}>{message.text}</p>
         )}
       </div>
 
@@ -170,7 +170,7 @@ export default function LoginPage() {
     <main className="mx-auto flex w-full max-w-[440px] flex-col gap-8 px-4 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "เข้าสู่ระบบ" }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl">เข้าสู่ ReValue</h1>
+        <h1 className="type-h1">เข้าสู่ ReValue</h1>
       </div>
       <Suspense fallback={<div className="min-h-80" />}>
         <LoginForm />

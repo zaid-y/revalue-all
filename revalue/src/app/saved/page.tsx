@@ -19,8 +19,8 @@ export default function SavedPage() {
     body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูของที่บันทึกไว้</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบเพื่อดูของที่บันทึกไว้</p>
         <Link href="/login?next=/saved" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -30,8 +30,8 @@ export default function SavedPage() {
     body = <div className="min-h-40" />;
   } else if (!shown.length) {
     body = (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">ยังไม่มีของที่บันทึกไว้</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">ยังไม่มีของที่บันทึกไว้</p>
         <p className="text-fg-muted">กดรูปหัวใจบนประกาศที่สนใจ แล้วกลับมาดูที่นี่ได้</p>
         <Link href="/" className="btn-solid mt-1">
           ไปเลือกของ
@@ -40,7 +40,7 @@ export default function SavedPage() {
     );
   } else {
     body = (
-      <div className="grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-3 md:gap-x-3 md:gap-y-10 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-y-12 lg:grid-cols-4 lg:gap-x-6">
         {shown.map((l, i) => (
           <ListingCard key={l.id} listing={l} index={i} />
         ))}
@@ -52,7 +52,7 @@ export default function SavedPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "ที่บันทึกไว้" }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">
+        <h1 className="type-h1">
           ที่บันทึกไว้
           {shown.length > 0 && <span className="ml-2 text-fg-muted">({shown.length})</span>}
         </h1>

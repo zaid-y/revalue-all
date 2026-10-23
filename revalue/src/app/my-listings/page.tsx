@@ -35,7 +35,7 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-4 border-b border-line py-5 first:pt-0">
+    <li className="flex flex-wrap items-center gap-4 border-b border-line py-6 first:pt-0">
       {listing.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={listing.photoUrl} alt="" className="h-24 w-24 flex-none rounded-lg bg-surface object-cover" />
@@ -47,7 +47,7 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
           {listing.title}
         </Link>
         <span className="text-lg font-semibold">฿{formatBaht(listing.price)}</span>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
           <span className={`tone-${status.tone}`}>{status.label}</span>
           <span aria-hidden="true" className="text-line-strong">
             ·
@@ -123,8 +123,8 @@ export default function MyListingsPage() {
     body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูประกาศของคุณ</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบเพื่อดูประกาศของคุณ</p>
         <Link href="/login?next=/my-listings" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -134,8 +134,8 @@ export default function MyListingsPage() {
     body = <div className="min-h-40" />;
   } else if (!listings.length) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">คุณยังไม่มีประกาศ</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">คุณยังไม่มีประกาศ</p>
         <Link href="/sell" className="btn-solid">
           ลงขายด้วยรูปเดียว
         </Link>
@@ -153,11 +153,11 @@ export default function MyListingsPage() {
 
   return (
     <main className="page-width pt-8 pb-16">
-      <div className="flex max-w-[900px] flex-col gap-8">
+      <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <Breadcrumb items={[{ label: "ประกาศของฉัน" }]} />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ประกาศของฉัน</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="type-h1">ประกาศของฉัน</h1>
             <Link href="/sell" className="btn-solid">
               + ลงขายเพิ่ม
             </Link>

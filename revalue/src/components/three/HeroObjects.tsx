@@ -86,10 +86,10 @@ function Rig({ still, children }: { still: boolean; children: ReactNode }) {
 // They sit around the edges of the big word and stay clear of the tagline and buttons below it.
 const WIDE: Record<string, Spot> = {
   headphones: { x: -0.66, y: 0.4, size: 0.24, rotation: [0.35, 0.7, -0.35] },
-  phone: { x: 0.12, y: 0.3, z: 0.6, size: 0.22, rotation: [0.15, -0.55, 0.3] },
+  phone: { x: -0.9, y: -0.2, z: 0.6, size: 0.2, rotation: [0.15, -0.55, 0.3] },
   books: { x: 0.8, y: 0.02, size: 0.19, rotation: [0.45, -0.7, 0.12] },
   sneakers: { x: 0.62, y: 0.62, z: -0.4, size: 0.24, rotation: [0.25, -0.9, 0.08] },
-  coin: { x: -0.8, y: -0.56, z: 0.4, size: 0.15, rotation: [0.25, 0.6, 0] },
+  coin: { x: -0.56, y: -0.8, z: 0.4, size: 0.13, rotation: [0.25, 0.6, 0] },
 };
 
 const NARROW: Record<string, Spot> = {

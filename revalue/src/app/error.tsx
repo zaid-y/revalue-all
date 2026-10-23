@@ -17,9 +17,9 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
           <path d="M12 10v4M12 17.5v.5" />
         </svg>
       </span>
-      <h1 className="text-2xl font-semibold md:text-3xl">มีบางอย่างผิดพลาด</h1>
+      <h1 className="type-h1">มีบางอย่างผิดพลาด</h1>
       <p className="max-w-[480px] text-fg-muted">หน้านี้โหลดไม่สำเร็จ อาจเป็นเพราะอินเทอร์เน็ตหรือระบบขัดข้องชั่วคราว ลองอีกครั้งได้เลย</p>
-      <div className="flex flex-wrap justify-center gap-3 pt-2">
+      <div className="flex flex-wrap justify-center gap-4 pt-2">
         <button type="button" onClick={() => retry()} className="btn-solid">
           ลองอีกครั้ง
         </button>

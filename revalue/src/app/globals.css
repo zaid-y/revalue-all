@@ -21,7 +21,8 @@
 }
 
 /* Type scale (body 16px). Every text size on the site comes from these steps,
-   with line heights loose enough for Thai tone marks and vowels above and below. */
+   with line heights loose enough for Thai tone marks and vowels above and below.
+   Headings use type-h1 / type-h2 / type-h3 (below); 3xl and up are for display text only. */
 @theme {
   --text-xs: 12px; /* captions, fine print */
   --text-xs--line-height: 1.5;
@@ -33,13 +34,13 @@
   --text-lg--line-height: 1.55;
   --text-xl: 20px; /* small headings */
   --text-xl--line-height: 1.5;
-  --text-2xl: 24px; /* section headings (h2) */
+  --text-2xl: 24px;
   --text-2xl--line-height: 1.4;
-  --text-3xl: 32px; /* page titles on phones (h1) */
+  --text-3xl: 32px; /* display: hero tagline, big numbers */
   --text-3xl--line-height: 1.3;
   --text-4xl: 40px;
   --text-4xl--line-height: 1.25;
-  --text-5xl: 48px; /* page titles on desktop (h1) */
+  --text-5xl: 48px;
   --text-5xl--line-height: 1.2;
   --text-6xl: 64px; /* hero */
   --text-6xl--line-height: 1.15;
@@ -88,10 +89,14 @@ body {
   font-family: var(--font-display);
 }
 
-/* Same max width and side gutter everywhere (header, footer, page sections).
-   Gutter follows the 8-point grid: 16px on phones, 24px on tablets, 48px on desktops. */
+/* Layout grid (design system).
+   Phones: 4 columns, 16px side gutter, 16px gap.
+   Desktop: 12 columns, 1200px content width centred, 24px gap.
+   Header, footer and every page use page-width, so their edges line up. */
 :root {
   --gutter: 16px;
+  --grid-gap: 16px;
+  --content-max: 1200px;
 }
 @media (min-width: 640px) {
   :root {
@@ -100,15 +105,56 @@ body {
 }
 @media (min-width: 1024px) {
   :root {
-    --gutter: 48px;
+    --gutter: 32px;
+    --grid-gap: 24px;
   }
 }
 
 @utility page-width {
   width: 100%;
-  max-width: 1440px;
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+
+/* 4 columns on phones and tablets, 12 on desktop. Children place themselves with
+   col-span-full (phones) and lg:col-span-N (desktop). */
+@utility grid-12 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gap);
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Heading scale (design system). Phones get the first size, desktop (1024px+) the second.
+   Line heights stay loose enough for Thai tone marks and vowels above and below. */
+@utility type-h1 {
+  font-size: 32px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  @media (min-width: 1024px) {
+    font-size: 36px;
+  }
+}
+@utility type-h2 {
+  font-size: 24px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  @media (min-width: 1024px) {
+    font-size: 28px;
+  }
+}
+@utility type-h3 {
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 600;
+  @media (min-width: 1024px) {
+    font-size: 20px;
+  }
 }
 
 /* Lets a scrolling row run to the screen edge inside .page-width. */

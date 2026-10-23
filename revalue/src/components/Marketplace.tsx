@@ -40,7 +40,7 @@ type SortKey = keyof typeof SORTS;
 // "All" first, then each category.
 const CATEGORY_ITEMS: (string | null)[] = [null, ...CATEGORIES];
 
-const GRID = "grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-3 md:gap-x-3 md:gap-y-10";
+const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-y-12 lg:gap-x-6";
 
 type Props = {
   q: string;
@@ -133,7 +133,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
       {crumbs.length > 0 && <Breadcrumb items={crumbs} className="-mb-4" />}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <Heading id="listings-title" className="text-2xl leading-snug font-semibold">
+          <Heading id="listings-title" className="type-h2">
             {title}
             {listings && <span className="ml-2 font-normal text-fg-muted">({shown.length})</span>}
           </Heading>
@@ -180,7 +180,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
         </ul>
       </nav>
 
-      <div className="flex gap-10">
+      <div className="flex gap-12">
         {/* Desktop: categories in a left sidebar, grouped like the main menu (Nike's product pages).
             It scrolls on its own when taller than the screen. */}
         <nav aria-label="หมวดสินค้า" className="hidden w-[220px] flex-none lg:block">
@@ -229,9 +229,9 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {demo && (
-            <p className="bg-surface px-4 py-3 text-sm">โหมดตัวอย่าง: ยังไม่ได้เชื่อมต่อฐานข้อมูล จึงแสดงประกาศตัวอย่าง (ดู SETUP.md)</p>
+            <p className="bg-surface p-4 text-sm">โหมดตัวอย่าง: ยังไม่ได้เชื่อมต่อฐานข้อมูล จึงแสดงประกาศตัวอย่าง (ดู SETUP.md)</p>
           )}
-          {error && <p className="tone-warn bg-surface px-4 py-3 text-sm">{error}</p>}
+          {error && <p className="tone-warn bg-surface p-4 text-sm">{error}</p>}
 
           {q && (
             <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
@@ -241,7 +241,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
                 <>
                   <span className="font-medium">{ai ? "AI เข้าใจว่า:" : "ค้นหาด้วย:"}</span>
                   {chips.map((c) => (
-                    <span key={c} className="rounded-full bg-surface px-3 py-1">
+                    <span key={c} className="rounded-full bg-surface px-4 py-1">
                       {c}
                     </span>
                   ))}
@@ -270,7 +270,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
             !loading &&
             (all.length ? (
               <div className="flex flex-col items-center gap-4 py-16 text-center">
-                <p className="text-lg font-semibold">{q ? `ไม่พบสินค้าที่ตรงกับ “${q}”` : "ยังไม่มีสินค้าในหมวดนี้"}</p>
+                <p className="type-h3">{q ? `ไม่พบสินค้าที่ตรงกับ “${q}”` : "ยังไม่มีสินค้าในหมวดนี้"}</p>
                 <p className="text-fg-muted">ลองเปลี่ยนคำค้น เพิ่มงบ หรือดูสินค้าทั้งหมด</p>
                 <Link href="/#listings" className="btn-outline">
                   ดูสินค้าทั้งหมด
@@ -278,7 +278,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
               </div>
             ) : (
               <div className="flex flex-col items-center gap-4 py-16 text-center">
-                <p className="text-lg font-semibold">ยังไม่มีประกาศ</p>
+                <p className="type-h3">ยังไม่มีประกาศ</p>
                 <p className="text-fg-muted">เป็นคนแรกที่ลงขาย ถ่ายรูปเดียว AI ตั้งราคาให้</p>
                 <Link href="/sell" className="btn-solid">
                   ลงขายชิ้นแรก

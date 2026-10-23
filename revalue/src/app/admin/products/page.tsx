@@ -61,7 +61,7 @@ function Row({ l, onSaved }: { l: Listing; onSaved: (updated: Listing) => void }
   };
 
   return (
-    <li className="flex flex-col gap-4 border-b border-line py-5 last:border-b-0">
+    <li className="flex flex-col gap-4 border-b border-line py-6 last:border-b-0">
       <div className="flex flex-wrap items-start gap-4">
         {l.photoUrl ? (
           <img src={l.photoUrl} alt="" className="h-20 w-20 flex-none rounded-xl object-cover" />
@@ -80,11 +80,11 @@ function Row({ l, onSaved }: { l: Listing; onSaved: (updated: Listing) => void }
         <span className={`tone-${STATUS[l.status].tone} text-sm font-semibold`}>{STATUS[l.status].label}</span>
       </div>
 
-      {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+      {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
 
       {editing ? (
         <form
-          className="grid gap-3 rounded-xl bg-surface p-5 sm:grid-cols-2"
+          className="grid gap-4 rounded-xl bg-surface p-6 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             run({ title: draft.title, price: draft.price, category: draft.category, condition: draft.condition, description: draft.description });
@@ -127,7 +127,7 @@ function Row({ l, onSaved }: { l: Listing; onSaved: (updated: Listing) => void }
             คำอธิบาย
             <textarea className="field min-h-24" value={draft.description} maxLength={2000} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </label>
-          <div className="flex flex-wrap gap-2.5 sm:col-span-2">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button type="submit" className="btn-solid" disabled={busy}>
               {busy ? "กำลังบันทึก…" : "บันทึก"}
             </button>
@@ -139,7 +139,7 @@ function Row({ l, onSaved }: { l: Listing; onSaved: (updated: Listing) => void }
       ) : locked ? (
         <p className="text-sm text-fg-muted">ประกาศนี้มีคำสั่งซื้ออยู่ จึงแก้ไขหรือซ่อนไม่ได้ จัดการผ่านคำสั่งซื้อแทน</p>
       ) : (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             className="btn-outline min-h-10 px-4 text-sm"
@@ -209,8 +209,8 @@ export default function AdminProductsPage() {
   let body: React.ReactNode;
   if (ready && !user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบด้วยบัญชีผู้ดูแล</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบด้วยบัญชีผู้ดูแล</p>
         <Link href="/login?next=/admin/products" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -236,7 +236,7 @@ export default function AdminProductsPage() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <label className="flex min-w-0 flex-[2_1_240px] flex-col gap-1 text-sm font-medium">
             ค้นหาชื่อสินค้าหรือผู้ขาย
             <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -255,13 +255,13 @@ export default function AdminProductsPage() {
           แสดง {shown.length} จาก {listings.length} ประกาศ
         </p>
         {shown.length ? (
-          <ul className="rounded-2xl border border-line px-5">
+          <ul className="rounded-2xl border border-line px-6">
             {shown.map((l) => (
               <Row key={l.id} l={l} onSaved={(u) => setListings((all) => all!.map((x) => (x.id === u.id ? u : x)))} />
             ))}
           </ul>
         ) : (
-          <div className="rounded-2xl border border-line p-10 text-center text-fg-muted">ไม่พบประกาศที่ตรงกับตัวกรอง</div>
+          <div className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">ไม่พบประกาศที่ตรงกับตัวกรอง</div>
         )}
       </>
     );
@@ -271,7 +271,7 @@ export default function AdminProductsPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "ผู้ดูแล" }, { label: "สินค้าทั้งหมด" }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">สินค้าทั้งหมด</h1>
+        <h1 className="type-h1">สินค้าทั้งหมด</h1>
         <AdminNav current="/admin/products" />
       </div>
       <div className="flex min-w-0 flex-col gap-4">{body}</div>

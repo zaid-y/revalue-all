@@ -41,8 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         {children}
         <footer className="border-t border-line">
-          {/* Extra bottom padding on phones so the tab bar never covers the footer. */}
-          <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 pt-6 pb-28 text-sm text-fg-muted md:pb-6">
+          <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
             <span>© 2026 ReValue</span>
             <span className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ข้อตกลงและนโยบายคืนเงิน</Link>
@@ -50,6 +49,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="inline-flex min-h-11 items-center md:min-h-6">ติดต่อ [อีเมลทีม]</span>
             </span>
           </div>
+          {/* Phones: room for the fixed tab bar, so it never covers the footer. */}
+          <div aria-hidden="true" className="h-[calc(80px+env(safe-area-inset-bottom))] md:hidden" />
         </footer>
         <Suspense fallback={null}>
           <BottomNav />

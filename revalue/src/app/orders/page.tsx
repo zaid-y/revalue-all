@@ -72,7 +72,7 @@ function Countdown({ until }: { until: string }) {
 
 function Step({ done, current, title, children }: { done: boolean; current: boolean; title: string; children?: React.ReactNode }) {
   return (
-    <li className="flex gap-3 pb-4 last:pb-0">
+    <li className="flex gap-4 pb-4 last:pb-0">
       <span
         aria-hidden="true"
         className={`flex h-7 w-7 flex-none items-center justify-center rounded-full ${
@@ -134,11 +134,11 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-line p-6">
+    <section className="flex flex-col gap-6 rounded-2xl border border-line p-6">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-[1_1_200px] flex-col">
           <span className="text-sm font-medium text-fg-muted">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
-          <span className="text-lg font-semibold">{order.title}</span>
+          <span className="type-h3">{order.title}</span>
           <span className="text-sm text-fg-muted">
             #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
             {isBuyer && order.buyer_fee > 0 && ` + ค่าคุ้มครอง ฿${formatBaht(order.buyer_fee)}`}
@@ -168,7 +168,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
       )}
 
       {payout && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-4 py-3 text-sm">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface p-4 text-sm">
           <span className={`tone-${payout.tone} font-semibold`}>{payout.text}</span>
           {payout.needsAccount && (
             <Link href="/settings#payout" className="underline underline-offset-2">
@@ -178,11 +178,11 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
         </p>
       )}
 
-      {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+      {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
 
       {!isBuyer && order.status === "held" && (
         <form
-          className="flex flex-wrap gap-3"
+          className="flex flex-wrap gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             act({ action: "ship", trackingNumber: tracking });
@@ -199,7 +199,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
       )}
 
       {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           {order.status === "shipped" && (
             <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => act({ action: "confirm" })}>
               ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
@@ -213,7 +213,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
 
       {disputing && (
         <form
-          className="flex flex-col gap-3 rounded-xl bg-surface p-5"
+          className="flex flex-col gap-4 rounded-xl bg-surface p-6"
           onSubmit={(e) => {
             e.preventDefault();
             act({ action: "dispute", reason });
@@ -227,7 +227,7 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
             <option>ไม่ได้รับของ</option>
           </select>
           <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-4">
             <button type="submit" className="btn-solid">
               ส่งเคส
             </button>
@@ -261,8 +261,8 @@ export default function OrdersPage() {
     body = <div className="rounded-2xl border border-line p-8 text-center text-fg-muted">ยังไม่ได้เชื่อมต่อฐานข้อมูล (ดู SETUP.md)</div>;
   } else if (ready && !user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อดูคำสั่งซื้อ</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบเพื่อดูคำสั่งซื้อ</p>
         <Link href="/login?next=/orders" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -272,8 +272,8 @@ export default function OrdersPage() {
     body = <div className="min-h-40" />;
   } else if (!orders.length) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">ยังไม่มีคำสั่งซื้อ</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">ยังไม่มีคำสั่งซื้อ</p>
         <Link href="/" className="btn-solid">
           ไปเลือกของ
         </Link>
@@ -287,14 +287,14 @@ export default function OrdersPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "คำสั่งซื้อของฉัน" }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">คำสั่งซื้อของฉัน</h1>
+        <h1 className="type-h1">คำสั่งซื้อของฉัน</h1>
       </div>
-      <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">{body}</div>
-        <aside className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-6">
-          <h2 className="text-lg font-semibold">เงินของคุณปลอดภัยอย่างไร</h2>
+      <div className="grid-12 items-start gap-y-6">
+        <div className="col-span-full flex min-w-0 flex-col lg:col-span-8 gap-4">{body}</div>
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4 rounded-2xl bg-surface p-6">
+          <h2 className="type-h3">เงินของคุณปลอดภัยอย่างไร</h2>
           <p className="text-sm text-fg-muted">ไม่ให้เงินเคลื่อน ก่อนมีหลักฐาน และไม่มีฝ่ายไหนมีอำนาจเด็ดขาดในข้อพิพาท</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-6 text-sm">
             <li>คุ้มครองกรณีไม่ได้รับของ</li>
             <li>คุ้มครองกรณีของไม่ตรงคำอธิบายอย่างชัดเจน</li>
             <li>ฝ่ายที่ผิดเป็นคนจ่ายค่าส่งคืน</li>

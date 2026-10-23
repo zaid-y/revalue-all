@@ -73,10 +73,10 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
   };
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-line p-6" aria-label={`${tx.ref} ${owner}`}>
+    <section className="flex flex-col gap-6 rounded-2xl border border-line p-6" aria-label={`${tx.ref} ${owner}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col">
-          <span className="text-lg font-semibold">
+          <span className="type-h3">
             {tx.kind === "topup" ? `เติม${COIN} · ${METHOD_LABEL[tx.method]}` : "ถอนเงินเข้าบัญชี"}
           </span>
           <span className="text-sm text-fg-muted">
@@ -116,7 +116,7 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
             )}
           </dl>
           {tx.status === "pending" && tx.method === "slip" && (
-            <ul className="w-full list-disc space-y-1 rounded-xl bg-surface py-4 pr-4 pl-9 text-sm">
+            <ul className="w-full list-disc space-y-1 rounded-xl bg-surface py-4 pr-4 pl-8 text-sm">
               <li>ยอดในสลิปตรงกับ ฿{formatMoney(tx.baht)}</li>
               <li>วันเวลาโอนล่าสุด ไม่ใช่สลิปเก่า</li>
               <li>บัญชีปลายทางเป็นของ ReValue</li>
@@ -130,7 +130,7 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
             <dt className="text-fg-muted">ธนาคาร</dt>
             <dd className="font-semibold">{bankName(tx.account.bank)}</dd>
             <dt className="text-fg-muted">เลขที่บัญชี</dt>
-            <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <dd className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="font-semibold tabular-nums">{formatAccount(tx.account.accountNumber)}</span>
               <button type="button" className="inline-flex min-h-6 items-center underline underline-offset-2" onClick={copyAccount}>
                 {copied ? "คัดลอกแล้ว" : "คัดลอก"}
@@ -154,7 +154,7 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
         </div>
       )}
 
-      {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+      {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
 
       {tx.status !== "pending" ? (
         <p className={`${tx.status === "approved" ? "tone-fair" : "tone-warn"} font-semibold`} role="status">
@@ -162,14 +162,14 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
           {tx.decidedAt && <span className="font-normal text-fg-muted"> · {when(tx.decidedAt)}</span>}
         </p>
       ) : mode === "approve" ? (
-        <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
+        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
           <p className="font-semibold">
             {tx.kind === "topup"
               ? `ยืนยันว่ายอด ฿${formatMoney(tx.baht)} เข้าบัญชี ReValue แล้ว และเติม ${formatCoins(tx.coins)} ${COIN} ให้ผู้ใช้?`
               : `ยืนยันว่าโอน ฿${formatMoney(tx.baht)} เข้า${bankName(tx.account.bank)} ${formatAccount(tx.account.accountNumber)} แล้ว?`}
           </p>
           <p className="text-sm text-fg-muted">ตัดสินแล้วเปลี่ยนไม่ได้ · หน้านี้เป็นข้อมูลจำลอง ไม่มีการโอนเงินจริง</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-4">
             <button type="button" className="btn-solid" disabled={busy} onClick={() => submit("approved")}>
               {busy ? "กำลังบันทึก…" : "ยืนยันอนุมัติ"}
             </button>
@@ -179,11 +179,11 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
           </div>
         </div>
       ) : mode === "reject" ? (
-        <div className="flex flex-col gap-4 rounded-xl bg-surface p-5">
+        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-2 font-semibold">เหตุผลที่ปฏิเสธ (ผู้ใช้จะเห็นข้อความนี้)</legend>
             {[...REASONS[tx.kind], OTHER].map((r) => (
-              <label key={r} className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label key={r} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name={`reason-${tx.id}`}
@@ -209,7 +209,7 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
               {formatCoins(tx.coins)} {COIN}ที่กันไว้จะคืนเข้ากระเป๋าผู้ใช้
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-4">
             <button type="button" className="btn-solid" disabled={busy || !finalReason} onClick={() => submit("rejected")}>
               {busy ? "กำลังบันทึก…" : "ยืนยันปฏิเสธ"}
             </button>
@@ -219,7 +219,7 @@ function RequestCard({ tx, onDecided }: { tx: RequestTx; onDecided: (id: string)
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <button type="button" className="btn-solid min-h-14 flex-[1_1_180px]" onClick={() => setMode("approve")}>
             {tx.kind === "topup" ? `อนุมัติ · เติม${COIN}` : "อนุมัติ · โอนแล้ว"}
           </button>
@@ -259,19 +259,19 @@ export default function AdminWalletPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "ผู้ดูแล" }, { label: `เติม-ถอน${COIN}` }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">คำขอเติม-ถอน{COIN}</h1>
+        <h1 className="type-h1">คำขอเติม-ถอน{COIN}</h1>
         <AdminNav current="/admin/wallet" />
       </div>
 
-      <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <ul className="grid gap-3 sm:grid-cols-3">
+      <div className="grid-12 items-start gap-y-6">
+        <div className="col-span-full flex min-w-0 flex-col lg:col-span-8 gap-4">
+          <ul className="grid gap-4 sm:grid-cols-3">
             {[
               { label: "สลิปรอตรวจ", value: ready ? String(slipCount) : "–" },
               { label: "คำขอถอนรออนุมัติ", value: ready ? String(wdPending.length) : "–" },
               { label: "ยอดที่ต้องโอนรวม", value: ready ? `฿${formatMoney(toTransfer)}` : "–" },
             ].map((s) => (
-              <li key={s.label} className="flex flex-col gap-1 rounded-2xl bg-surface p-5">
+              <li key={s.label} className="flex flex-col gap-1 rounded-2xl bg-surface p-6">
                 <span className="text-sm text-fg-muted">{s.label}</span>
                 <span className="text-2xl font-semibold tabular-nums">{s.value}</span>
               </li>
@@ -308,27 +308,27 @@ export default function AdminWalletPage() {
           {!ready ? (
             <div className="min-h-40" />
           ) : error ? (
-            <div className="rounded-2xl border border-line p-10 text-center text-lg font-semibold">{error}</div>
+            <div className="rounded-2xl border border-line px-6 py-12 text-center type-h3">{error}</div>
           ) : shown.length ? (
             shown.map((tx) => <RequestCard key={tx.id} tx={tx} onDecided={(id) => setRecent((r) => new Set(r).add(id))} />)
           ) : (
-            <div className="rounded-2xl border border-line p-10 text-center text-lg font-semibold">
+            <div className="rounded-2xl border border-line px-6 py-12 text-center type-h3">
               {status === "pending" ? "ไม่มีคำขอที่รอดำเนินการ" : "ไม่มีรายการในตัวกรองนี้"}
             </div>
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          <section className="flex flex-col gap-3 rounded-2xl bg-surface p-6">
-            <h2 className="text-lg font-semibold">หลักการตรวจ</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4">
+          <section className="flex flex-col gap-4 rounded-2xl bg-surface p-6">
+            <h2 className="type-h3">หลักการตรวจ</h2>
+            <ul className="list-disc space-y-1 pl-6 text-sm">
               <li>สลิป: ยอด วันเวลา และบัญชีปลายทางต้องตรง เช็กยอดเข้าในแอปธนาคารก่อนอนุมัติ</li>
               <li>ถอน: ชื่อบัญชีต้องตรงกับเจ้าของบัญชี ReValue</li>
               <li>โอนเงินให้เสร็จก่อน แล้วค่อยกดอนุมัติ</li>
               <li>ปฏิเสธต้องใส่เหตุผลทุกครั้ง ผู้ใช้จะเห็นเหตุผลนี้</li>
             </ul>
           </section>
-          <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-5 text-sm">
+          <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
             <p className="font-semibold">หน้าจำลอง · ยังไม่มีเงินจริง</p>
             <p className="text-fg-muted">
               ใช้ข้อมูลในเบราว์เซอร์นี้ รวมคำขอตัวอย่างของผู้ใช้อื่น ระบบจริงจะเปิดให้เฉพาะบัญชีผู้ดูแล และบันทึกว่าใครอนุมัติเมื่อไร

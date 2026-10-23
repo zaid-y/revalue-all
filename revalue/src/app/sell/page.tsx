@@ -197,7 +197,7 @@ export default function SellPage() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Breadcrumb items={[{ label: "ลงขาย" }]} />
-            <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ลงขายด้วยรูปเดียว</h1>
+            <h1 className="type-h1">ลงขายด้วยรูปเดียว</h1>
             <p className="max-w-[640px] text-fg-muted">
               ถ่ายของชิ้นเดียว หรือทั้งตู้ AI แยกทุกชิ้น ตัดรูปให้แต่ละชิ้น ประเมินราคา และเขียนประกาศให้ ลองสแกนได้เลยไม่ต้องสมัคร
             </p>
@@ -222,8 +222,8 @@ export default function SellPage() {
           </ol>
         </div>
 
-        <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[400px_minmax(0,1fr)]">
-          <section aria-label="รูปที่สแกน" className="flex min-w-0 flex-col gap-4">
+        <div className="grid-12 items-start gap-y-8">
+          <section aria-label="รูปที่สแกน" className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-5">
             <input
               ref={fileRef}
               type="file"
@@ -274,10 +274,10 @@ export default function SellPage() {
                   {SCAN_STEPS[scanStep]}
                 </p>
               )}
-              {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
-              {notice && <p className="rounded-lg bg-surface px-4 py-3 text-sm">{notice}</p>}
+              {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
+              {notice && <p className="rounded-lg bg-surface p-4 text-sm">{notice}</p>}
               {justPosted && (
-                <p className="rounded-lg bg-surface px-4 py-3 text-sm">
+                <p className="rounded-lg bg-surface p-4 text-sm">
                   <span className="tone-fair font-semibold">โพสต์ “{justPosted.title}” แล้ว</span> ·{" "}
                   <Link href={`/product/${justPosted.id}`} className="font-semibold underline underline-offset-2">
                     ดูประกาศ
@@ -300,7 +300,7 @@ export default function SellPage() {
                       role="option"
                       aria-selected={i === selected}
                       onClick={() => setSelected(i)}
-                      className={`flex min-h-16 items-center gap-3 rounded-xl border p-2 pr-4 text-left transition-colors ${
+                      className={`flex min-h-16 items-center gap-2 rounded-xl border p-2 pr-4 text-left transition-colors ${
                         i === selected ? "border-fg bg-surface" : "border-line hover:border-fg"
                       }`}
                     >
@@ -321,16 +321,16 @@ export default function SellPage() {
             )}
           </section>
 
-          <section aria-label="ตรวจประกาศ" className="flex min-w-0 flex-col gap-6">
+          <section aria-label="ตรวจประกาศ" className="col-span-full flex min-w-0 flex-col gap-6 lg:col-span-7">
             {!cur ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-2xl border border-line p-8 text-center">
-                <span className="text-xl font-semibold">{loading ? "AI กำลังทำงาน…" : "ประกาศจะขึ้นตรงนี้"}</span>
+                <span className="type-h3">{loading ? "AI กำลังทำงาน…" : "ประกาศจะขึ้นตรงนี้"}</span>
                 <span className="text-fg-muted">อัปโหลดรูปก่อน แล้ว AI จะเขียนประกาศและตั้งราคาให้</span>
               </div>
             ) : allPosted ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 rounded-2xl border border-line p-8 text-center">
-                <span className="text-2xl font-semibold">โพสต์ครบทุกชิ้นแล้ว 🎉</span>
-                <div className="flex flex-wrap justify-center gap-3">
+                <span className="type-h2">โพสต์ครบทุกชิ้นแล้ว 🎉</span>
+                <div className="flex flex-wrap justify-center gap-4">
                   <Link href="/my-listings" className="btn-solid">
                     ดูประกาศของฉัน
                   </Link>
@@ -342,11 +342,11 @@ export default function SellPage() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                  <h2 className="text-2xl font-semibold">{cur.postedId ? "ชิ้นนี้โพสต์แล้ว" : "AI เขียนประกาศให้แล้ว ตรวจและแก้ได้"}</h2>
+                  <h2 className="type-h2">{cur.postedId ? "ชิ้นนี้โพสต์แล้ว" : "AI เขียนประกาศให้แล้ว ตรวจและแก้ได้"}</h2>
                   <span className={`tone-${CONFIDENCE[cur.item.confidence].tone} text-sm font-semibold`}>{CONFIDENCE[cur.item.confidence].label}</span>
                 </div>
 
-                <div className="flex flex-wrap gap-5">
+                <div className="flex flex-wrap gap-6">
                   <div className="flex flex-none flex-col items-center gap-2">
                     {cur.photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -370,7 +370,7 @@ export default function SellPage() {
                       <span className="text-sm font-medium">ชื่อประกาศ</span>
                       <input className="field" maxLength={120} value={cur.title} onChange={(e) => update({ title: e.target.value })} />
                     </label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-4">
                       <label className="flex min-w-0 flex-col gap-2">
                         <span className="text-sm font-medium">หมวด</span>
                         <select className="field" value={cur.category} onChange={(e) => update({ category: e.target.value as Category })}>
@@ -396,14 +396,14 @@ export default function SellPage() {
                     รายละเอียด <span className="font-normal text-fg-muted">(บอกตำหนิตามจริง ผู้ซื้อจะไว้ใจมากขึ้น)</span>
                   </span>
                   <textarea
-                    className="field min-h-28 py-3"
+                    className="field min-h-28 py-4"
                     maxLength={1000}
                     value={cur.description}
                     onChange={(e) => update({ description: e.target.value })}
                   />
                 </label>
 
-                <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+                <div className="flex flex-col gap-4 rounded-2xl border border-line p-6">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <label htmlFor="price" className="font-semibold">
                       ราคาขาย
@@ -412,7 +412,7 @@ export default function SellPage() {
                       ช่วงที่น่าจะขายได้ ฿{formatBaht(cur.item.priceFast)}–฿{formatBaht(cur.item.priceHigh)} (AI ประมาณการ)
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <input
                       id="price"
                       className="field w-44 text-2xl font-semibold"
@@ -444,7 +444,7 @@ export default function SellPage() {
                   {!priceValid && <p className="tone-warn text-sm">ราคาต้องอยู่ระหว่าง 20–200,000 บาท</p>}
                 </div>
 
-                <p className="flex gap-3 rounded-lg bg-surface p-4 text-sm">
+                <p className="flex gap-4 rounded-lg bg-surface p-4 text-sm">
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-1 flex-none">
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 11v5M12 7.5v.5" />

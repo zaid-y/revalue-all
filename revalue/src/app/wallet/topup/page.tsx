@@ -95,7 +95,7 @@ function PromptPayStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) =
         <span className="text-sm text-fg-muted">ยอดชำระ</span>
         <span className="text-3xl font-semibold tabular-nums">฿{formatMoney(baht)}</span>
       </p>
-      <ol className="list-decimal space-y-1 pl-5 text-left text-sm">
+      <ol className="list-decimal space-y-1 pl-6 text-left text-sm">
         <li>เปิดแอปธนาคาร เลือกสแกนจ่าย</li>
         <li>สแกน QR นี้ ตรวจยอดให้ตรง แล้วยืนยัน</li>
         <li>{COIN}จะเข้ากระเป๋าทันทีที่จ่ายสำเร็จ หน้านี้จะไปต่อเอง</li>
@@ -155,7 +155,7 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => voi
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-2xl border border-line p-6">
-      <p className="rounded-xl bg-surface px-4 py-3 text-sm">
+      <p className="rounded-xl bg-surface p-4 text-sm">
         ใช้บัตรทดสอบของ Opn เท่านั้น: <span className="font-semibold tabular-nums">4242 4242 4242 4242</span> ผ่าน ·{" "}
         <span className="font-semibold tabular-nums">4111 1111 1114 0011</span> ถูกปฏิเสธ · วันหมดอายุเป็นอนาคตและ CVC อะไรก็ได้
       </p>
@@ -229,7 +229,7 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => voi
         </Field>
       </div>
       {declined && (
-        <p role="alert" className="tone-warn rounded-xl bg-surface px-4 py-3 text-sm font-semibold">
+        <p role="alert" className="tone-warn rounded-xl bg-surface p-4 text-sm font-semibold">
           {declined}
         </p>
       )}
@@ -281,7 +281,7 @@ function SlipStep({ baht, onSent }: { baht: number; onSent: (tx: TopupTx) => voi
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-line p-6">
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
+      <ol className="list-decimal space-y-1 pl-6 text-sm">
         <li>
           โอน <span className="font-semibold">฿{formatMoney(baht)}</span> เข้าบัญชีของ ReValue
         </li>
@@ -290,7 +290,7 @@ function SlipStep({ baht, onSent }: { baht: number; onSent: (tx: TopupTx) => voi
           ทีมงานตรวจ{SLIP_REVIEW} แล้ว{COIN}จะเข้ากระเป๋า
         </li>
       </ol>
-      <p className="rounded-xl bg-surface px-4 py-3 text-sm">
+      <p className="rounded-xl bg-surface p-4 text-sm">
         บัญชีรับเงินจะแสดงที่นี่เมื่อเปิดระบบจริง · โหมดทดสอบไม่ต้องโอนจริง แนบรูปอะไรก็ได้ ทีมงานอนุมัติในหน้าผู้ดูแล
       </p>
 
@@ -396,15 +396,15 @@ export default function TopupPage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Breadcrumb items={[{ label: `กระเป๋า${COIN}`, href: "/wallet" }, { label: `เติม${COIN}` }]} />
-          <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">เติม{COIN}</h1>
+          <h1 className="type-h1">เติม{COIN}</h1>
         </div>
         <Steps labels={["จำนวนเงิน", "ชำระเงิน", "เสร็จ"]} current={STEP_NO[step]} />
       </div>
 
-      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 max-w-[640px] flex-col gap-6">
+      <div className="grid-12 items-start gap-y-8">
+        <div className="col-span-full flex min-w-0 flex-col gap-6 lg:col-span-8">
           {returnError && (
-            <p role="alert" className="tone-warn rounded-2xl bg-surface px-4 py-3 font-semibold">
+            <p role="alert" className="tone-warn rounded-2xl bg-surface p-4 font-semibold">
               {returnError}
             </p>
           )}
@@ -421,7 +421,7 @@ export default function TopupPage() {
                   </span>
                   <input
                     id={amountId}
-                    className="field min-h-14 pl-10 text-xl font-semibold tabular-nums"
+                    className="field min-h-14 pl-12 text-xl font-semibold tabular-nums"
                     inputMode="numeric"
                     autoComplete="off"
                     placeholder="0"
@@ -460,7 +460,7 @@ export default function TopupPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-5">
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-6">
                 <span className="text-sm font-medium">จะได้รับ</span>
                 <span className="flex items-center gap-2 text-2xl font-semibold tabular-nums" aria-live="polite">
                   <CoinIcon size={24} className="text-accent" />
@@ -468,8 +468,8 @@ export default function TopupPage() {
                 </span>
               </div>
 
-              <fieldset className="flex flex-col gap-3">
-                <legend className="mb-3 text-lg font-semibold">วิธีชำระเงิน</legend>
+              <fieldset className="flex flex-col gap-4">
+                <legend className="mb-4 type-h3">วิธีชำระเงิน</legend>
                 {METHODS.map((m) => (
                   <label
                     key={m.key}
@@ -502,7 +502,7 @@ export default function TopupPage() {
           {step === "pay" && (
             <>
               <StepHeading>{PAY_HEADING[method]}</StepHeading>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface p-4">
                 <span className="text-sm">
                   เติม <span className="font-semibold tabular-nums">฿{formatMoney(baht)}</span> ได้{" "}
                   <span className="font-semibold tabular-nums">
@@ -549,7 +549,7 @@ export default function TopupPage() {
               <p className="text-sm text-fg-muted">
                 เลขที่รายการ <span className="font-semibold text-fg">{result.ref}</span>
               </p>
-              <div className="flex w-full flex-wrap gap-3 pt-2">
+              <div className="flex w-full flex-wrap gap-4 pt-2">
                 <Link href="/wallet" className="btn-solid flex-[1_1_160px]">
                   ไปที่กระเป๋า
                 </Link>
@@ -569,7 +569,7 @@ export default function TopupPage() {
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4">
           <div className="flex flex-col gap-1 rounded-2xl border border-line p-6">
             <span className="text-sm text-fg-muted">ยอดใช้ได้ตอนนี้</span>
             <span className="text-2xl font-semibold tabular-nums">

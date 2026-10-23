@@ -29,7 +29,7 @@ const EMPTY: BankAccount = { bank: "", accountNumber: "", accountName: "" };
 function Quote({ coins }: { coins: number }) {
   const q = withdrawQuote(coins);
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-2xl bg-surface p-5 text-sm tabular-nums">
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-2xl bg-surface p-6 text-sm tabular-nums">
       <dt>ยอดถอน</dt>
       <dd className="text-right">
         {formatCoins(q.coins)} {COIN}
@@ -132,7 +132,7 @@ export default function WithdrawPage() {
       <div className="flex flex-col gap-6">
         <StepHeading>ตรวจสอบก่อนยืนยัน</StepHeading>
         <Quote coins={coins} />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-line p-5">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-line p-6">
           <dt className="text-fg-muted">ธนาคาร</dt>
           <dd className="font-semibold">{bankName(account.bank)}</dd>
           <dt className="text-fg-muted">เลขที่บัญชี</dt>
@@ -140,7 +140,7 @@ export default function WithdrawPage() {
           <dt className="text-fg-muted">ชื่อบัญชี</dt>
           <dd className="font-semibold break-words">{account.accountName.trim()}</dd>
         </dl>
-        <p className="tone-high rounded-xl bg-surface px-4 py-3 text-sm font-semibold">
+        <p className="tone-high rounded-xl bg-surface p-4 text-sm font-semibold">
           ตรวจเลขบัญชีให้ถูกต้อง ถ้าโอนเข้าบัญชีผิดอาจเรียกเงินคืนไม่ได้
         </p>
         {submitError && (
@@ -148,7 +148,7 @@ export default function WithdrawPage() {
             {submitError}
           </p>
         )}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <button type="button" className="btn-solid min-h-14 flex-[1_1_200px]" disabled={busy} onClick={confirm}>
             {busy ? "กำลังส่งคำขอ…" : `ยืนยันถอน ฿${formatMoney(withdrawQuote(coins).baht)}`}
           </button>
@@ -168,7 +168,7 @@ export default function WithdrawPage() {
           ตอนนี้ใช้ได้ {formatCoins(balance.available)} {COIN}
           {balance.pendingIn > 0 && ` และรอตรวจสลิปอีก ${formatCoins(balance.pendingIn)} ${COIN}`}
         </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <Link href="/wallet/topup" className="btn-solid">
             เติม{COIN}
           </Link>
@@ -184,12 +184,12 @@ export default function WithdrawPage() {
         <StepHeading focus={moved}>ถอนเท่าไร เข้าบัญชีไหน</StepHeading>
 
         <fieldset className="flex flex-col gap-4">
-          <legend className="mb-4 text-lg font-semibold">จำนวนที่ถอน</legend>
+          <legend className="mb-4 type-h3">จำนวนที่ถอน</legend>
           <div className="flex flex-col gap-2">
             <label htmlFor={amountId} className="text-sm font-medium">
               จำนวน{COIN}
             </label>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-4">
               <input
                 id={amountId}
                 className="field min-h-14 flex-[1_1_200px] text-xl font-semibold tabular-nums"
@@ -228,7 +228,7 @@ export default function WithdrawPage() {
         </fieldset>
 
         <fieldset className="flex flex-col gap-4">
-          <legend className="mb-4 text-lg font-semibold">บัญชีรับเงิน</legend>
+          <legend className="mb-4 type-h3">บัญชีรับเงิน</legend>
           <Field label="ธนาคาร" error={accountErrors.bank}>
             {({ id, describedBy }) => (
               <select
@@ -293,14 +293,14 @@ export default function WithdrawPage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Breadcrumb items={[{ label: `กระเป๋า${COIN}`, href: "/wallet" }, { label: "ถอนเงิน" }]} />
-          <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ถอนเป็นเงินสด</h1>
+          <h1 className="type-h1">ถอนเป็นเงินสด</h1>
         </div>
         {!(tooLow && step === "form") && <Steps labels={["จำนวนและบัญชี", "ตรวจสอบ", "ส่งคำขอ"]} current={STEP_NO[step]} />}
       </div>
 
-      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 max-w-[640px] flex-col gap-6">{body}</div>
-        <aside className="flex min-w-0 flex-col gap-4">
+      <div className="grid-12 items-start gap-y-8">
+        <div className="col-span-full flex min-w-0 flex-col lg:col-span-8 gap-6">{body}</div>
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4">
           <div className="flex flex-col gap-1 rounded-2xl border border-line p-6">
             <span className="text-sm text-fg-muted">ใช้ถอนได้</span>
             <span className="text-2xl font-semibold tabular-nums">

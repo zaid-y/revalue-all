@@ -71,14 +71,14 @@ function DisputeCard({ d }: { d: Dispute }) {
   };
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-line p-6">
+    <section className="flex flex-col gap-6 rounded-2xl border border-line p-6">
       <div className="flex flex-wrap items-start gap-4">
         {listing?.photoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={listing.photoUrl} alt={listing.title} className="h-24 w-24 flex-none rounded-xl object-cover" />
         )}
         <div className="flex min-w-0 flex-[1_1_200px] flex-col">
-          <span className="text-lg font-semibold">{order.title}</span>
+          <span className="type-h3">{order.title}</span>
           <span className="text-sm text-fg-muted">
             #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
           </span>
@@ -120,17 +120,17 @@ function DisputeCard({ d }: { d: Dispute }) {
         </details>
       )}
 
-      {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+      {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
 
       {done ? (
         <p className={`${done === "release" ? "tone-fair" : "tone-high"} font-semibold`} role="status">
           ตัดสินแล้ว: {DECISION[done].done}
         </p>
       ) : pending ? (
-        <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
+        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
           <p className="font-semibold">{DECISION[pending].confirm}?</p>
           <p className="text-sm text-fg-muted">ตัดสินแล้วเปลี่ยนไม่ได้ ระยะทดสอบยังไม่มีการโอนเงินจริง</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-4">
             <button type="button" className="btn-solid" disabled={busy} onClick={() => decide(pending)}>
               {busy ? "กำลังบันทึก…" : "ยืนยัน"}
             </button>
@@ -140,7 +140,7 @@ function DisputeCard({ d }: { d: Dispute }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <button type="button" className="btn-solid min-h-14 flex-[1_1_180px]" onClick={() => setPending("release")}>
             {DECISION.release.label}
           </button>
@@ -173,8 +173,8 @@ export default function AdminDisputesPage() {
   let body: React.ReactNode;
   if (ready && !user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบด้วยบัญชีผู้ดูแล</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบด้วยบัญชีผู้ดูแล</p>
         <Link href="/login?next=/admin/disputes" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -185,7 +185,7 @@ export default function AdminDisputesPage() {
   } else if (disputes === null) {
     body = <div className="min-h-40" />;
   } else if (!disputes.length) {
-    body = <div className="rounded-2xl border border-line p-10 text-center text-lg font-semibold">ไม่มีเคสที่รอตัดสิน</div>;
+    body = <div className="rounded-2xl border border-line px-6 py-12 text-center type-h3">ไม่มีเคสที่รอตัดสิน</div>;
   } else {
     body = disputes.map((d) => <DisputeCard key={d.order.id} d={d} />);
   }
@@ -194,14 +194,14 @@ export default function AdminDisputesPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "ผู้ดูแล" }, { label: "เคสข้อพิพาท" }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">เคสข้อพิพาท</h1>
+        <h1 className="type-h1">เคสข้อพิพาท</h1>
         <AdminNav current="/admin/disputes" />
       </div>
-      <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">{body}</div>
-        <aside className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-6">
-          <h2 className="text-lg font-semibold">หลักการตัดสิน</h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+      <div className="grid-12 items-start gap-y-6">
+        <div className="col-span-full flex min-w-0 flex-col lg:col-span-8 gap-4">{body}</div>
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4 rounded-2xl bg-surface p-6">
+          <h2 className="type-h3">หลักการตัดสิน</h2>
+          <ul className="list-disc space-y-1 pl-6 text-sm">
             <li>ไม่ได้รับของ และไม่มีเลขพัสดุ: คืนเงินผู้ซื้อ</li>
             <li>ของไม่ตรงคำอธิบายอย่างชัดเจน: เทียบกับประกาศตอนที่ซื้อ</li>
             <li>ติดต่อทั้งสองฝ่ายทางอีเมลเพื่อขอหลักฐานก่อนตัดสิน</li>

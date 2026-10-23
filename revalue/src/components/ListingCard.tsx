@@ -29,7 +29,7 @@ export default function ListingCard({ listing }: { listing: Listing; index?: num
             </div>
           )}
         </div>
-        <div className="flex flex-col pt-3 text-base leading-[1.55]">
+        <div className="flex flex-col pt-4 text-base leading-[1.55]">
           <span className={`tone-${badge.tone} font-semibold`}>{badge.label}</span>
           <span className="line-clamp-2 font-semibold text-fg group-hover:underline">{listing.title}</span>
           <span className="text-fg-muted">

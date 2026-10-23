@@ -36,7 +36,7 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="pp-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-page p-6 text-center text-fg shadow-[0_24px_60px_rgba(0,0,0,0.25)]">
-        <h2 id="pp-title" className="text-xl font-semibold">
+        <h2 id="pp-title" className="type-h2">
           สแกนจ่ายด้วย PromptPay
         </h2>
         {checkout.total != null && (
@@ -112,8 +112,8 @@ export default function ProductView() {
 
   if (!listing) {
     return (
-      <main className="page-width py-20 text-center">
-        <h1 className="text-2xl font-semibold">ไม่พบสินค้านี้</h1>
+      <main className="page-width py-16 text-center">
+        <h1 className="type-h1">ไม่พบสินค้านี้</h1>
         <p className="mt-2 text-fg-muted">ประกาศอาจถูกลบหรือขายไปแล้ว</p>
         <Link href="/" className="btn-solid mt-6">
           กลับหน้าแรก
@@ -164,7 +164,7 @@ export default function ProductView() {
   return (
     <main className="pb-16">
       <div className="page-width pt-8">
-        <div className="mx-auto max-w-[1100px]">
+        <div>
           <Breadcrumb
             items={[
               ...(group ? [{ label: group.name, href: `/?group=${encodeURIComponent(group.name)}#listings` }] : []),
@@ -174,9 +174,9 @@ export default function ProductView() {
           />
 
           {/* Phones: title, photo, details (like Nike). Desktop: photo left, title and details right. */}
-          <div className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="lg:col-start-2 lg:row-start-1">
-              <h1 className="text-2xl leading-snug font-semibold lg:text-3xl">{listing.title}</h1>
+          <div className="mt-6 grid-12 gap-y-6">
+            <div className="col-span-full lg:col-span-5 lg:col-start-8 lg:row-start-1">
+              <h1 className="type-h1">{listing.title}</h1>
               <p className="mt-1 text-fg-muted">
                 {listing.category} · สภาพ{listing.condition}
               </p>
@@ -190,7 +190,7 @@ export default function ProductView() {
               </p>
             </div>
 
-            <section aria-label="รูปสินค้า" className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+            <section aria-label="รูปสินค้า" className="col-span-full lg:sticky lg:top-6 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
               {listing.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={listing.photoUrl} alt={listing.title} className="aspect-square w-full rounded-lg bg-surface object-cover" />
@@ -201,9 +201,9 @@ export default function ProductView() {
               )}
             </section>
 
-            <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
+            <div className="col-span-full flex flex-col gap-6 lg:col-span-5 lg:col-start-8 lg:row-start-2">
               {badge.tone === "warn" && (
-                <p className="flex gap-3 rounded-lg bg-surface p-4 text-base">
+                <p className="flex gap-4 rounded-lg bg-surface p-4 text-base">
                   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="tone-warn mt-1 flex-none">
                     <path d="M12 3l10 18H2z" />
                     <path d="M12 10v4M12 17.5v.5" />
@@ -215,7 +215,7 @@ export default function ProductView() {
               )}
 
               <section aria-labelledby="cost-title" className="rounded-lg border border-line p-4">
-                <h2 id="cost-title" className="font-semibold">
+                <h2 id="cost-title" className="type-h3">
                   ก่อนกดซื้อ เห็นครบ
                 </h2>
                 <dl className="mt-2 flex flex-col gap-2 text-base">
@@ -239,8 +239,8 @@ export default function ProductView() {
                 </dl>
               </section>
 
-              <div className="flex flex-col gap-3">
-                {error && <p className="tone-warn rounded-lg bg-surface px-4 py-3 text-sm">{error}</p>}
+              <div className="flex flex-col gap-4">
+                {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
                 <button
                   type="button"
                   className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
@@ -252,7 +252,7 @@ export default function ProductView() {
                 {!listing.sample && <SaveButton listingId={listing.id} variant="pill" className="min-h-16 w-full text-base" />}
                 <ShareButton
                   title={listing.title}
-                  className="mx-auto flex min-h-11 items-center gap-2 px-3 text-sm font-medium underline-offset-4 hover:underline"
+                  className="mx-auto flex min-h-11 items-center gap-2 px-4 text-sm font-medium underline-offset-4 hover:underline"
                 />
                 <p className="text-center text-sm text-fg-muted">
                   เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้
@@ -261,7 +261,7 @@ export default function ProductView() {
 
               <div className="flex flex-col gap-4 text-base">
                 <p className="whitespace-pre-line">{listing.description}</p>
-                <ul className="list-disc space-y-1 pl-5">
+                <ul className="list-disc space-y-1 pl-6">
                   <li>หมวด: {listing.category}</li>
                   <li>สภาพ: {listing.condition}</li>
                   {listing.weightKg ? <li>น้ำหนักประมาณ {listing.weightKg} กก.</li> : null}
@@ -270,7 +270,7 @@ export default function ProductView() {
 
               <div className="border-t border-line">
                 <Accordion title="ผู้ขาย" defaultOpen>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <div aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface font-semibold">
                       {listing.seller.name.replace(/[[\]]/g, "").charAt(0) || "ผ"}
                     </div>
@@ -279,7 +279,7 @@ export default function ProductView() {
                       <span className="text-sm text-fg-muted">ขายสำเร็จ {listing.seller.sales} ครั้ง</span>
                     </div>
                   </div>
-                  <p className={`mt-3 flex items-center gap-2 text-sm font-semibold ${listing.seller.verified ? "tone-fair" : "tone-warn"}`}>
+                  <p className={`mt-4 flex items-center gap-2 text-sm font-semibold ${listing.seller.verified ? "tone-fair" : "tone-warn"}`}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       {listing.seller.verified ? <path d="M5 12l5 5 9-10" /> : <path d="M12 7v6M12 16.5v.5" />}
                     </svg>
@@ -287,13 +287,13 @@ export default function ProductView() {
                   </p>
                 </Accordion>
                 <Accordion title="การจ่ายเงินและการคืนเงิน">
-                  <ul className="list-disc space-y-1 pl-5">
+                  <ul className="list-disc space-y-1 pl-6">
                     <li>จ่ายผ่าน PromptPay ในระบบเท่านั้น</li>
                     <li>เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ</li>
                     <li>ตรวจสินค้าได้ {HOLD_HOURS} ชม. หลังผู้ขายส่งของ ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติ</li>
                     <li>ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้</li>
                   </ul>
-                  <Link href="/terms" className="mt-3 inline-block font-medium underline underline-offset-2">
+                  <Link href="/terms" className="mt-4 inline-block font-medium underline underline-offset-2">
                     อ่านข้อตกลงและนโยบายคืนเงิน
                   </Link>
                 </Accordion>
@@ -303,11 +303,11 @@ export default function ProductView() {
         </div>
 
         {related.length > 0 && (
-          <section aria-labelledby="related-title" className="pt-20">
-            <h2 id="related-title" className="text-2xl font-semibold">
+          <section aria-labelledby="related-title" className="pt-16">
+            <h2 id="related-title" className="type-h2">
               สินค้าที่คุณอาจสนใจ
             </h2>
-            <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-8 md:grid-cols-4 md:gap-x-3">
+            <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
               {related.map((l) => (
                 <ListingCard key={l.id} listing={l} />
               ))}

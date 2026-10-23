@@ -28,20 +28,20 @@ export default function WalletPage() {
     <main className="page-width flex flex-col gap-8 pt-8 pb-16">
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: `กระเป๋า${COIN}` }]} />
-        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">กระเป๋า{COIN}</h1>
+        <h1 className="type-h1">กระเป๋า{COIN}</h1>
       </div>
 
       {error && (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-          <p className="text-lg font-semibold">{error}</p>
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+          <p className="type-h3">{error}</p>
           <Link href="/login?next=/wallet" className="btn-solid">
             เข้าสู่ระบบ
           </Link>
         </div>
       )}
 
-      <div className={`grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px] ${error ? "hidden" : ""}`}>
-        <div className="flex min-w-0 flex-col gap-8">
+      <div className={`grid-12 items-start gap-y-8 ${error ? "hidden" : ""}`}>
+        <div className="col-span-full flex min-w-0 flex-col gap-8 lg:col-span-8">
           {/* Balance */}
           <section aria-labelledby="balance-title" className="flex flex-col gap-6 rounded-3xl bg-inverse p-6 text-on-inverse sm:p-8">
             <div className="flex flex-col gap-2">
@@ -49,7 +49,7 @@ export default function WalletPage() {
                 <CoinIcon className="text-accent" />
                 {COIN}ที่ใช้ได้
               </h2>
-              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
+              <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" aria-live="polite">
                 <span className="font-anton text-6xl leading-none tabular-nums">{ready ? formatCoins(balance.available) : "–"}</span>
                 <span className="text-xl font-semibold">{COIN}</span>
               </p>
@@ -79,7 +79,7 @@ export default function WalletPage() {
               </ul>
             )}
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-4">
               <Link
                 href="/wallet/topup"
                 className="inline-flex min-h-12 flex-[1_1_160px] items-center justify-center gap-2 rounded-full bg-page px-6 font-semibold text-fg hover:opacity-80"
@@ -102,7 +102,7 @@ export default function WalletPage() {
 
           {/* History */}
           <section aria-labelledby="history-title" className="flex flex-col gap-4">
-            <h2 id="history-title" className="text-2xl font-semibold">
+            <h2 id="history-title" className="type-h2">
               ประวัติรายการ
             </h2>
             <div className="flex flex-wrap gap-2" role="group" aria-label="กรองรายการ">
@@ -121,14 +121,14 @@ export default function WalletPage() {
             {!ready ? (
               <div className="min-h-40" />
             ) : shown.length ? (
-              <ul className="rounded-2xl border border-line px-5">
+              <ul className="rounded-2xl border border-line px-6">
                 {shown.map((tx) => (
                   <TxRow key={tx.id} tx={tx} />
                 ))}
               </ul>
             ) : (
-              <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-                <p className="text-lg font-semibold">{mine.length ? "ไม่มีรายการในตัวกรองนี้" : "ยังไม่มีรายการ"}</p>
+              <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+                <p className="type-h3">{mine.length ? "ไม่มีรายการในตัวกรองนี้" : "ยังไม่มีรายการ"}</p>
                 {mine.length ? (
                   <button type="button" className="btn-outline" onClick={() => setFilter("all")}>
                     ดูทั้งหมด
@@ -146,7 +146,7 @@ export default function WalletPage() {
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4">
           <WalletRules />
           <TestModeNote />
         </aside>

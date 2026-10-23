@@ -128,7 +128,7 @@ export function StepHeading({ children, focus = true }: { children: React.ReactN
     if (focus) ref.current?.focus();
   }, [focus]);
   return (
-    <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold outline-none">
+    <h2 ref={ref} tabIndex={-1} className="type-h2 outline-none">
       {children}
     </h2>
   );
@@ -136,7 +136,7 @@ export function StepHeading({ children, focus = true }: { children: React.ReactN
 
 export function TestModeNote({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-5 text-sm">
+    <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
       <p className="font-semibold">โหมดทดลอง · ยังไม่มีเงินจริง</p>
       <p className="text-fg-muted">
         ใช้ Opn โหมดทดสอบ ไม่มีการตัดเงินจริง ก่อนเปิดใช้เงินจริงต้องได้รับอนุญาตจากธนาคารแห่งประเทศไทย และให้ผู้ใช้ยืนยันตัวตน (KYC)
@@ -148,11 +148,11 @@ export function TestModeNote({ children }: { children?: React.ReactNode }) {
 
 export function WalletRules() {
   return (
-    <section aria-labelledby="wallet-rules" className="flex flex-col gap-3 rounded-2xl bg-surface p-6">
-      <h2 id="wallet-rules" className="text-lg font-semibold">
+    <section aria-labelledby="wallet-rules" className="flex flex-col gap-4 rounded-2xl bg-surface p-6">
+      <h2 id="wallet-rules" className="type-h3">
         เงื่อนไข{COIN}
       </h2>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
+      <ul className="list-disc space-y-1 pl-6 text-sm">
         <li>1 บาท = 1 {COIN}</li>
         <li>
           เติมครั้งละ ฿{formatMoney(TOPUP.minBaht)}–฿{formatMoney(TOPUP.maxBaht)}

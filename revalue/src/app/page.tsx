@@ -15,9 +15,9 @@ export default function Home() {
       </Suspense>
 
       <section aria-label="ทำไมต้อง ReValue" className="page-width pt-16">
-        <ul className="grid gap-x-3 gap-y-6 border-t border-line pt-8 md:grid-cols-3">
+        <ul className="grid gap-x-4 gap-y-6 border-t border-line pt-8 md:grid-cols-3 lg:gap-x-6">
           {TRUST.map(([title, text]) => (
-            <li key={title} className="flex items-start gap-3">
+            <li key={title} className="flex items-start gap-4">
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="mt-1 flex-none">
                 <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
                 <path d="M9 12l2 2 4-4" />

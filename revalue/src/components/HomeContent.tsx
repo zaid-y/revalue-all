@@ -23,15 +23,15 @@ export default function HomeContent() {
       {!q && <Hero />}
 
       {!q && (
-        <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-4 pt-14">
-          <h2 id="steps-title" className="text-2xl font-semibold">
+        <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-4 pt-16">
+          <h2 id="steps-title" className="type-h2">
             ขายง่ายใน 4 ขั้น
           </h2>
-          <ol className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
+          <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
             {STEPS.map(([n, title, text]) => (
               <li key={n} className="border-t-2 border-fg pt-4">
                 <span className="text-sm font-medium text-fg-muted">{n}</span>
-                <p className="mt-1 text-lg font-semibold">{title}</p>
+                <p className="mt-1 type-h3">{title}</p>
                 <p className="text-base text-fg-muted">{text}</p>
               </li>
             ))}

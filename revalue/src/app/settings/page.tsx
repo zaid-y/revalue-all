@@ -11,16 +11,30 @@ import Breadcrumb from "@/components/Breadcrumb";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
 
-function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
+// Each settings group on the 12-column grid: title and note on the left (4 columns),
+// the fields on the right (8 columns). Stacked on phones.
+function Section({
+  id,
+  title,
+  description,
+  tone,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  tone?: "warn";
+  children: React.ReactNode;
+}) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 border-t border-line pt-6">
-      <div>
-        <h2 id={id} className="text-xl font-semibold">
+    <section aria-labelledby={id} className="grid-12 border-t border-line pt-8">
+      <div className="col-span-full flex flex-col gap-1 lg:col-span-4">
+        <h2 id={id} className={`type-h3 ${tone === "warn" ? "tone-warn" : ""}`}>
           {title}
         </h2>
         {description && <p className="text-sm text-fg-muted">{description}</p>}
       </div>
-      {children}
+      <div className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-8">{children}</div>
     </section>
   );
 }
@@ -88,7 +102,7 @@ function ProfileSection({ userId }: { userId: string }) {
             placeholder="เช่น [ชื่อมหาวิทยาลัย]"
           />
         </label>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || !loaded}>
             {busy ? "กำลังบันทึก…" : "บันทึกโปรไฟล์"}
           </button>
@@ -148,7 +162,7 @@ function PayoutSection() {
       {!loaded ? (
         <div className="min-h-16" />
       ) : account && !editing ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-4">
           <div className="flex flex-col">
             <span className="font-semibold">{bankName(account.bank_code)}</span>
             <span className="text-sm text-fg-muted">
@@ -188,7 +202,7 @@ function PayoutSection() {
             <input className="field" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={100} required />
           </label>
           <p className="text-sm text-fg-muted">เราเก็บแค่ธนาคารและเลข 4 หลักท้าย เลขบัญชีเต็มส่งให้ Opn ผู้ให้บริการชำระเงินเท่านั้น</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy}>
               {busy ? "กำลังบันทึก…" : "บันทึกบัญชีรับเงิน"}
             </button>
@@ -255,7 +269,7 @@ function PasswordSection({ email }: { email: string }) {
             <input className="field" type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="submit" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={busy}>
             {busy ? "กำลังเปลี่ยน…" : "เปลี่ยนรหัสผ่าน"}
           </button>
@@ -297,13 +311,9 @@ function DangerSection() {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   return (
-    <section aria-labelledby="danger" className="flex flex-col gap-3 border-t border-line pt-6">
-      <h2 id="danger" className="tone-warn text-xl font-semibold">
-        ออกจากระบบทุกอุปกรณ์
-      </h2>
-      <p className="text-sm text-fg-muted">ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ</p>
+    <Section id="danger" tone="warn" title="ออกจากระบบทุกอุปกรณ์" description="ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ">
       {confirming ? (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <button
             type="button"
             className="btn-outline border-tone-warn text-tone-warn hover:bg-tone-warn hover:text-page"
@@ -324,7 +334,7 @@ function DangerSection() {
           ออกจากระบบทุกอุปกรณ์…
         </button>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -339,8 +349,8 @@ export default function SettingsPage() {
     body = <div className="min-h-60" />;
   } else if (!user) {
     body = (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line p-10 text-center">
-        <p className="text-lg font-semibold">เข้าสู่ระบบเพื่อตั้งค่าบัญชี</p>
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
+        <p className="type-h3">เข้าสู่ระบบเพื่อตั้งค่าบัญชี</p>
         <Link href="/login?next=/settings" className="btn-solid">
           เข้าสู่ระบบ
         </Link>
@@ -372,10 +382,10 @@ export default function SettingsPage() {
 
   return (
     <main className="page-width pt-8 pb-16">
-      <div className="flex max-w-[760px] flex-col gap-8">
+      <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <Breadcrumb items={[{ label: "ตั้งค่า" }]} />
-          <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">ตั้งค่า</h1>
+          <h1 className="type-h1">ตั้งค่า</h1>
         </div>
         {body}
         {/* Device-only, so it works without an account (the home page has 3D). */}
