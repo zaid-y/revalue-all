@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
 import { formatBaht } from "@/lib/listings";
+import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
 
 type Person = { display_name: string; verified: boolean; sales_count: number; email: string | null };
@@ -194,6 +195,7 @@ export default function AdminDisputesPage() {
       <div className="flex flex-col gap-2">
         <Breadcrumb items={[{ label: "ผู้ดูแล" }, { label: "เคสข้อพิพาท" }]} />
         <h1 className="text-3xl leading-tight font-semibold tracking-[-0.02em] md:text-4xl lg:text-5xl">เคสข้อพิพาท</h1>
+        <AdminNav current="/admin/disputes" />
       </div>
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">{body}</div>
