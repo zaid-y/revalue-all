@@ -14,7 +14,7 @@ on:
 
 # One deploy at a time; a newer push replaces a waiting one.
 concurrency:
-  group: vercel-production
+  group: vercel-production-v2 # renamed to escape a run stuck on a blocked deploy
   cancel-in-progress: false
 
 env:
@@ -25,6 +25,8 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # A deploy normally takes ~1 min; a blocked one never finishes and would hold the queue.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
