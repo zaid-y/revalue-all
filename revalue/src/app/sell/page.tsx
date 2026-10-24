@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AssistantTurn, DetectedItem, NotProduct } from "@/lib/ai";
 import { HOLD_HOURS } from "@/lib/config";
+import { FEE_PERCENT, sellerFee } from "@/lib/fees";
 import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
@@ -585,6 +586,14 @@ export default function SellPage() {
                     />
                     <span className="text-lg">บาท</span>
                   </div>
+                  {priceValid && (
+                    <p className="text-sm">
+                      คุณจะได้รับ <b>฿{formatBaht(Number(cur.price) - sellerFee(Number(cur.price)))}</b>{" "}
+                      <span className="text-fg-muted">
+                        หลังหักค่าธรรมเนียม {FEE_PERCENT}% (฿{formatBaht(sellerFee(Number(cur.price)))}) เมื่อขายสำเร็จ ผู้ซื้อจ่ายเท่าราคาขาย
+                      </span>
+                    </p>
+                  )}
                   <div role="group" aria-label="ราคาที่แนะนำ" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1 sm:rounded-full">
                     {STRATEGIES.map((s) => {
                       const on = cur.price === String(cur.item[s.id]);

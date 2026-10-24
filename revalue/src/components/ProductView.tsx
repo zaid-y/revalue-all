@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { HOLD_HOURS } from "@/lib/config";
-import { BUYER_FEE_PERCENT, buyerFee } from "@/lib/fees";
 import { useWallet } from "@/lib/wallet";
 import { COIN, formatCoins } from "@/lib/walletRules";
 import { useListing, useListings, useUser } from "@/lib/data";
@@ -66,10 +65,6 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
         {checkout.total != null && (
           <p>
             <b className="text-2xl">฿{formatBaht(checkout.total)}</b>
-            <br />
-            <span className="text-sm text-fg-muted">
-              สินค้า ฿{formatBaht(checkout.price ?? 0)} + ค่าคุ้มครองผู้ซื้อ ฿{formatBaht(checkout.fee ?? 0)}
-            </span>
           </p>
         )}
         {checkout.qrUrl ? (
@@ -182,7 +177,7 @@ export default function ProductView() {
     setCheckout(data);
   };
 
-  const total = listing.price + buyerFee(listing.price);
+  const total = listing.price; // no fee on top for the buyer: ReValue's 5% comes out of the seller's payout
   const canBuy = !busy && !isMine && !listing.sample && !unavailable;
   const enoughCoins = wallet.ready && !wallet.error && wallet.balance.available >= total;
 
@@ -245,7 +240,7 @@ export default function ProductView() {
               <details className="group rounded-lg border border-line p-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                   <span>
-                    ยอดชำระ ฿{formatBaht(total)} <span className="font-normal text-fg-muted">รวมค่าคุ้มครอง {BUYER_FEE_PERCENT}%</span>
+                    ยอดชำระ ฿{formatBaht(total)} <span className="font-normal text-fg-muted">ไม่มีค่าธรรมเนียมเพิ่ม</span>
                   </span>
                   <span className="flex flex-none items-center gap-1 text-sm font-medium text-fg-muted">
                     รายละเอียด
@@ -260,16 +255,12 @@ export default function ProductView() {
                     <dd>฿{formatBaht(listing.price)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-fg-muted">ค่าคุ้มครองผู้ซื้อ {BUYER_FEE_PERCENT}%</dt>
-                    <dd>฿{formatBaht(buyerFee(listing.price))}</dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
                     <dt className="flex-none text-fg-muted">ค่าส่ง</dt>
                     <dd className="text-right">นัดรับในแคมปัส / ตกลงกับผู้ขาย</dd>
                   </div>
                   <div className="mt-1 flex justify-between gap-4 border-t border-line pt-2 font-semibold">
                     <dt>ยอดชำระ</dt>
-                    <dd>฿{formatBaht(listing.price + buyerFee(listing.price))}</dd>
+                    <dd>฿{formatBaht(total)}</dd>
                   </div>
                   <p className="text-sm text-fg-muted">เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าไม่ได้ของหรือของไม่ตรงประกาศ ได้เงินคืนเต็มจำนวน</p>
                 </dl>

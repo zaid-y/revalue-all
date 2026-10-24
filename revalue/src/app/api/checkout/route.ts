@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { buyerFee } from "@/lib/fees";
 import { getOpn, promptPayQr } from "@/lib/opn";
 import { cancelOrder, type OrderRow } from "@/lib/orders";
 import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
@@ -52,7 +51,8 @@ export async function POST(req: Request) {
     .maybeSingle();
   if (!reserved) return NextResponse.json({ error: "สินค้านี้มีคนกำลังซื้ออยู่หรือขายไปแล้ว" }, { status: 409 });
 
-  const fee = buyerFee(listing.price);
+  // The buyer pays the item price only; ReValue's 5% comes out of the seller's payout (fees.ts payoutAmount).
+  const fee = 0;
   const { data: order, error: orderError } = await admin
     .from("orders")
     .insert({
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const amount = (listing.price + fee) * 100; // satang: item price plus buyer protection fee
+    const amount = (listing.price + fee) * 100; // satang
     const charge = await opn.charges.create({
       amount,
       currency: "thb",
