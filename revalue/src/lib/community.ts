@@ -322,7 +322,7 @@ async function loadThreads(sb: SupabaseClient, me: string): Promise<Thread[]> {
     buyerName: t.buyer?.display_name ?? "ผู้ซื้อ",
     createdAt: t.created_at,
     readAt: (() => {
-      const db = readBy.get(t.id), mine = myReads.get(t.id);
+      const db = readBy.get(t.id), mine = myReads.get(me, t.id);
       const best = ms(mine) > ms(db) ? mine : db;
       return best ? { [me]: best } : {};
     })(),
@@ -472,9 +472,16 @@ export function useNotifications() {
   const { actor } = useActor();
   const { threads } = useCommunity();
   const { orders } = useOrders(actor);
+  const seen = useSyncExternalStore(subscribeSeen, () => (actor ? (seenAt(actor.id) ?? "") : ""), () => "");
   if (!actor) return { chat: false, orders: false };
+  const seenMs = ms(seen);
   return {
-    chat: threads.some((t) => (t.buyerId === actor.id || t.sellerId === actor.id) && unread(t, actor.id)),
+    chat: threads.some(
+      (t) =>
+        (t.buyerId === actor.id || t.sellerId === actor.id) &&
+        unread(t, actor.id) &&
+        t.messages.some((m) => m.from !== actor.id && ms(m.at) > seenMs),
+    ),
     orders: (orders ?? []).some((o) => needsAction(o, actor.id)),
   };
 }
@@ -501,8 +508,48 @@ function readStamp(t: Thread | undefined): string {
   return new Date(Math.max(Date.now(), newest)).toISOString();
 }
 
-// Read markers this tab has set, kept so a reload that races the save doesn't bring the dot back.
-const myReads = new Map<string, string>();
+// Read markers this browser has set, per user and chat. Kept in localStorage as well as the
+// database, so neither a reload racing the save nor a failed save brings the dot back.
+const READS_KEY = "revalue.chatReads";
+function loadJson(key: string): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+function saveJson(key: string, value: Record<string, string>) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+const myReads = {
+  get: (userId: string, threadId: string) => loadJson(READS_KEY)[`${userId}:${threadId}`],
+  set: (userId: string, threadId: string, at: string) => saveJson(READS_KEY, { ...loadJson(READS_KEY), [`${userId}:${threadId}`]: at }),
+};
+
+// When the person last looked at the chat page. The red dot on the chat icon is for messages
+// that arrived after that; each chat in the list stays bold until it is opened.
+const SEEN_KEY = "revalue.chatSeen";
+const seenListeners = new Set<() => void>();
+const seenAt = (userId: string) => loadJson(SEEN_KEY)[userId];
+function subscribeSeen(cb: () => void) {
+  seenListeners.add(cb);
+  const onStorage = (e: StorageEvent) => e.key === SEEN_KEY && cb();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    seenListeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+export function markInboxSeen(userId: string, threads: Thread[]) {
+  const mine = threads.filter((t) => t.buyerId === userId || t.sellerId === userId);
+  const newest = Math.max(0, ...mine.flatMap((t) => t.messages.map((m) => ms(m.at))));
+  const at = new Date(Math.max(Date.now(), newest)).toISOString();
+  if (ms(seenAt(userId)) >= ms(at) - 1000) return;
+  saveJson(SEEN_KEY, { ...loadJson(SEEN_KEY), [userId]: at });
+  seenListeners.forEach((l) => l());
+}
 
 // The chat for (listing, buyer), creating it on first contact.
 async function dbThread(sb: SupabaseClient, row: { listing_id: string; buyer_id: string; seller_id: string }) {
@@ -581,7 +628,7 @@ async function addMessage(threadId: string, m: Omit<Message, "id" | "at">) {
       .insert({ thread_id: threadId, sender_id: m.from, kind: m.kind, body: m.text ?? null, tracking: m.tracking ?? null, image_path });
     if (error) throw new Error("ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง");
     const at = readStamp(live.threads.find((x) => x.id === threadId));
-    myReads.set(threadId, at);
+    myReads.set(m.from, threadId, at);
     await sb.from("chat_reads").upsert({ thread_id: threadId, user_id: m.from, read_at: at });
     refresh();
     return;
@@ -607,9 +654,12 @@ export function markRead(threadId: string, userId: string) {
   if (!t || !unread(t, userId)) return;
   const at = readStamp(t);
   if (sb) {
-    myReads.set(threadId, at);
+    myReads.set(userId, threadId, at);
     setLive({ ...live, threads: live.threads.map((x) => (x.id === threadId ? { ...x, readAt: { [userId]: at } } : x)) });
-    void sb.from("chat_reads").upsert({ thread_id: threadId, user_id: userId, read_at: at });
+    void sb
+      .from("chat_reads")
+      .upsert({ thread_id: threadId, user_id: userId, read_at: at })
+      .then(({ error }) => error && console.warn("chat_reads save failed", error.message));
     return;
   }
   const local = read();

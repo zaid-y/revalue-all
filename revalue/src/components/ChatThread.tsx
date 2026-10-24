@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   addReview,
+  markInboxSeen,
   markRead,
   orderAction,
   orderForThread,
@@ -498,6 +499,10 @@ export default function ChatThread() {
   const thread = store.threads.find((t) => t.id === id);
   const end = useRef<HTMLLIElement>(null);
   const count = thread?.messages.length ?? 0;
+
+  useEffect(() => {
+    if (actor && store.ready) markInboxSeen(actor.id, store.threads);
+  }, [actor, store.ready, store.threads]);
 
   useEffect(() => {
     if (thread && actor) markRead(thread.id, actor.id);

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActor, useCommunity } from "@/lib/community";
+import { useEffect } from "react";
+import { markInboxSeen, useActor, useCommunity } from "@/lib/community";
 import ChatSidebar from "@/components/ChatSidebar";
 import { MockNote } from "@/components/CommunityParts";
 
@@ -9,6 +10,11 @@ import { MockNote } from "@/components/CommunityParts";
 export default function ChatInbox() {
   const { actor, ready } = useActor();
   const store = useCommunity();
+
+  // Opening the chat page clears the red dot on the chat icon.
+  useEffect(() => {
+    if (actor && store.ready) markInboxSeen(actor.id, store.threads);
+  }, [actor, store.ready, store.threads]);
 
   if (!ready || !store.ready) return <main className="page-width min-h-[60vh] pt-8" />;
   if (!actor)
