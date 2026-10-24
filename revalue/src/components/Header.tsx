@@ -398,7 +398,8 @@ export default function Header() {
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
           The outer div is the anchor for the full-width menu panels. */}
       <div className="relative">
-        <div className="page-width relative flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0">
+        {/* From 1280px the bar spans the whole window, so the search and icons sit at the screen's right edge. */}
+        <div className="page-width relative flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0 xl:max-w-none">
           <Link href="/" className="flex min-h-11 flex-none items-center gap-2" aria-label="ReValue หน้าแรก">
             <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
               <circle cx="16" cy="16" r="15" className="fill-fg" />
