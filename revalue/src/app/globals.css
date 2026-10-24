@@ -382,7 +382,7 @@ body {
   z-index: 45;
   pointer-events: none;
   padding: 6px;
-  background: conic-gradient(from var(--siri-angle), #ff5a1f, #ff3fa4, #8b5cf6, #3b82f6, #22d3ee, #34d399, #ff5a1f);
+  background: conic-gradient(from var(--siri-angle), #34f5a0, #10b981, #a3e635, #22d3ee, #34f5a0);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -413,139 +413,135 @@ body {
   }
 }
 
-/* ─── ReValue AI: fluid Siri-style orb and the glowing "ask AI" pill ─────── */
-@keyframes orb-a {
-  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-  33% { transform: translate(28%, 18%) rotate(120deg) scale(1.2); }
-  66% { transform: translate(6%, 34%) rotate(240deg) scale(0.9); }
+/* ─── ReValue AI: green neon "ring wave" orb, glowing pill and glass card ─── */
+@keyframes ai-morph {
+  0%, 100% { border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%; }
+  33% { border-radius: 58% 42% 38% 62% / 55% 60% 40% 45%; }
+  66% { border-radius: 47% 53% 55% 45% / 38% 52% 48% 62%; }
 }
-@keyframes orb-b {
-  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1.1); }
-  33% { transform: translate(-30%, 20%) rotate(-140deg) scale(0.85); }
-  66% { transform: translate(-12%, -22%) rotate(-260deg) scale(1.25); }
+@keyframes ai-wave {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
 }
-@keyframes orb-c {
-  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(0.95); }
-  50% { transform: translate(22%, -30%) rotate(180deg) scale(1.3); }
-}
-@keyframes orb-d {
-  0%, 100% { transform: translate(0, 0) scale(0.8); }
-  50% { transform: translate(-26%, -14%) scale(1.15); }
+
+/* Dark green tokens for the assistant panel, so its fields, buttons and text follow.
+   WCAG AA: text >= 13.6:1, muted >= 7.3:1, green >= 9.9:1, line-strong >= 3.5:1. */
+.ai-scope {
+  --page: #07130e;
+  --fg: #eafff4;
+  --fg-muted: #9cc3b0;
+  --line: rgba(234, 255, 244, 0.12);
+  --line-strong: #4f8a6f;
+  --surface: #0f2219;
+  --surface-strong: #16301f;
+  --inverse: #34f5a0;
+  --on-inverse: #04110c;
+  --accent: #34f5a0;
+  --focus: #34f5a0;
+  --field-bg: #0b1a13;
+  --field-border: #4f8a6f;
+  color: var(--fg);
 }
 
 /* In the components layer, so utilities like `fixed` or `absolute` win over `position: relative`. */
 @layer components {
-  .ai-orb {
+  /* The orb: a dark core with a green ring, and a wobbling glow wave around it. */
+  .ai-ring {
     position: relative;
     isolation: isolate;
     flex: none;
-    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 999px;
-    background: radial-gradient(circle at 50% 60%, #1a1030, #07060c 70%);
+    color: #ffffff;
+    background: radial-gradient(circle at 50% 40%, #12382a, #04110c 70%);
     box-shadow:
-      0 0 18px rgba(139, 92, 246, 0.55),
-      0 0 36px rgba(255, 63, 164, 0.3);
+      inset 0 0 0 2px rgba(52, 245, 160, 0.7),
+      inset 0 0 12px rgba(52, 245, 160, 0.35),
+      0 0 16px rgba(52, 245, 160, 0.55);
   }
-  .ai-orb i {
-    position: absolute;
-    width: 80%;
-    height: 80%;
-    border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
-    filter: blur(3px) saturate(1.4);
-    mix-blend-mode: screen;
-  }
-  .ai-orb i:nth-child(1) {
-    left: -8%;
-    top: 4%;
-    background: radial-gradient(circle at 40% 40%, #ff2d95 0 25%, rgba(255, 45, 149, 0.6) 45%, transparent 72%);
-    animation: orb-a 5s ease-in-out infinite;
-  }
-  .ai-orb i:nth-child(2) {
-    right: -10%;
-    top: 0;
-    background: radial-gradient(circle at 60% 40%, #22d3ee 0 20%, #3b82f6 45%, transparent 74%);
-    animation: orb-b 6s ease-in-out infinite;
-  }
-  .ai-orb i:nth-child(3) {
-    left: 12%;
-    bottom: -12%;
-    background: radial-gradient(circle at 50% 60%, #ff5a1f 0 22%, #f59e0b 42%, transparent 72%);
-    animation: orb-c 7s ease-in-out infinite;
-  }
-  .ai-orb i:nth-child(4) {
-    right: 4%;
-    bottom: 0;
-    width: 50%;
-    height: 50%;
-    background: radial-gradient(circle, #34d399 0 25%, transparent 72%);
-    animation: orb-d 4.5s ease-in-out infinite;
-  }
-  /* Glass highlight on top. */
-  .ai-orb::after {
+  .ai-ring::before,
+  .ai-ring::after {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background:
-      radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.35), transparent 26%);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    z-index: -1;
+    pointer-events: none;
   }
-  /* Listening or thinking: the colours swirl faster and the glow grows. */
-  .ai-orb[data-active="true"] i {
-    animation-duration: 1.6s;
+  /* Soft green wave behind. */
+  .ai-ring::before {
+    inset: -28%;
+    border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%;
+    background: conic-gradient(from var(--siri-angle), rgba(52, 245, 160, 0.95), rgba(16, 185, 129, 0.15), rgba(163, 230, 53, 0.85), rgba(34, 211, 238, 0.25), rgba(52, 245, 160, 0.95));
+    filter: blur(9px);
+    opacity: 0.8;
+    animation:
+      siri-spin 6s linear infinite,
+      ai-morph 5s ease-in-out infinite;
   }
-  .ai-orb[data-active="true"] {
-    box-shadow:
-      0 0 26px rgba(139, 92, 246, 0.8),
-      0 0 56px rgba(255, 63, 164, 0.45),
-      0 0 80px rgba(34, 211, 238, 0.3);
+  /* Thin wobbling outline, the "ring wave". */
+  .ai-ring::after {
+    inset: -14%;
+    border: 1.5px solid rgba(52, 245, 160, 0.65);
+    border-radius: 58% 42% 38% 62% / 55% 60% 40% 45%;
+    animation: ai-morph 4s ease-in-out infinite reverse;
+  }
+  .ai-ring[data-active="true"]::before {
+    opacity: 1;
+    animation-duration: 2s, 1.6s;
+  }
+  .ai-ring[data-active="true"]::after {
+    animation-duration: 1.4s;
   }
 
-  /* Floating "ask AI" pill: dark glass with a moving rainbow rim and a soft glow. */
+  /* Floating "พูดกับ ReValue AI" pill: dark glass, green rim and glow. */
   .ai-pill {
     position: relative;
     isolation: isolate;
     border-radius: 999px;
-    background: rgba(12, 11, 18, 0.9);
-    color: #ffffff;
+    background: rgba(6, 18, 13, 0.92);
+    color: #eafff4;
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
+    box-shadow: inset 0 0 0 1.5px rgba(52, 245, 160, 0.55);
   }
-  .ai-pill::before,
   .ai-pill::after {
     content: "";
     position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    background: conic-gradient(from var(--siri-angle), #ff5a1f, #ff3fa4, #8b5cf6, #3b82f6, #22d3ee, #34d399, #ff5a1f);
-    animation: siri-spin 4s linear infinite;
-  }
-  /* The rim: only a 2px ring of the gradient shows. */
-  .ai-pill::before {
-    padding: 2px;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
-  /* The glow behind. */
-  .ai-pill::after {
+    inset: -4px;
     z-index: -1;
-    filter: blur(18px);
-    opacity: 0.55;
+    border-radius: inherit;
+    background: conic-gradient(from var(--siri-angle), #34f5a0, #10b981, #a3e635, #22d3ee, #34f5a0);
+    filter: blur(16px);
+    opacity: 0.5;
+    animation: siri-spin 5s linear infinite;
   }
   .ai-pill:hover::after {
-    opacity: 0.85;
+    opacity: 0.8;
+  }
+
+  /* Sound wave: bars of different heights moving out of step. */
+  .ai-wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #34f5a0;
+  }
+  .ai-wave span {
+    display: block;
+    width: 3px;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow: 0 0 6px rgba(52, 245, 160, 0.8);
+    animation: ai-wave 1s ease-in-out infinite;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-orb i,
-  .ai-pill::before,
-  .ai-pill::after {
+  .ai-ring::before,
+  .ai-ring::after,
+  .ai-pill::after,
+  .ai-wave span {
     animation: none;
   }
 }

@@ -57,17 +57,32 @@ const MicIcon = () => (
   </svg>
 );
 
-// Fluid Siri-style orb: four colour blobs that drift and blend; faster while listening or thinking.
-function AiOrb({ size, active = false, className = "" }: { size: number; active?: boolean; className?: string }) {
+// Green neon "ring wave" orb with the mic inside; the wave speeds up while listening.
+function AiRing({ size, active = false, className = "" }: { size: number; active?: boolean; className?: string }) {
   return (
-    <span aria-hidden="true" className={`ai-orb ${className}`} data-active={active} style={{ width: size, height: size }}>
-      <i />
-      <i />
-      <i />
-      <i />
+    <span aria-hidden="true" className={`ai-ring ${className}`} data-active={active} style={{ width: size, height: size }}>
+      <MicIcon />
     </span>
   );
 }
+
+// Sound bars of different heights.
+function Wave({ bars, height }: { bars: number[]; height: number }) {
+  return (
+    <span aria-hidden="true" className="ai-wave" style={{ height }}>
+      {bars.map((h, i) => (
+        <span key={i} style={{ height: `${h}%`, animationDelay: `${-((i * 137) % 900)}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+const LeafIcon = () => (
+  <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#34f5a0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z" fill="rgba(52,245,160,0.2)" />
+    <path d="M5 19c3-4 6-7 10-9" />
+  </svg>
+);
 
 // Floating "talk to shop or sell" helper, on every page.
 export default function VoiceAssistant() {
@@ -157,34 +172,26 @@ export default function VoiceAssistant() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="ai-pill fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 pr-6 pl-2 transition-transform hover:scale-[1.03] md:bottom-6"
+          className="ai-pill fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 pr-5 pl-2 transition-transform hover:scale-[1.03] md:bottom-6"
         >
-          <AiOrb size={40} />
-          <span className="flex flex-col items-start leading-tight">
-            <span className="text-sm font-semibold whitespace-nowrap">ถาม ReValue AI</span>
-            <span className="text-xs whitespace-nowrap text-white/75">พูดเพื่อหาของ หรือลงขาย</span>
-          </span>
+          <AiRing size={40} />
+          <span className="text-sm font-semibold whitespace-nowrap">พูดกับ ReValue AI</span>
+          <Wave bars={[40, 80, 55, 100, 65, 35]} height={20} />
         </button>
       )}
       {open && (
         <section
           aria-label="ผู้ช่วย AI"
-          className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-line bg-[color-mix(in_srgb,var(--page)_88%,transparent)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-[420px] md:-translate-x-1/2"
+          className="ai-scope fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-[rgba(52,245,160,0.35)] bg-[rgba(7,19,14,0.88)] shadow-[0_0_40px_rgba(52,245,160,0.25),0_24px_60px_rgba(0,0,0,0.4)] backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-[420px] md:-translate-x-1/2"
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-            <AiOrb size={40} active={voice.listening || busy} />
+            <LeafIcon />
             <div className="flex min-w-0 flex-1 flex-col">
               <h2 className="font-semibold leading-tight">ReValue AI</h2>
               <p aria-live="polite" className="flex items-center gap-2 text-xs text-fg-muted">
                 {voice.listening ? (
                   <>
-                    <span aria-hidden="true" className="siri-bars flex h-4 items-center gap-[3px] text-accent">
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                    </span>
+                    <Wave bars={[50, 100, 70, 40]} height={12} />
                     กำลังฟังอยู่… พูดได้เลย
                   </>
                 ) : busy ? (
@@ -208,7 +215,19 @@ export default function VoiceAssistant() {
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
-            {msgs.length === 0 && (
+            {/* Glass-card listening view: a big wave and a stop button. */}
+            {voice.listening && (
+              <div className="flex flex-col items-center gap-4 py-4 text-center">
+                <AiRing size={72} active />
+                <p className="type-h3">กำลังฟังอยู่…</p>
+                <Wave bars={[20, 35, 55, 40, 75, 60, 100, 70, 90, 50, 65, 35, 45, 25, 15]} height={48} />
+                <button type="button" onClick={voice.toggle} className="btn-outline min-h-11 gap-2 px-6 text-sm">
+                  <span aria-hidden="true" className="h-3 w-3 rounded-[3px] bg-accent" />
+                  หยุด
+                </button>
+              </div>
+            )}
+            {msgs.length === 0 && !voice.listening && (
               <p className="text-sm text-fg-muted">
                 กดไมค์แล้วพูดได้เลย เช่น “อยากได้คีย์บอร์ดเกมมิ่ง งบไม่เกิน 1000” หรือ “อยากขายหูฟัง ใช้มาปีนึง อยากได้ 800”
               </p>
@@ -265,10 +284,7 @@ export default function VoiceAssistant() {
               aria-pressed={voice.listening}
               className="relative flex h-12 w-12 flex-none items-center justify-center rounded-full text-white disabled:opacity-50"
             >
-              <AiOrb size={48} active={voice.listening} className="absolute inset-0" />
-              <span className="relative drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                <MicIcon />
-              </span>
+              <AiRing size={48} active={voice.listening} className="absolute inset-0" />
             </button>
           </form>
         </section>
