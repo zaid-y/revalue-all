@@ -7,7 +7,7 @@ import type { AssistantTurn, DetectedItem, NotProduct } from "@/lib/ai";
 import { HOLD_HOURS } from "@/lib/config";
 import { FEE_PERCENT, sellerFee } from "@/lib/fees";
 import { createListing, useUser } from "@/lib/data";
-import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
+import { checkExtraPhotos, cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
 import { MAX_PHOTOS } from "@/lib/photos";
 import { getSupabase } from "@/lib/supabase/client";
@@ -87,6 +87,8 @@ export default function SellPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  const [checkingPhotos, setCheckingPhotos] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null); // shown next to the photos, where the seller is looking
   const [justPosted, setJustPosted] = useState<{ id: string; title: string } | null>(null);
   const { user } = useUser();
   // Only verified sellers may list items.
@@ -206,10 +208,18 @@ export default function SellPage() {
 
   const replacePhoto = async (file: File | undefined) => {
     if (!file) return;
+    setPhotoError(null);
+    setCheckingPhotos(true);
     try {
-      update({ photo: await toResizedDataUrl(file, 1200) });
+      const url = await toResizedDataUrl(file, 1200);
+      // The new main photo must still show the scanned item.
+      const { passed, message } = await checkExtraPhotos(cur?.title ?? "", cur?.photo, [url]);
+      if (passed.length) update({ photo: url });
+      if (message) setPhotoError(message);
     } catch (e) {
-      setError((e as Error).message);
+      setPhotoError((e as Error).message);
+    } finally {
+      setCheckingPhotos(false);
     }
   };
 
@@ -218,14 +228,19 @@ export default function SellPage() {
 
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
-    setError(null);
+    setPhotoError(null);
     const picked = Array.from(files).slice(0, roomLeft);
+    setCheckingPhotos(true);
     try {
       const urls = await Promise.all(picked.map((f) => toResizedDataUrl(f, 1200)));
-      update({ extras: [...extras, ...urls].slice(0, MAX_PHOTOS - 1) });
-      if (files.length > picked.length) setError(`ใส่ได้สูงสุด ${MAX_PHOTOS} รูปต่อชิ้น`);
+      const { passed, message } = await checkExtraPhotos(cur?.title ?? "", cur?.photo, urls);
+      update({ extras: [...extras, ...passed].slice(0, MAX_PHOTOS - 1) });
+      if (message) setPhotoError(message);
+      else if (files.length > picked.length) setPhotoError(`ใส่ได้สูงสุด ${MAX_PHOTOS} รูปต่อชิ้น`);
     } catch (e) {
-      setError((e as Error).message);
+      setPhotoError((e as Error).message);
+    } finally {
+      setCheckingPhotos(false);
     }
   };
   const removeExtra = (i: number) => update({ extras: extras.filter((_, j) => j !== i) });
@@ -551,6 +566,9 @@ export default function SellPage() {
                     )}
                   </ul>
                   {extras.length > 0 && <p className="text-xs text-fg-muted">กดที่รูปเพื่อใช้เป็นรูปหลัก (รูปที่โชว์ในหน้าแรก)</p>}
+                  <p aria-live="polite" className="text-sm">
+                    {checkingPhotos ? <span className="text-fg-muted">AI กำลังตรวจว่ารูปเป็นสินค้าชิ้นนี้…</span> : photoError && <span className="tone-warn">{photoError}</span>}
+                  </p>
                 </fieldset>
 
                 <label className="flex flex-col gap-2">

@@ -55,3 +55,18 @@ export async function cropDataUrl(src: string, box: Box): Promise<string> {
   canvas.getContext("2d")!.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
   return canvas.toDataURL("image/jpeg", 0.88);
 }
+
+// Asks the AI whether each new extra photo shows the same item (see /api/check-photos).
+// Returns the photos that passed and a Thai message naming the ones that didn't, or throws on errors.
+export async function checkExtraPhotos(title: string, main: string | null | undefined, photos: string[]): Promise<{ passed: string[]; message: string | null }> {
+  const res = await fetch("/api/check-photos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, main: main ?? undefined, photos }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "ตรวจรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
+  const results: { ok: boolean; reason: string }[] = data.results;
+  const bad = results.map((r, i) => (r.ok ? null : `รูปที่เลือกลำดับ ${i + 1}: ${r.reason}`)).filter(Boolean);
+  return { passed: photos.filter((_, i) => results[i]?.ok), message: bad.length ? `ไม่ได้เพิ่มรูปที่ไม่ตรงกับสินค้า: ${bad.join(" · ")}` : null };
+}

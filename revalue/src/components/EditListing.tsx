@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { editMyListing, useUser } from "@/lib/data";
-import { toResizedDataUrl } from "@/lib/image";
+import { checkExtraPhotos, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category, type Listing } from "@/lib/listings";
 import { MAX_PHOTOS } from "@/lib/photos";
 import { useExtraPhotos } from "./ProductGallery";
@@ -23,6 +23,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
   // null = photos untouched (the current set shows); an array once the seller changes something.
   const [photos, setPhotos] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -46,12 +47,17 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
     setError(null);
+    setChecking(true);
     try {
       const urls = await Promise.all(Array.from(files).slice(0, room).map((f) => toResizedDataUrl(f, 1200)));
-      setPhotos([...current, ...urls]);
-      if (files.length > room) setError(`ใส่ได้สูงสุด ${MAX_PHOTOS} รูป`);
+      const { passed, message } = await checkExtraPhotos(title, current[0], urls);
+      setPhotos([...current, ...passed]);
+      if (message) setError(message);
+      else if (files.length > room) setError(`ใส่ได้สูงสุด ${MAX_PHOTOS} รูป`);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setChecking(false);
     }
   };
   const removePhoto = (i: number) => setPhotos(current.filter((_, j) => j !== i));
@@ -206,6 +212,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
             {!priceOk && <span className="tone-warn text-sm">ราคาต้องอยู่ระหว่าง 20–200,000 บาท</span>}
           </label>
 
+          {checking && <p aria-live="polite" className="text-sm text-fg-muted">AI กำลังตรวจว่ารูปเป็นสินค้าชิ้นนี้…</p>}
           {error && (
             <p role="alert" className="tone-warn rounded-lg bg-surface p-4 text-sm">
               {error}
@@ -217,7 +224,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
           <button type="button" className="btn-outline" onClick={onClose}>
             ยกเลิก
           </button>
-          <button type="submit" form="edit-form" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={saving || !priceOk || !titleOk}>
+          <button type="submit" form="edit-form" className="btn-solid disabled:cursor-not-allowed disabled:opacity-40" disabled={saving || checking || !priceOk || !titleOk}>
             {saving ? "กำลังบันทึก…" : "บันทึก"}
           </button>
         </div>

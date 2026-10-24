@@ -414,3 +414,23 @@ export async function speakThai(text: string): Promise<{ rate: number; chunks: A
   throw last;
 }
 
+
+// ─── Extra photos ───────────────────────────────────────────────────────────
+// Only the first photo is scanned, so each extra photo is checked to show the same item and nothing banned.
+const ExtraCheckSchema = z.object({
+  photos: z.array(z.object({ ok: z.boolean(), reason: z.string().describe("ถ้า ok=false: เหตุผลสั้นๆ ภาษาไทย เช่น เป็นสินค้าคนละชิ้น เป็นภาพหน้าจอ มีบัตรประชาชน") })),
+});
+
+export async function checkExtraPhotos(title: string, photos: { data: string; mediaType: string }[]) {
+  const prompt = `ผู้ขายลงขาย "${title}" รูปแรกคือรูปหลักของสินค้า (ถ้ามี) ตรวจรูปที่เหลือทีละรูปตามลำดับ ตอบ photos หนึ่งรายการต่อรูปที่ตรวจ:
+ok=true ถ้าเป็นสินค้าชิ้นเดียวกันในมุมอื่น ด้านหลัง ป้ายยี่ห้อ กล่อง อุปกรณ์ที่มากับสินค้า หรือตำหนิ
+ok=false ถ้าเป็นของคนละชิ้น ภาพหน้าจอหรือภาพที่ไม่เกี่ยวข้อง มีบัตรประชาชนหรือข้อมูลส่วนตัว หรือของที่ห้ามขาย (ยา อาหารเสริม แอลกอฮอล์ บุหรี่ อาวุธ สัตว์ บัญชีเกม ของปลอม)`;
+  const out = await geminiJson(
+    [GEMINI_LITE_MODEL, GEMINI_MODEL, GEMINI_BACKUP_MODEL],
+    ExtraCheckSchema,
+    [{ role: "user", parts: [...photos.map((p) => ({ inlineData: { mimeType: p.mediaType, data: p.data } })), { text: prompt }] }],
+    undefined,
+    ThinkingLevel.LOW,
+  );
+  return out.photos;
+}
