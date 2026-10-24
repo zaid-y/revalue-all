@@ -262,10 +262,16 @@ export default function SellerHub() {
                 </div>
               </dl>
             </div>
-            <Link href={`/shop/${actor.id}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-strong px-4 text-sm font-semibold hover:bg-page">
-              <Icon d={ICON.eye} />
-              ดูหน้าร้าน
-            </Link>
+            {verified ? (
+              <Link href={`/shop/${actor.id}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-strong px-4 text-sm font-semibold hover:bg-page">
+                <Icon d={ICON.eye} />
+                ดูหน้าร้าน
+              </Link>
+            ) : (
+              <Link href="/seller/verify" className="btn-solid min-h-11 px-4 text-sm">
+                ยืนยันตัวตนเพื่อเปิดร้าน
+              </Link>
+            )}
           </div>
           <div className="border-t border-line bg-[color-mix(in_srgb,var(--surface-strong)_60%,transparent)] px-2">
             <TabBar tabs={TABS} value={tab} onChange={setTab} label="ส่วนของร้าน" />
@@ -399,9 +405,15 @@ export default function SellerHub() {
                 <Link href="/my-listings" className="btn-outline min-h-11 px-4 text-sm">
                   แก้ราคา / ลบประกาศ
                 </Link>
-                <Link href="/sell" className="btn-solid min-h-11 px-4 text-sm">
-                  + ลงขาย
-                </Link>
+                {verified ? (
+                  <Link href="/sell" className="btn-solid min-h-11 px-4 text-sm">
+                    + ลงขาย
+                  </Link>
+                ) : (
+                  <Link href="/seller/verify" className="btn-solid min-h-11 px-4 text-sm">
+                    ยืนยันตัวตนเพื่อลงขาย
+                  </Link>
+                )}
               </div>
             </div>
             {actor.demo ? (

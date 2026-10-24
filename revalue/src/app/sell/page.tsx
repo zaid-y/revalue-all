@@ -9,7 +9,9 @@ import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
+import { useVerified } from "@/lib/community";
 import Breadcrumb from "@/components/Breadcrumb";
+import { SellGate } from "@/components/VerifyGate";
 import { VOICE_PHOTO_EVENT, VOICE_SCAN_DONE_EVENT, VOICE_SELL_KEY, voicePhoto } from "@/components/VoiceAssistant";
 
 type Strategy = "priceFast" | "priceMid" | "priceHigh";
@@ -83,6 +85,8 @@ export default function SellPage() {
   const [posting, setPosting] = useState(false);
   const [justPosted, setJustPosted] = useState<{ id: string; title: string } | null>(null);
   const { user } = useUser();
+  // Only verified sellers may list items.
+  const { verified, request, ready: verifyReady } = useVerified(user?.id);
   const dbReady = Boolean(getSupabase());
   // Details said to the voice assistant, applied to the first item after the scan.
   const [spoken, setSpoken] = useState<AssistantTurn["sell"]>(null);
@@ -209,6 +213,10 @@ export default function SellPage() {
       router.push("/login?next=/sell");
       return;
     }
+    if (!verified) {
+      setError("ยืนยันตัวตนก่อนลงขาย");
+      return;
+    }
     setPosting(true);
     setError(null);
     try {
@@ -243,6 +251,10 @@ export default function SellPage() {
 
   const allPosted = drafts.length > 0 && drafts.every((d) => d.postedId);
   const step = allPosted ? 3 : drafts.length ? 2 : 1;
+
+  // Signed in but not verified: no selling yet. (Guests can still try a scan; posting asks them to sign in.)
+  if (user && !verifyReady) return <main className="min-h-[60vh]" />;
+  if (user && !verified) return <SellGate request={request} />;
 
   return (
     <main className="pb-16">

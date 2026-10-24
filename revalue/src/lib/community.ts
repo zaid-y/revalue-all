@@ -695,8 +695,8 @@ export function useKycQueue() {
 
 // Verified = the database says so (set by staff), or the demo approval in this browser.
 export function useVerified(userId: string | undefined) {
-  const { kyc } = useCommunity();
-  const [db, setDb] = useState(false);
+  const { kyc, ready: storeReady } = useCommunity();
+  const [db, setDb] = useState<{ id: string; verified: boolean } | null>(null);
   useEffect(() => {
     const supabase = getSupabase();
     if (!supabase || !userId) return;
@@ -705,8 +705,11 @@ export function useVerified(userId: string | undefined) {
       .select("verified")
       .eq("id", userId)
       .maybeSingle()
-      .then(({ data }) => setDb(Boolean(data?.verified)));
+      .then(({ data }) => setDb({ id: userId, verified: Boolean(data?.verified) }));
   }, [userId]);
   const request = kyc.find((k) => k.userId === userId) ?? null;
-  return { verified: userId === SAMPLE_SELLER || db || request?.status === "approved", request };
+  const dbVerified = db?.id === userId && db?.verified === true;
+  // ready: we know the answer (so pages don't flash a "verify first" gate while loading).
+  const ready = !userId ? true : getSupabase() ? db?.id === userId : storeReady;
+  return { verified: userId === SAMPLE_SELLER || dbVerified || request?.status === "approved", request, ready };
 }

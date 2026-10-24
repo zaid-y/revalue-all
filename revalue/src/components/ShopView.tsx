@@ -8,6 +8,7 @@ import { useProfile, useSellerListings, type PublicProfile } from "@/lib/data";
 import { ratingSummary } from "@/lib/sellerRules";
 import Breadcrumb from "@/components/Breadcrumb";
 import ListingCard from "@/components/ListingCard";
+import { ShopClosed } from "@/components/VerifyGate";
 import { Avatar, MockNote, Stars, VerifiedBadge, day } from "@/components/CommunityParts";
 
 const SAMPLE_PROFILES: Record<string, PublicProfile> = {
@@ -37,7 +38,7 @@ export default function ShopView() {
   const profile = useProfile(id, SAMPLE_PROFILES[id]);
   const listings = useSellerListings(id, SAMPLE_SELLER);
   const { reviews, ready } = useCommunity();
-  const { verified } = useVerified(id);
+  const { verified, request } = useVerified(id);
   const [tab, setTab] = useState<Tab>("selling");
 
   if (profile === undefined || listings === null || !ready) return <main className="page-width min-h-[60vh] pt-8" />;
@@ -53,6 +54,8 @@ export default function ShopView() {
 
   const isOwner = actor?.id === id;
   const isVerified = profile.verified || verified;
+  // No shop until the seller is verified.
+  if (!isVerified) return <ShopClosed isOwner={isOwner} request={request} />;
   const selling = listings.filter((l) => (l.status ?? "active") === "active" || l.status === "reserved");
   const sold = listings.filter((l) => l.status === "sold");
   const mine = reviews.filter((r) => r.sellerId === id);
@@ -86,20 +89,6 @@ export default function ShopView() {
             </Link>
           )}
         </div>
-        {!isVerified && (
-          <p className="rounded-2xl bg-surface p-4 text-sm">
-            {isOwner ? (
-              <>
-                ร้านของคุณยังไม่ได้ยืนยันตัวตน ผู้ซื้อจะเห็นป้ายนี้ ·{" "}
-                <Link href="/seller/verify" className="font-semibold underline underline-offset-2">
-                  ยืนยันตัวตนเพื่อเปิดร้าน
-                </Link>
-              </>
-            ) : (
-              "ผู้ขายรายนี้ยังไม่ได้ยืนยันตัวตน ซื้อได้ตามปกติ เงินยังถูกกักไว้จนคุณได้รับของ"
-            )}
-          </p>
-        )}
       </div>
 
       <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">

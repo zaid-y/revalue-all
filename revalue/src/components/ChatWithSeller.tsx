@@ -58,9 +58,12 @@ export function SellerShopLink({ listing }: { listing: Listing }) {
       ) : (
         <span className="text-fg-muted">ยังไม่มีรีวิว</span>
       )}
-      <Link href={`/shop/${id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
-        ดูร้านค้า
-      </Link>
+      {/* Unverified sellers have no shop page yet. */}
+      {(listing.seller.verified || listing.sample) && (
+        <Link href={`/shop/${id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+          ดูร้านค้า
+        </Link>
+      )}
     </div>
   );
 }

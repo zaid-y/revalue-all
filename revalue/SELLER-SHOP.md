@@ -130,6 +130,24 @@ Tickets: the sender reads their own.
 | `submitKyc` | `POST /api/kyc` (photos to private bucket `kyc`) |
 | `decideKyc` | `POST /api/admin/kyc/[userId]`: approve sets `profiles.verified = true` |
 
+## Verified sellers only
+
+Unverified users can't sell or have a shop: `/sell` shows a "verify first" gate to signed-in
+unverified users (guests can still try a scan), `/shop/[id]` shows "ร้านนี้ยังไม่เปิด", and the
+product page hides "ดูร้านค้า" for unverified sellers. The page check is not enough on its own,
+so please enforce it in the database too:
+
+```sql
+drop policy if exists "sellers create own listings" on public.listings;
+create policy "sellers create own listings" on public.listings for insert to authenticated
+  with check (
+    seller_id = auth.uid() and status = 'active'
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.verified)
+  );
+```
+
+Existing listings from sellers who were never verified stay up; decide whether to hide them.
+
 ## Payout details (seller hub › ตัวเลือกการรับเงิน)
 
 `src/components/PayoutInfoForm.tsx` collects every field below (all required, checked by
