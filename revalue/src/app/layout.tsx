@@ -43,11 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
-      <body>
+      <body className="flex flex-col">
+        {/* Column layout: the footer (mt-auto) sits at the bottom of short pages instead of mid-screen. */}
         <Header />
         {/* Pages cross-fade on navigation; the header, footer and tab bar stay put. */}
         <ViewTransition>{children}</ViewTransition>
-        <footer className="border-t border-line">
+        <footer className="mt-auto border-t border-line">
           <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
             <span>© 2026 ReValue</span>
             <span className="flex flex-wrap gap-x-6 gap-y-2">
