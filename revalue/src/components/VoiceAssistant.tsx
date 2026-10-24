@@ -57,6 +57,18 @@ const MicIcon = () => (
   </svg>
 );
 
+// Fluid Siri-style orb: four colour blobs that drift and blend; faster while listening or thinking.
+function AiOrb({ size, active = false, className = "" }: { size: number; active?: boolean; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`ai-orb ${className}`} data-active={active} style={{ width: size, height: size }}>
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 // Floating "talk to shop or sell" helper, on every page.
 export default function VoiceAssistant() {
   const router = useRouter();
@@ -145,11 +157,13 @@ export default function VoiceAssistant() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="คุยกับผู้ช่วย AI"
-          title="คุยกับผู้ช่วย AI"
-          className="siri-orb fixed bottom-[calc(96px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 items-center justify-center text-white transition-transform hover:scale-105 md:bottom-6"
+          className="ai-pill fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 pr-6 pl-2 transition-transform hover:scale-[1.03] md:bottom-6"
         >
-          <MicIcon />
+          <AiOrb size={40} />
+          <span className="flex flex-col items-start leading-tight">
+            <span className="text-sm font-semibold whitespace-nowrap">ถาม ReValue AI</span>
+            <span className="text-xs whitespace-nowrap text-white/75">พูดเพื่อหาของ หรือลงขาย</span>
+          </span>
         </button>
       )}
       {open && (
@@ -158,7 +172,7 @@ export default function VoiceAssistant() {
           className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-line bg-[color-mix(in_srgb,var(--page)_88%,transparent)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-[420px] md:-translate-x-1/2"
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-            <span aria-hidden="true" className="siri-orb h-8 w-8 flex-none" data-listening={voice.listening} />
+            <AiOrb size={40} active={voice.listening || busy} />
             <div className="flex min-w-0 flex-1 flex-col">
               <h2 className="font-semibold leading-tight">ReValue AI</h2>
               <p aria-live="polite" className="flex items-center gap-2 text-xs text-fg-muted">
@@ -249,10 +263,12 @@ export default function VoiceAssistant() {
               disabled={busy}
               aria-label={voice.listening ? "หยุดฟัง" : "พูด"}
               aria-pressed={voice.listening}
-              data-listening={voice.listening}
-              className="siri-orb flex h-12 w-12 flex-none items-center justify-center text-white disabled:opacity-50"
+              className="relative flex h-12 w-12 flex-none items-center justify-center rounded-full text-white disabled:opacity-50"
             >
-              <MicIcon />
+              <AiOrb size={48} active={voice.listening} className="absolute inset-0" />
+              <span className="relative drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                <MicIcon />
+              </span>
             </button>
           </form>
         </section>
