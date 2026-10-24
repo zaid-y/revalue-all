@@ -20,14 +20,14 @@ export default function AccountButton() {
   // accounts aren't connected yet instead of the button silently disappearing.
   if (!supabase || (ready && !user)) {
     return (
-      <Link href="/login" className="btn-outline min-h-10 px-4 text-sm">
+      <Link href="/login" className="btn-outline min-h-11 px-4 text-sm">
         เข้าสู่ระบบ
       </Link>
     );
   }
 
   // Still checking the session: hold the space so the header doesn't jump.
-  if (!user) return <span aria-hidden="true" className="inline-block h-10 w-10" />;
+  if (!user) return <span aria-hidden="true" className="inline-block h-11 w-11" />;
 
   const initial = (user.email ?? "?").charAt(0).toUpperCase();
 
@@ -35,7 +35,7 @@ export default function AccountButton() {
     <details ref={menu} className="relative">
       <summary
         aria-label="เมนูบัญชี"
-        className="font-display flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-inverse font-bold text-on-inverse [&::-webkit-details-marker]:hidden"
+        className="font-display flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-inverse font-bold text-on-inverse [&::-webkit-details-marker]:hidden"
       >
         {initial}
       </summary>

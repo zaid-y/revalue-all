@@ -36,7 +36,7 @@ function SearchForm() {
       <label htmlFor="q" className="sr-only">
         ค้นหาสินค้ามือสอง
       </label>
-      <button type="submit" aria-label="ค้นหา" className="flex h-9 w-9 flex-none items-center justify-center rounded-full">
+      <button type="submit" aria-label="ค้นหา" className="flex h-11 w-11 flex-none items-center justify-center rounded-full">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-5-5" />
@@ -47,14 +47,14 @@ function SearchForm() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={voice.listening ? "กำลังฟัง… พูดได้เลย" : "ค้นหาของมือสอง"}
-        className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted"
+        className="h-11 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted"
       />
       <button
         type="button"
         onClick={voice.toggle}
         aria-label={voice.listening ? "หยุดฟัง" : "ค้นหาด้วยเสียง"}
         aria-pressed={voice.listening}
-        className={`flex h-9 w-9 flex-none items-center justify-center rounded-full transition-colors ${
+        className={`flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors ${
           voice.listening ? "animate-pulse bg-inverse text-on-inverse" : "hover:bg-page"
         }`}
       >
@@ -83,7 +83,7 @@ const NAV_LINK = "flex items-center px-2 text-base font-medium whitespace-nowrap
 
 const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
 
-// Nike-style main menu. Each group opens a full-width panel on mouse hover or keyboard focus:
+// Nike-style main menu. Each group opens a full-width panel on click (or Enter/Space):
 // one column per category, with example items that run a search.
 // The panels are positioned against the full-width main bar, so they span the whole screen.
 function MainNav() {
