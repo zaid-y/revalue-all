@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useWindowPointer } from "./three/pointer";
+import HeroSearch from "./HeroSearch";
+import { HERO_AI_EVENT } from "./VoiceAssistant";
 
 // WebGL only runs in the browser; load it after the page so the words appear first.
 const HeroTube = dynamic(() => import("./three/HeroTube"), { ssr: false, loading: () => null });
@@ -26,6 +28,13 @@ export default function Hero() {
     return () => io.disconnect();
   }, []);
 
+  // While the hero (and its AI search box) is on screen, the floating AI button hides.
+  useEffect(() => {
+    // After this render's effects, so the assistant (mounted in the layout) is already listening.
+    queueMicrotask(() => window.dispatchEvent(new CustomEvent(HERO_AI_EVENT, { detail: onScreen })));
+  }, [onScreen]);
+  useEffect(() => () => void window.dispatchEvent(new CustomEvent(HERO_AI_EVENT, { detail: false })), []);
+
   const still = reduceMotion || !onScreen;
   useWindowPointer(!reduceMotion);
 
@@ -44,13 +53,16 @@ export default function Hero() {
           ซื้อขายของมือสอง ด้วยราคาที่ขายได้จริง
         </p>
         {/* Cream tray so the buttons stay clear of the orange tube; above the 3D layer so they can be clicked. */}
-        <div className="relative z-20 flex flex-wrap justify-center gap-2 rounded-[32px] bg-page/90 p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
-          <Link href="/sell" className="btn-solid min-h-14 px-8">
-            ลงขายด้วยรูปเดียว <span aria-hidden="true">↗</span>
-          </Link>
-          <a href="#listings" className="btn-outline min-h-14 px-8">
-            เลือกซื้อของ <span aria-hidden="true">↓</span>
-          </a>
+        <div className="relative z-20 flex w-full max-w-[560px] flex-col gap-2 rounded-[32px] bg-page/90 p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/sell" className="btn-solid min-h-14 flex-[1_1_200px] px-8">
+              ลงขายด้วยรูปเดียว <span aria-hidden="true">↗</span>
+            </Link>
+            <a href="#listings" className="btn-outline min-h-14 flex-[1_1_200px] px-8">
+              เลือกซื้อของ <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <HeroSearch />
         </div>
       </div>
 

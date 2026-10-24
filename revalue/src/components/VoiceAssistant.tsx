@@ -15,6 +15,10 @@ export const VOICE_SELL_KEY = "revalue.voiceSell";
 export const voicePhoto: { file: File | null } = { file: null };
 export const VOICE_PHOTO_EVENT = "revalue.voicePhoto";
 export const VOICE_SCAN_DONE_EVENT = "revalue.voiceScanDone";
+// Opens the assistant from elsewhere (the hero search with "ถาม AI" on); detail is the text to send, if any.
+export const VOICE_OPEN_EVENT = "revalue.voiceOpen";
+// The home hero says whether its AI search box is on screen (detail: boolean); the floating pill hides meanwhile.
+export const HERO_AI_EVENT = "revalue.heroAi";
 
 let audio: AudioContext | null = null;
 let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
@@ -187,6 +191,27 @@ export default function VoiceAssistant() {
 
   const voice = useVoiceInput(send);
 
+  // Opened from the hero search: show the panel and send what was typed.
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  const [heroShowing, setHeroShowing] = useState(false);
+  useEffect(() => {
+    const openWith = (e: Event) => {
+      setOpen(true);
+      const said = (e as CustomEvent<string>).detail;
+      if (said) void sendRef.current(said);
+    };
+    const hero = (e: Event) => setHeroShowing(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener(VOICE_OPEN_EVENT, openWith);
+    window.addEventListener(HERO_AI_EVENT, hero);
+    return () => {
+      window.removeEventListener(VOICE_OPEN_EVENT, openWith);
+      window.removeEventListener(HERO_AI_EVENT, hero);
+    };
+  }, []);
+
   // The photo goes to the sell page, which scans it with the spoken details.
   const sendPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -213,7 +238,7 @@ export default function VoiceAssistant() {
     <>
       {/* Siri-style glow around the screen while the mic is on. */}
       {voice.listening && <div aria-hidden="true" className="siri-edge" />}
-      {!open && (
+      {!open && !heroShowing && (
         <button
           type="button"
           onClick={() => setOpen(true)}
