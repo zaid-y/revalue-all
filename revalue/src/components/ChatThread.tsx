@@ -533,7 +533,7 @@ export default function ChatThread() {
     <main className="page-width pt-6 pb-16">
       <div className="grid-12 items-stretch gap-y-6 lg:h-[calc(100vh-11rem)] lg:min-h-[560px]">
         {/* Left: profile, search, recent chats (phones get it on /chat) */}
-        <aside className="hidden min-h-0 lg:col-span-3 lg:flex">
+        <aside className="hidden min-h-0 min-w-0 lg:col-span-3 lg:flex">
           <ChatSidebar actor={actor} threads={store.threads} active={thread} />
         </aside>
 

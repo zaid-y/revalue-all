@@ -25,7 +25,7 @@ export default function ChatInbox() {
   return (
     <main className="page-width pt-6 pb-16">
       <div className="grid-12 items-stretch gap-y-6 lg:h-[calc(100vh-11rem)] lg:min-h-[560px]">
-        <aside className="col-span-full flex min-h-[60vh] lg:col-span-3 lg:min-h-0">
+        <aside className="col-span-full flex min-h-[60vh] min-w-0 lg:col-span-3 lg:min-h-0">
           <ChatSidebar actor={actor} threads={store.threads} />
         </aside>
 
