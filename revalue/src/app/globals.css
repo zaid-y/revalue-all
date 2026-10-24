@@ -521,9 +521,17 @@ body {
     position: relative;
     isolation: isolate;
     border-radius: 999px;
-    padding: 1.5px;
-    background: conic-gradient(from var(--siri-angle), rgba(52, 245, 160, 0.15) 0deg, rgba(52, 245, 160, 0.15) 200deg, #34f5a0 260deg, #ff5a1f 310deg, rgba(52, 245, 160, 0.15) 360deg);
-    animation: siri-spin 4s linear infinite;
+    /* One colour (the brand orange): a steady thin rim, with a brighter streak running around it. */
+    padding: 2px;
+    background: conic-gradient(
+      from var(--siri-angle),
+      color-mix(in srgb, var(--accent) 45%, transparent) 0deg,
+      color-mix(in srgb, var(--accent) 45%, transparent) 220deg,
+      var(--accent) 290deg,
+      color-mix(in srgb, var(--accent) 45%, white) 320deg,
+      color-mix(in srgb, var(--accent) 45%, transparent) 360deg
+    );
+    animation: siri-spin 5s linear infinite;
   }
   .hero-chat::before {
     content: "";
@@ -533,11 +541,11 @@ body {
     border-radius: inherit;
     background: inherit;
     filter: blur(14px);
-    opacity: 0.55;
+    opacity: 0.3;
     pointer-events: none;
   }
   .hero-chat:focus-within::before {
-    opacity: 0.85;
+    opacity: 0.6;
   }
   /* Follows the theme like Gemini's box: near-white in light mode, dark at night. */
   .hero-chat-inner {

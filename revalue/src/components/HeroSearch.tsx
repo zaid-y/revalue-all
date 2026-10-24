@@ -48,8 +48,8 @@ export default function HeroSearch() {
           onClick={voice.toggle}
           aria-label={voice.listening ? "หยุดฟัง" : "พูดกับ AI"}
           aria-pressed={voice.listening}
-          className={`flex h-12 w-12 flex-none items-center justify-center rounded-full transition-colors ${
-            voice.listening ? "bg-inverse text-on-inverse motion-safe:animate-pulse" : "hover:bg-surface"
+          className={`flex h-12 w-12 flex-none items-center justify-center rounded-full bg-inverse text-on-inverse transition-transform motion-safe:hover:scale-105 ${
+            voice.listening ? "ring-[3px] ring-accent motion-safe:animate-pulse" : ""
           }`}
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
