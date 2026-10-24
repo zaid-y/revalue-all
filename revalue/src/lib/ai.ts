@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { createHash } from "node:crypto";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { fromBox2d } from "./box";
 import { pcmToWav } from "./wav";
@@ -176,7 +177,15 @@ async function geminiJson<T>(models: string[], schema: z.ZodType<T>, contents: G
       const res = await getGemini().models.generateContent({
         model,
         contents,
-        config: { systemInstruction: system, thinkingConfig: thinkingLevel && { thinkingLevel }, responseMimeType: "application/json", responseJsonSchema: jsonSchema(schema) },
+        config: {
+          systemInstruction: system,
+          thinkingConfig: thinkingLevel && { thinkingLevel },
+          // Same input, same answer: no sampling randomness, so a photo scanned twice gets the same price.
+          temperature: 0,
+          seed: 7,
+          responseMimeType: "application/json",
+          responseJsonSchema: jsonSchema(schema),
+        },
       });
       // The model's JSON is untrusted: validate it before the app uses it.
       return schema.parse(JSON.parse(res.text ?? ""));
@@ -217,7 +226,21 @@ async function withProviders<T>(claude: () => Promise<T>, geminiCall: () => Prom
   throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY");
 }
 
-export function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
+// The same photo always gets the same answer, even if the backup model answered the first time.
+// shortcut: in-memory per server process, lost on restart; move to a shared table if we run several servers.
+const scanCache = new Map<string, DetectedItem[]>();
+
+export async function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
+  const key = createHash("sha256").update(base64).digest("hex");
+  const cached = scanCache.get(key);
+  if (cached) return cached;
+  const items = await analyzeFresh(base64, mediaType);
+  if (scanCache.size >= 300) scanCache.delete(scanCache.keys().next().value!);
+  scanCache.set(key, items);
+  return items;
+}
+
+function analyzeFresh(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
   return withProviders(
     () => claudeAnalyze(base64, mediaType),
     async () =>
