@@ -338,10 +338,12 @@ export default function Header() {
         {/* From 1280px the bar spans the whole window, so the search and icons sit at the screen's right edge. */}
         <div className="page-width relative flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0 xl:max-w-none">
           <Link href="/" className="flex min-h-11 flex-none items-center gap-2" aria-label="ReValue หน้าแรก">
-            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
-              <circle cx="16" cy="16" r="15" className="fill-fg" />
-              <path d="M10 17 l4 4 l8 -10" fill="none" className="stroke-page" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {/* The mark is a mask filled with the text colour: dark on the light theme, light at night. */}
+            <span
+              aria-hidden="true"
+              className="block h-9 w-9 bg-fg"
+              style={{ mask: "url(/logo-mark.png) center / contain no-repeat", WebkitMask: "url(/logo-mark.png) center / contain no-repeat" }}
+            />
             <span className="font-display text-2xl font-extrabold tracking-[-0.02em]">ReValue</span>
           </Link>
 
