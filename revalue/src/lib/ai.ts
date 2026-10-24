@@ -8,6 +8,7 @@ import { checkPrices } from "./pricing";
 import { quotaWaitMs } from "./quota";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
+import { ASSISTANT_PAGE_KEYS, ASSISTANT_PAGES } from "./assistantPages";
 
 const MODEL = "claude-opus-5-5";
 
@@ -303,7 +304,7 @@ export async function parseSearch(query: string): Promise<SearchFilters> {
 // and a short Thai reply that is read aloud. The server adds the matching products.
 
 export const AssistantTurnSchema = z.object({
-  intent: z.enum(["search", "sell", "chat"]).describe("search = อยากซื้อ/หาของ, sell = อยากขายของ, chat = ถามเรื่องอื่น"),
+  intent: z.enum(["search", "sell", "go", "chat"]).describe("search = อยากซื้อ/หาของ, sell = อยากขายของ, go = ขอให้พาไปหน้าหรือร้าน, chat = ถามเรื่องอื่น"),
   reply: z.string().describe("คำตอบภาษาไทยสั้นๆ 1-2 ประโยค เป็นภาษาพูดที่อ่านออกเสียงได้ ไม่ใส่สัญลักษณ์หรือลิสต์"),
   filters: SearchFiltersSchema.nullable().describe("เมื่อ intent = search: ตัวกรองค้นหา รวมเงื่อนไขจากข้อความก่อนหน้าที่ยังใช้อยู่"),
   sell: z
@@ -316,6 +317,13 @@ export const AssistantTurnSchema = z.object({
     })
     .nullable()
     .describe("เมื่อ intent = sell: รายละเอียดทั้งหมดที่ได้จากบทสนทนาจนถึงตอนนี้"),
+  go: z
+    .object({
+      page: z.enum(ASSISTANT_PAGE_KEYS).nullable().describe("หน้าที่ผู้ใช้ขอให้พาไป"),
+      shop: z.string().nullable().describe("ชื่อร้านหรือชื่อผู้ขายที่ผู้ใช้ขอให้พาไป ตามที่ผู้ใช้พูด"),
+    })
+    .nullable()
+    .describe("เมื่อ intent = go: ใส่ page หรือ shop อย่างใดอย่างหนึ่ง"),
 });
 export type AssistantTurn = z.infer<typeof AssistantTurnSchema>;
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
@@ -327,6 +335,10 @@ const ASSISTANT_PROMPT = `คุณคือผู้ช่วยเสียง
   ถามเฉพาะเรื่องที่ยังไม่รู้ ทีละ 1 คำถาม (รวมเรื่องใกล้กันได้ไม่เกิน 2 เรื่อง) ให้เหมาะกับของชิ้นนั้น เช่น หูฟังถามเรื่องเสียงและแบต รองเท้าถามไซซ์ หนังสือถามว่ามีรอยเขียนไหม
   ใส่ sell ทุกครั้งโดยรวมทุกอย่างที่ผู้ใช้เล่ามาตั้งแต่ต้น description เขียนเป็นประโยคประกาศขายที่ครบ ระหว่างถาม ready = false
   ready = true เมื่อรู้ครบ หรือถามไปแล้ว 4 ครั้ง หรือผู้ใช้บอกว่าพอแล้ว/ไม่รู้/ข้าม ถ้าไม่รู้ราคาให้ price = null เพราะ AI จะเสนอราคาจากรูปให้ ตอน ready = true ให้ reply สรุปสั้นๆ แล้วขอให้กดปุ่มถ่ายรูปด้านล่าง เพื่อให้ AI วิเคราะห์รูปและประเมินราคาให้
+- ถ้าผู้ใช้ขอให้พาไปหน้าไหน เช่น "พาไปหน้าลงขาย" "เปิดกระเป๋าเงิน" "อยากถอนเงิน": intent = go ใส่ go.page จากรายการนี้: ${Object.entries(ASSISTANT_PAGES)
+  .map(([key, p]) => `${key} = ${p.name}`)
+  .join(", ")}
+  ถ้าขอให้พาไปร้านของคนอื่น เช่น "พาไปร้านมายด์" "ไปร้าน ABC shop": intent = go ใส่ go.shop เป็นชื่อร้านตามที่พูด (ตัดคำว่า "ร้าน" ออก) reply บอกสั้นๆ ว่ากำลังพาไป
 - เรื่องอื่น: intent = chat ตอบสั้นๆ จากข้อมูลนี้เท่านั้น: จ่ายผ่าน PromptPay หรือคอยน์ในระบบเท่านั้น เงินถูกกักไว้จนผู้ซื้อได้ของหรือครบ 72 ชั่วโมง ผู้ซื้อจ่ายเท่าราคาขาย ไม่มีค่าธรรมเนียมเพิ่ม ส่วนผู้ขายถูกหักค่าธรรมเนียม 5% จากยอดขายเมื่อขายสำเร็จ ถ้าไม่ได้ของหรือของไม่ตรงประกาศ เปิดเคสได้และได้เงินคืนเต็มจำนวน ทุกประกาศมีป้ายบอกว่าราคาเหมาะสมไหม อย่าโอนเงินนอกระบบ ถ้าไม่รู้ให้บอกตรงๆ
 
 ${CATEGORY_GUIDE}`;

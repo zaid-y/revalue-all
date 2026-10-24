@@ -11,7 +11,7 @@ type Recognition = {
   stop(): void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
 };
 type RecognitionCtor = new () => Recognition;
 
@@ -21,27 +21,29 @@ function getCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-// Thai speech-to-text in the browser. Calls onText with the final transcript.
-export function useVoiceInput(onText: (text: string) => void) {
+// Thai speech-to-text in the browser. Calls onText with the final transcript, onError with the
+// browser's error code ("no-speech" when nothing was said, "not-allowed" when the mic is blocked).
+export function useVoiceInput(onText: (text: string) => void, onError?: (code: string) => void) {
   const [listening, setListening] = useState(false);
   const rec = useRef<Recognition | null>(null);
   const handler = useRef(onText);
+  const errorHandler = useRef(onError);
 
   useEffect(() => {
     handler.current = onText;
-  }, [onText]);
+    errorHandler.current = onError;
+  }, [onText, onError]);
 
   useEffect(() => () => rec.current?.stop(), []);
 
-  const toggle = () => {
-    if (listening) {
-      rec.current?.stop();
-      return;
-    }
+  const stop = () => rec.current?.stop();
+  // Returns false when the browser has no speech recognition.
+  const start = () => {
+    if (listening) return true;
     const Ctor = getCtor();
     if (!Ctor) {
       alert("เบราว์เซอร์นี้ยังไม่รองรับการพูด ลองใช้ Chrome หรือพิมพ์แทน");
-      return;
+      return false;
     }
     const r = new Ctor();
     r.lang = "th-TH";
@@ -52,11 +54,17 @@ export function useVoiceInput(onText: (text: string) => void) {
       if (text) handler.current(text);
     };
     r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    r.onerror = (e) => {
+      setListening(false);
+      errorHandler.current?.(e.error);
+    };
     rec.current = r;
     setListening(true);
     r.start();
+    return true;
   };
 
-  return { listening, toggle };
+  const toggle = () => void (listening ? stop() : start());
+
+  return { listening, toggle, start, stop };
 }

@@ -23,9 +23,12 @@ export const HERO_AI_EVENT = "revalue.heroAi";
 let audio: AudioContext | null = null;
 let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 let speakId = 0;
+let doneSpeaking: (() => void) | null = null; // resolves the current speak() when it's cut off
 
 function stopSpeaking() {
   speakId++;
+  doneSpeaking?.();
+  doneSpeaking = null;
   void reader?.cancel(); // also tells the server to stop asking Gemini
   reader = null;
   void audio?.close(); // stops every queued piece at once
@@ -34,6 +37,7 @@ function stopSpeaking() {
 }
 
 // Plays streamed 16-bit mono PCM as it arrives: each piece is queued right after the previous one.
+// Resolves when the last piece has finished playing.
 async function playStream(res: Response, id: number) {
   const rate = Number(res.headers.get("X-Sample-Rate")) || 24000;
   const ctx = new AudioContext();
@@ -68,24 +72,34 @@ async function playStream(res: Response, id: number) {
     src.start(at);
     at += buf.duration;
   }
+  if (id === speakId) await new Promise((r) => setTimeout(r, Math.max(0, (at - ctx.currentTime) * 1000)));
 }
 
 // Thai system voices known to be male (Windows: Pattara; Edge: Niwat).
 const MALE_VOICE = /pattara|niwat/i;
 
 // Natural Gemini voice from /api/tts; the browser's own Thai voice if that fails.
-async function speak(text: string) {
+// Resolves when the reply has been spoken (or was cut off), so hands-free mode knows when to listen again.
+function speak(text: string) {
   stopSpeaking();
-  const id = speakId;
+  return new Promise<void>((done) => {
+    doneSpeaking = done;
+    speakNow(text, speakId).catch(() => done());
+  });
+}
+
+async function speakNow(text: string, id: number) {
+  const finish = () => id === speakId && doneSpeaking?.();
   try {
     const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
     if (!res.ok || !res.body) throw new Error();
     if (id !== speakId) return void res.body.cancel(); // muted, closed or a newer reply meanwhile
     await playStream(res, id);
+    finish();
   } catch {
     // Some audio already played: don't repeat the reply in the backup voice.
-    if (audio && audio.currentTime > 0) return;
-    if (id !== speakId || !window.speechSynthesis) return;
+    if (audio && audio.currentTime > 0) return finish();
+    if (id !== speakId || !window.speechSynthesis) return finish();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "th-TH";
     // The assistant speaks as a woman: prefer female Thai voices (Edge's Premwadee/Achara, Google's Thai),
@@ -94,6 +108,7 @@ async function speak(text: string) {
     const female = th.filter((v) => !MALE_VOICE.test(v.name));
     u.voice = female.find((v) => /natural|online/i.test(v.name)) ?? female[0] ?? th[0] ?? null;
     if (!u.voice || MALE_VOICE.test(u.voice.name)) u.pitch = 1.6;
+    u.onend = u.onerror = finish;
     speechSynthesis.speak(u);
   }
 }
@@ -142,8 +157,12 @@ export default function VoiceAssistant() {
   const [busy, setBusy] = useState(false);
   const [muted, setMuted] = useState(false);
   const [awaitingPhoto, setAwaitingPhoto] = useState(false);
+  // Hands-free: after each spoken reply the mic turns on again by itself, so nothing needs tapping.
+  const [handsFree, setHandsFree] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const mutedRef = useRef(muted);
+  const sayId = useRef(0);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -154,6 +173,14 @@ export default function VoiceAssistant() {
   useEffect(() => {
     if (!open || muted) stopSpeaking();
   }, [open, muted]);
+
+  const say = async (reply: string) => {
+    if (mutedRef.current) return;
+    const n = ++sayId.current;
+    setSpeaking(true);
+    await speak(reply);
+    if (n === sayId.current) setSpeaking(false);
+  };
 
   const send = async (said: string) => {
     const content = said.trim();
@@ -175,6 +202,8 @@ export default function VoiceAssistant() {
       else {
         reply = data.reply;
         results = data.results ?? [];
+        // "พาไปหน้าลงขาย" / "พาไปร้าน…": the server only returns known pages and real shops.
+        if (typeof data.goTo === "string" && data.goTo.startsWith("/")) router.push(data.goTo);
         // The assistant asks about the item first; go to the sell page once it has enough.
         if (data.intent === "sell" && data.sell?.ready) {
           try {
@@ -186,15 +215,41 @@ export default function VoiceAssistant() {
     } catch {}
     setMsgs([...history, { role: "assistant", content: reply, results }]);
     setBusy(false);
-    if (!muted) speak(reply);
+    void say(reply);
   };
 
-  const voice = useVoiceInput(send);
+  // A blocked or broken mic would make hands-free retry forever, so it turns off instead.
+  const voice = useVoiceInput(send, (code) => {
+    if (code === "no-speech" || code === "aborted") return;
+    setHandsFree(false);
+    setMsgs((m) => [...m, { role: "assistant", content: "ไมค์ใช้งานไม่ได้ ปิดโหมดแฮนด์ฟรีแล้วค่ะ ลองอนุญาตไมค์ในเบราว์เซอร์แล้วเปิดใหม่" }]);
+  });
+
+  // Hands-free loop: listen whenever the assistant is idle (not thinking, speaking or waiting for a photo).
+  // Silence ends a listen with "no-speech", and this starts the next one.
+  useEffect(() => {
+    if (!handsFree || !open || busy || speaking || voice.listening || awaitingPhoto) return;
+    const t = setTimeout(() => {
+      if (!voice.start()) setHandsFree(false);
+    }, 300);
+    return () => clearTimeout(t);
+  });
+  const close = () => {
+    setOpen(false);
+    setHandsFree(false);
+    voice.stop();
+  };
+  const toggleHandsFree = () => {
+    if (handsFree) voice.stop();
+    setHandsFree(!handsFree);
+  };
 
   // Opened from the hero search: show the panel and send what was typed.
   const sendRef = useRef(send);
+  const sayRef = useRef(say);
   useEffect(() => {
     sendRef.current = send;
+    sayRef.current = say;
   });
   const [heroShowing, setHeroShowing] = useState(false);
   useEffect(() => {
@@ -220,7 +275,7 @@ export default function VoiceAssistant() {
     setMsgs((m) => [...m, { role: "assistant", content: "กำลังให้ AI วิเคราะห์รูปและประเมินราคาค่ะ" }]);
     router.push("/sell");
     window.dispatchEvent(new Event(VOICE_PHOTO_EVENT)); // in case the sell page is already open
-    setOpen(false); // the scan shows on the sell page
+    close(); // the scan shows on the sell page
   };
 
   // Read the scan result aloud when it was started from here.
@@ -228,7 +283,7 @@ export default function VoiceAssistant() {
     const done = (e: Event) => {
       const said = (e as CustomEvent<string>).detail;
       setMsgs((m) => [...m, { role: "assistant", content: said }]);
-      if (!mutedRef.current) speak(said);
+      void sayRef.current(said);
     };
     window.addEventListener(VOICE_SCAN_DONE_EVENT, done);
     return () => window.removeEventListener(VOICE_SCAN_DONE_EVENT, done);
@@ -266,11 +321,21 @@ export default function VoiceAssistant() {
                   </>
                 ) : busy ? (
                   "กำลังคิด…"
+                ) : handsFree ? (
+                  speaking ? "กำลังพูด… เดี๋ยวฟังต่อเอง" : "แฮนด์ฟรี: พูดได้เลย ไม่ต้องกดอะไร"
                 ) : (
-                  "พูดหรือพิมพ์ เพื่อหาของหรือลงขาย"
+                  "พูดหรือพิมพ์ เพื่อหาของ ลงขาย หรือให้พาไปหน้าต่างๆ"
                 )}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={toggleHandsFree}
+              aria-pressed={handsFree}
+              className={`min-h-11 rounded-full px-3 text-sm ${handsFree ? "bg-surface font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
+            >
+              {handsFree ? "แฮนด์ฟรี: เปิด" : "แฮนด์ฟรี"}
+            </button>
             <button
               type="button"
               onClick={() => setMuted(!muted)}
@@ -279,7 +344,7 @@ export default function VoiceAssistant() {
             >
               {muted ? "เปิดเสียง" : "ปิดเสียง"}
             </button>
-            <button type="button" onClick={() => setOpen(false)} aria-label="ปิดผู้ช่วย" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface">
+            <button type="button" onClick={close} aria-label="ปิดผู้ช่วย" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface">
               ✕
             </button>
           </header>
@@ -291,15 +356,15 @@ export default function VoiceAssistant() {
                 <AiRing size={72} active />
                 <p className="type-h3">กำลังฟังอยู่…</p>
                 <Wave bars={[20, 35, 55, 40, 75, 60, 100, 70, 90, 50, 65, 35, 45, 25, 15]} height={48} />
-                <button type="button" onClick={voice.toggle} className="btn-outline min-h-11 gap-2 px-6 text-sm">
+                <button type="button" onClick={handsFree ? toggleHandsFree : voice.toggle} className="btn-outline min-h-11 gap-2 px-6 text-sm">
                   <span aria-hidden="true" className="h-3 w-3 rounded-[3px] bg-accent" />
-                  หยุด
+                  {handsFree ? "หยุดแฮนด์ฟรี" : "หยุด"}
                 </button>
               </div>
             )}
             {msgs.length === 0 && !voice.listening && (
               <p className="text-sm text-fg-muted">
-                กดไมค์แล้วพูดได้เลย เช่น “อยากได้คีย์บอร์ดเกมมิ่ง งบไม่เกิน 1000” หรือ “อยากขายหูฟัง ใช้มาปีนึง อยากได้ 800”
+                กดไมค์แล้วพูดได้เลย เช่น “อยากได้คีย์บอร์ดเกมมิ่ง งบไม่เกิน 1000” “อยากขายหูฟัง ใช้มาปีนึง อยากได้ 800” หรือ “พาไปหน้าลงขาย” กด “แฮนด์ฟรี” เพื่อคุยต่อเนื่องโดยไม่ต้องกดไมค์
               </p>
             )}
             {msgs.map((m, i) => (
