@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { fromBox2d } from "./box";
+import { pcmToWav } from "./wav";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
 
@@ -315,3 +316,32 @@ export function assistantTurn(messages: AssistantMessage[]): Promise<AssistantTu
       ),
   );
 }
+
+// ─── Voice ──────────────────────────────────────────────────────────────────
+// Natural Thai speech for the assistant; the browser's built-in Thai voices sound robotic.
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+
+export async function speakThai(text: string): Promise<{ audio: Buffer; mimeType: string }> {
+  if (!process.env.GEMINI_API_KEY) throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");
+  let last: Error = new AIBusyError("AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
+  for (const model of TTS_MODELS) {
+    try {
+      const res = await getGemini().models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: `พูดด้วยน้ำเสียงสดใส เป็นกันเอง เหมือนพนักงานขายที่ใจดี: ${text}` }] }],
+        config: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } } },
+      });
+      const data = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+      if (!data?.data) throw new Error("AI ไม่ได้ส่งเสียงกลับมา");
+      const audio = Buffer.from(data.data, "base64");
+      const mimeType = data.mimeType ?? "";
+      // Some models send raw 16-bit PCM ("audio/L16;rate=24000"); browsers need a WAV header for that.
+      return /^audio\/(L16|pcm)/i.test(mimeType) ? { audio: pcmToWav(audio, Number(/rate=(\d+)/.exec(mimeType)?.[1] ?? 24000)), mimeType: "audio/wav" } : { audio, mimeType: mimeType || "audio/wav" };
+    } catch (err) {
+      last = geminiError(err, model);
+      if (!(last instanceof AIBusyError)) throw last;
+    }
+  }
+  throw last;
+}
+

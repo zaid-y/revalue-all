@@ -16,12 +16,37 @@ export const voicePhoto: { file: File | null } = { file: null };
 export const VOICE_PHOTO_EVENT = "revalue.voicePhoto";
 export const VOICE_SCAN_DONE_EVENT = "revalue.voiceScanDone";
 
-function speak(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "th-TH";
-  speechSynthesis.speak(u);
+let playing: HTMLAudioElement | null = null;
+let speakId = 0;
+
+function stopSpeaking() {
+  speakId++;
+  playing?.pause();
+  playing = null;
+  window.speechSynthesis?.cancel();
+}
+
+// Natural Gemini voice from /api/tts; the browser's own Thai voice if that fails.
+async function speak(text: string) {
+  stopSpeaking();
+  const id = speakId;
+  try {
+    const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!res.ok) throw new Error();
+    const url = URL.createObjectURL(await res.blob());
+    if (id !== speakId) return URL.revokeObjectURL(url); // muted, closed or a newer reply meanwhile
+    playing = new Audio(url);
+    playing.onended = () => URL.revokeObjectURL(url);
+    await playing.play();
+  } catch {
+    if (id !== speakId || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "th-TH";
+    // Prefer the neural voices Chrome and Edge ship ("Google", "Natural") over the robotic default.
+    const th = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("th"));
+    u.voice = th.find((v) => /natural|online|google/i.test(v.name)) ?? th[0] ?? null;
+    speechSynthesis.speak(u);
+  }
 }
 
 const MicIcon = () => (
@@ -51,7 +76,7 @@ export default function VoiceAssistant() {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
   useEffect(() => {
-    if (!open || muted) window.speechSynthesis?.cancel();
+    if (!open || muted) stopSpeaking();
   }, [open, muted]);
 
   const send = async (said: string) => {
