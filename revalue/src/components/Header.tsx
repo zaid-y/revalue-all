@@ -135,12 +135,12 @@ function MainNav() {
           </button>
           {open === g.name && (
             <div className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)] xl:left-1/2 xl:right-auto xl:w-screen xl:-translate-x-1/2">
-              <div className="page-width flex flex-wrap justify-center gap-x-16 gap-y-8 pt-8 pb-12">
+              <div className="page-width flex flex-wrap justify-center gap-x-8 gap-y-8 pt-8 pb-12">
                 <Link href={`/?group=${encodeURIComponent(g.name)}#listings`} onClick={() => setOpen(null)} className="basis-full text-center text-base font-semibold underline underline-offset-2">
                   ดูทั้งหมดใน{g.name}
                 </Link>
                 {g.categories.map((c) => (
-                  <div key={c} className="min-w-[150px]">
+                  <div key={c} className="min-w-[140px]">
                     <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="font-semibold hover:underline">
                       {c}
                     </Link>
