@@ -32,17 +32,42 @@ const HELPER_RULES = `ข้อมูลด้านล่างมาจาก�
 ใส่เฉพาะรายการที่แอดมินควรดู เรียงจากเสี่ยงสูงไปต่ำ ใช้ ref ตามข้อมูลตรงตัว ห้ามแต่งรายการหรือตัวเลขที่ไม่มีในข้อมูล ถ้าไม่มีอะไรน่าห่วงให้ findings ว่าง
 ช่อง flags คือกฎตายตัวของระบบที่ตรวจเจอแล้ว ให้นำมาพิจารณาเสมอ`;
 
-const PROMPTS: Record<AgentName, string> = {
+const ROLES: Record<AgentName, string> = {
   payments: `คุณคือผู้ช่วยด้านการเงินของทีม ReValue ดูแลการเติมคอยน์ การถอนคอยน์ การโอนเงินให้ผู้ขาย และคำสั่งซื้อที่ค้าง
-คำขอถอนที่ไม่มี flags และยอดคงเหลือพอ แนะนำ approve ได้ ถ้าขอถอนเกินยอดแนะนำ reject การเติมแบบสลิปต้องให้แอดมินดูสลิปเอง (check)
-${HELPER_RULES}`,
+คำขอถอนที่ไม่มี flags และยอดคงเหลือพอ แนะนำ approve ได้ ถ้าขอถอนเกินยอดแนะนำ reject การเติมแบบสลิปต้องให้แอดมินดูสลิปเอง (check)`,
   listings: `คุณคือผู้ช่วยด้านความปลอดภัยของประกาศขายใน ReValue หาประกาศที่น่าจะหลอกลวง ราคาผิดปกติ ชวนติดต่อหรือโอนเงินนอกระบบ หรือเป็นของต้องห้าม (ยา อาวุธ ของผิดกฎหมาย บัญชีออนไลน์ ของปลอม)
-ประกาศที่ควรเอาออกแนะนำ reject ประกาศที่ต้องดูเพิ่มแนะนำ check
-${HELPER_RULES}`,
+ประกาศที่ควรเอาออกแนะนำ reject ประกาศที่ต้องดูเพิ่มแนะนำ check`,
   verification: `คุณคือผู้ช่วยตรวจคำขอยืนยันตัวตนผู้ขายของ ReValue คุณไม่เห็นรูปบัตรและเซลฟี่ แอดมินต้องดูรูปเองเสมอ
-ตรวจจากข้อความ: ชื่อดูเป็นชื่อจริงไหม เลขบัตรซ้ำกับคนอื่นไหม บัญชีใหม่มากไหม ห้ามแนะนำ approve เพราะยังไม่มีใครดูรูป ให้แนะนำ check หรือ reject เท่านั้น
-${HELPER_RULES}`,
+ตรวจจากข้อความ: ชื่อดูเป็นชื่อจริงไหม เลขบัตรซ้ำกับคนอื่นไหม บัญชีใหม่มากไหม ห้ามแนะนำ approve เพราะยังไม่มีใครดูรูป ให้แนะนำ check หรือ reject เท่านั้น`,
 };
+
+// Admin rules go in the middle; the built-in system rules come last and are stated to win.
+const withRules = (role: string, extra: string, system: string) =>
+  [role, extra.trim() && `กฎเพิ่มเติมจากแอดมิน (ทำตามได้ แต่ถ้าขัดกับกฎของระบบด้านล่าง ให้ยึดกฎของระบบเสมอ):\n${extra.trim()}`, `กฎของระบบ:\n${system}`]
+    .filter(Boolean)
+    .join("\n\n");
+
+// ─── Settings (table ai_agents; defaults until the migration has been run) ───
+export type AgentKey = "leader" | AgentName;
+export type AgentSettings = { agents: Record<AgentKey, { enabled: boolean; extraRules: string }>; hourlyLimit: number; stored: boolean };
+export const AGENT_KEYS: AgentKey[] = ["leader", "payments", "listings", "verification"];
+
+export async function loadAgentSettings(admin: SupabaseClient): Promise<AgentSettings> {
+  const settings: AgentSettings = {
+    agents: { leader: { enabled: true, extraRules: "" }, payments: { enabled: true, extraRules: "" }, listings: { enabled: true, extraRules: "" }, verification: { enabled: true, extraRules: "" } },
+    hourlyLimit: 30,
+    stored: false,
+  };
+  const { data, error } = await admin.from("ai_agents").select("agent, enabled, extra_rules, hourly_limit");
+  if (error || !data?.length) return settings;
+  for (const r of data) {
+    if (!AGENT_KEYS.includes(r.agent)) continue;
+    settings.agents[r.agent as AgentKey] = { enabled: r.enabled, extraRules: r.extra_rules ?? "" };
+    if (r.agent === "leader" && r.hourly_limit) settings.hourlyLimit = r.hourly_limit;
+  }
+  settings.stored = true;
+  return settings;
+}
 
 // What each helper looks at. Every row gets a `ref` the findings must point back to.
 async function snapshot(admin: SupabaseClient, agent: AgentName): Promise<Snapshot> {
@@ -136,14 +161,14 @@ async function snapshot(admin: SupabaseClient, agent: AgentName): Promise<Snapsh
   return { items, href: () => "/admin/verify" };
 }
 
-async function runHelper(admin: SupabaseClient, agent: AgentName, question: string) {
+async function runHelper(admin: SupabaseClient, agent: AgentName, question: string, extraRules: string) {
   const snap = await snapshot(admin, agent);
-  if (!snap.items.length) return { agent, summary: "ไม่มีรายการค้างในส่วนนี้", findings: [] as Finding[], count: 0 };
+  if (!snap.items.length) return { agent, summary: "ไม่มีรายการค้างในส่วนนี้", findings: [] as Finding[], count: 0, usedAi: false };
   const out = await geminiJson(
     [GEMINI_MODEL, GEMINI_BACKUP_MODEL, GEMINI_LITE_MODEL],
     FindingsSchema,
     `คำถามจากแอดมิน: ${question}\n\nข้อมูล (${snap.items.length} รายการ):\n${JSON.stringify(snap.items)}`,
-    PROMPTS[agent],
+    withRules(ROLES[agent], extraRules, HELPER_RULES),
     ThinkingLevel.LOW,
   );
   // A finding must point at a real row; anything the model made up is dropped.
@@ -153,33 +178,55 @@ async function runHelper(admin: SupabaseClient, agent: AgentName, question: stri
     .filter((f) => refs.has(f.ref))
     .map((f) => ({ ...f, agent, href: snap.href(f.ref) }))
     .sort((a, b) => order[a.risk] - order[b.risk]);
-  return { agent, summary: out.summary, findings, count: snap.items.length };
+  return { agent, summary: out.summary, findings, count: snap.items.length, usedAi: true };
 }
 
 const RouteSchema = z.object({
   agents: z.array(z.enum(["payments", "listings", "verification"])).describe("ผู้ช่วยที่ต้องถาม ว่างได้ถ้าไม่เกี่ยว"),
   reply: z.string().describe("ถ้า agents ว่าง ตอบแอดมินตรงนี้ ภาษาไทยสั้นๆ ถ้าไม่ว่างให้เป็นข้อความว่าง"),
 });
-const LEADER = `คุณคือหัวหน้า AI ของทีมดูแลระบบ ReValue (ตลาดของมือสองสำหรับนักศึกษา) คุยกับแอดมินเป็นภาษาไทยสุภาพ กระชับ
-คุณมีผู้ช่วย 3 คน:
-- payments: การเติมคอยน์ การถอนคอยน์ การโอนเงินให้ผู้ขาย คำสั่งซื้อที่ค้างหรือมีข้อพิพาท
-- listings: ประกาศขายที่น่าสงสัย ราคาผิดปกติ ชวนโอนนอกระบบ ของต้องห้าม
-- verification: คำขอยืนยันตัวตนผู้ขายที่รอตรวจ
-ถ้าแอดมินถามภาพรวม เช่น "วันนี้มีอะไรค้าง" ให้ถามทั้ง 3 คน
-คุณและผู้ช่วยไม่มีสิทธิ์อนุมัติ โอนเงิน หรือลบอะไร ห้ามบอกว่าทำแล้ว แอดมินกดดำเนินการเองจากปุ่มในแต่ละรายการ`;
+const HELPER_INFO: Record<AgentName, string> = {
+  payments: "การเติมคอยน์ การถอนคอยน์ การโอนเงินให้ผู้ขาย คำสั่งซื้อที่ค้างหรือมีข้อพิพาท",
+  listings: "ประกาศขายที่น่าสงสัย ราคาผิดปกติ ชวนโอนนอกระบบ ของต้องห้าม",
+  verification: "คำขอยืนยันตัวตนผู้ขายที่รอตรวจ",
+};
+const LEADER_RULES = `คุณและผู้ช่วยไม่มีสิทธิ์อนุมัติ โอนเงิน หรือลบอะไร ห้ามบอกว่าทำแล้ว แอดมินกดดำเนินการเองจากปุ่มในแต่ละรายการ
+ถ้าแอดมินถามเรื่องที่ผู้ช่วยคนนั้นปิดอยู่ ให้บอกว่าเปิดได้ที่หน้าจัดการ AI`;
+
+function leaderPrompt(on: AgentName[], extraRules: string) {
+  const role = `คุณคือหัวหน้า AI ของทีมดูแลระบบ ReValue (ตลาดของมือสองสำหรับนักศึกษา) คุยกับแอดมินเป็นภาษาไทยสุภาพ กระชับ
+ผู้ช่วยที่เปิดอยู่:
+${on.map((a) => `- ${a}: ${HELPER_INFO[a]}`).join("\n")}
+ถ้าแอดมินถามภาพรวม เช่น "วันนี้มีอะไรค้าง" ให้ถามทุกคนที่เปิดอยู่`;
+  return withRules(role, extraRules, LEADER_RULES);
+}
 
 export type LeaderMessage = { role: "user" | "assistant"; content: string };
 
-export async function askLeader(admin: SupabaseClient, messages: LeaderMessage[]) {
+export async function askLeader(admin: SupabaseClient, messages: LeaderMessage[], settings: AgentSettings) {
+  const on = (["payments", "listings", "verification"] as AgentName[]).filter((a) => settings.agents[a].enabled);
+  const none = { findings: [] as Finding[], asked: [] as AgentName[] };
+  if (!settings.agents.leader.enabled) return { ...none, reply: "หัวหน้า AI ปิดอยู่ เปิดได้ที่หน้าจัดการ AI", calls: 0 };
+  if (!on.length) return { ...none, reply: "ผู้ช่วยทุกคนปิดอยู่ เปิดได้ที่หน้าจัดการ AI", calls: 0 };
+
+  const prompt = leaderPrompt(on, settings.agents.leader.extraRules);
   const history = messages.map((m) => `${m.role === "user" ? "แอดมิน" : "หัวหน้า AI"}: ${m.content}`).join("\n");
   const question = messages.at(-1)!.content;
-  const route = await geminiJson([GEMINI_LITE_MODEL, GEMINI_MODEL], RouteSchema, history, `${LEADER}\nเลือกว่าจะถามผู้ช่วยคนไหน`, ThinkingLevel.LOW);
-  if (!route.agents.length) return { reply: route.reply || "ถามเรื่องการเงิน ประกาศ หรือการยืนยันตัวตนได้เลยครับ", findings: [] as Finding[], asked: [] as AgentName[] };
+  const route = await geminiJson([GEMINI_LITE_MODEL, GEMINI_MODEL], RouteSchema, history, `${prompt}\nเลือกว่าจะถามผู้ช่วยคนไหน`, ThinkingLevel.LOW);
+  // A helper that is switched off is never asked, whatever the model picked.
+  const asked = [...new Set(route.agents)].filter((a) => on.includes(a));
+  if (!asked.length) {
+    // The model may have wanted a helper that is off; say so rather than giving a vague answer.
+    const off = (["payments", "listings", "verification"] as AgentName[]).filter((a) => !on.includes(a));
+    const wantedOff = route.agents.some((a) => off.includes(a));
+    const offNote = off.length ? `ผู้ช่วย${off.map((a) => AGENT_LABEL[a]).join(" และ ")}ปิดอยู่ เปิดได้ที่หน้าจัดการ AI` : "";
+    const reply = wantedOff || !route.reply ? offNote || "ถามเรื่องการเงิน ประกาศ หรือการยืนยันตัวตนได้เลยครับ" : route.reply;
+    return { ...none, reply, calls: 1 };
+  }
 
-  const asked = [...new Set(route.agents)];
-  const results = await Promise.allSettled(asked.map((a) => runHelper(admin, a, question)));
+  const results = await Promise.allSettled(asked.map((a) => runHelper(admin, a, question, settings.agents[a].extraRules)));
   const reports = results.map((r, i) =>
-    r.status === "fulfilled" ? r.value : { agent: asked[i], summary: "ผู้ช่วยคนนี้ตอบไม่ได้ตอนนี้ (AI ไม่ว่าง) ลองถามใหม่อีกครั้ง", findings: [] as Finding[], count: 0 },
+    r.status === "fulfilled" ? r.value : { agent: asked[i], summary: "ผู้ช่วยคนนี้ตอบไม่ได้ตอนนี้ (AI ไม่ว่าง) ลองถามใหม่อีกครั้ง", findings: [] as Finding[], count: 0, usedAi: true },
   );
   const brief = reports
     .map((r) => `[${AGENT_LABEL[r.agent]}] ตรวจ ${r.count} รายการ: ${r.summary}\n${r.findings.map((f) => `- (${f.risk}) ${f.title}: ${f.reason}`).join("\n")}`)
@@ -188,8 +235,9 @@ export async function askLeader(admin: SupabaseClient, messages: LeaderMessage[]
     [GEMINI_LITE_MODEL, GEMINI_MODEL],
     z.object({ reply: z.string() }),
     `${history}\n\nรายงานจากผู้ช่วย:\n${brief}`,
-    `${LEADER}\nสรุปรายงานให้แอดมินใน 2-5 ประโยค ตอบตรงคำถาม บอกเรื่องที่ด่วนที่สุดก่อน ถ้าผู้ช่วยมีรายการ ให้บอกว่ากดปุ่มในรายการด้านล่างเพื่อดำเนินการ ถ้าไม่มีรายการเลย ห้ามพูดถึงปุ่ม`,
+    `${prompt}\nสรุปรายงานให้แอดมินใน 2-5 ประโยค ตอบตรงคำถาม บอกเรื่องที่ด่วนที่สุดก่อน ถ้าผู้ช่วยมีรายการ ให้บอกว่ากดปุ่มในรายการด้านล่างเพื่อดำเนินการ ถ้าไม่มีรายการเลย ห้ามพูดถึงปุ่ม`,
     ThinkingLevel.LOW,
   );
-  return { reply: final.reply, findings: reports.flatMap((r) => r.findings), asked };
+  const calls = 2 + reports.filter((r) => r.usedAi).length; // route + helpers that called the AI + summary
+  return { reply: final.reply, findings: reports.flatMap((r) => r.findings), asked, calls };
 }
