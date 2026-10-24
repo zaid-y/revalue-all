@@ -62,7 +62,7 @@ function Tile({ icon, label, value, gold, note }: { icon: string; label: string;
         </span>
         {label}
       </dt>
-      <dd className={`text-3xl font-bold tabular-nums ${gold ? "text-accent" : ""}`}>{value}</dd>
+      <dd className={`text-3xl font-bold tabular-nums ${gold ? "tone-high" : ""}`}>{value}</dd>
       {note && <dd className="text-sm text-fg-muted">{note}</dd>}
       <span aria-hidden="true" className="absolute right-6 bottom-0 flex items-end gap-2 opacity-25">
         {[40, 24, 32, 16, 28].map((h, i) => (
@@ -121,7 +121,7 @@ function TabBar<T extends string>({ tabs, value, onChange, label }: { tabs: { id
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={`min-h-12 flex-none border-b-2 px-4 text-sm font-semibold whitespace-nowrap transition-colors ${
-            value === t.id ? "border-accent text-accent" : "border-transparent text-fg-muted hover:text-fg"
+            value === t.id ? "border-accent text-fg" : "border-transparent text-fg-muted hover:text-fg"
           }`}
         >
           {t.label}
@@ -167,10 +167,10 @@ export default function SellerHub() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [sub, setSub] = useState<Sub>("orders");
 
-  if (!ready) return <div className="hub-scope min-h-[70vh]" />;
+  if (!ready) return <div className="min-h-[70vh]" />;
   if (!actor)
     return (
-      <div className="hub-scope">
+      <div>
         <main className="page-width flex min-h-[60vh] flex-col items-center justify-center gap-4 py-16 text-center">
           <h1 className="type-h1">ร้านของฉัน</h1>
           <p className="text-fg-muted">เข้าสู่ระบบเพื่อดูยอดขายและจัดการร้าน</p>
@@ -190,7 +190,7 @@ export default function SellerHub() {
   const rating = ratingFor(reviews, actor.id);
 
   return (
-    <div className="hub-scope pb-16">
+    <div className="pb-16">
       {/* Cover */}
       <div
         className="hub-cover relative h-40 bg-cover bg-center md:h-48"
@@ -223,9 +223,9 @@ export default function SellerHub() {
 
       <main className="page-width relative -mt-16 flex flex-col gap-8 md:-mt-20">
         {/* Profile card + tabs */}
-        <section aria-label="โปรไฟล์ร้าน" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.35)]">
+        <section aria-label="โปรไฟล์ร้าน" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.12)]">
           <div className="flex flex-wrap items-start gap-6 p-6">
-            <span className="rounded-full bg-[linear-gradient(135deg,#a855f7,#ec4899,#f5b931)] p-[3px]">
+            <span className="rounded-full bg-[linear-gradient(135deg,var(--accent),#ffb36b,var(--fg))] p-[3px]">
               <span className="block rounded-full bg-surface p-1">
                 <Avatar name={actor.name} size={80} />
               </span>
@@ -233,7 +233,7 @@ export default function SellerHub() {
             <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <h1 className="type-h2">{actor.name}</h1>
-                <span className="flex items-center gap-1 font-semibold text-accent">
+                <span className="tone-high flex items-center gap-1 font-semibold">
                   <span className="sr-only">คะแนนร้าน </span>
                   {rating.count ? rating.average.toFixed(1) : "0.0"}
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
@@ -257,7 +257,7 @@ export default function SellerHub() {
                 </div>
                 <div className="flex items-center gap-2 rounded-xl bg-surface-strong px-4 py-2">
                   <dt className="text-fg-muted">รอโอนเข้าบัญชี:</dt>
-                  <dd className="font-bold text-accent tabular-nums underline underline-offset-2">{baht(s.transferring)}</dd>
+                  <dd className="tone-high font-bold tabular-nums underline underline-offset-2">{baht(s.transferring)}</dd>
                 </div>
               </dl>
             </div>
@@ -291,12 +291,12 @@ export default function SellerHub() {
         {/* ── Dashboard ── */}
         {tab === "dashboard" && (
           <>
-            <div role="note" className="flex gap-4 rounded-2xl border border-[rgba(245,185,49,0.45)] bg-[#2a1a10] p-4">
-              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[rgba(245,185,49,0.15)] text-accent">
+            <div role="note" className="flex gap-4 rounded-2xl border border-accent/50 bg-surface p-4">
+              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent/15 text-accent">
                 <Icon d={ICON.bell} />
               </span>
               <p className="text-sm">
-                <b className="text-accent">ขั้นตอนการรับเงิน</b>
+                <b className="tone-high">ขั้นตอนการรับเงิน</b>
                 <br />
                 เมื่อผู้ซื้อกดยืนยันรับของ หรือครบเวลาโดยไม่มีเคส ระบบโอนเงินเข้าบัญชีของคุณอัตโนมัติภายใน 1–2 วันทำการ ไม่ต้องกดถอน
               </p>
@@ -446,7 +446,7 @@ export default function SellerHub() {
             </div>
             <div className="col-span-full flex flex-col gap-2 rounded-2xl border border-line p-6 text-sm lg:col-span-4">
               <p className="text-fg-muted">รอโอนเข้าบัญชีตอนนี้</p>
-              <p className="text-3xl font-bold text-accent tabular-nums">{baht(s.transferring)}</p>
+              <p className="tone-high text-3xl font-bold tabular-nums">{baht(s.transferring)}</p>
               <p className="text-fg-muted">โอนแล้วทั้งหมด {baht(s.paidOut)}</p>
             </div>
           </section>
@@ -505,7 +505,7 @@ export default function SellerHub() {
         {tab === "reviews" && (
           <section aria-label="รีวิวของฉัน" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end gap-4">
-              <p className="text-5xl font-bold text-accent tabular-nums">{rating.count ? rating.average.toFixed(1) : "-"}</p>
+              <p className="tone-high text-5xl font-bold tabular-nums">{rating.count ? rating.average.toFixed(1) : "-"}</p>
               <div className="flex flex-col gap-1 pb-1">
                 {rating.count > 0 && <Stars value={rating.average} size={20} />}
                 <span className="text-sm text-fg-muted">{rating.count} รีวิว</span>
