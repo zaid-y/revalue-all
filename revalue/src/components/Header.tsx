@@ -126,10 +126,6 @@ function MainNav() {
       }}
       className="hidden flex-1 justify-center self-stretch lg:flex"
     >
-      <Link href="/#listings" onPointerEnter={(e) => hover(e, null)} onFocus={() => show(null)} className={NAV_LINK}>
-        มาใหม่
-      </Link>
-
       {CATEGORY_GROUPS.map((g) => (
         <div key={g.name} className="flex" onPointerEnter={(e) => hover(e, g.name)} onFocus={() => show(g.name)}>
           <Link
@@ -173,10 +169,6 @@ function MainNav() {
           )}
         </div>
       ))}
-
-      <Link href="/?sort=fair#listings" onPointerEnter={(e) => hover(e, null)} onFocus={() => show(null)} className={NAV_LINK}>
-        ราคาคุ้ม
-      </Link>
     </nav>
   );
 }
@@ -324,11 +316,6 @@ function MobileMenu() {
             </div>
             <nav aria-label="เมนูหลัก" className="page-width flex-1 overflow-y-auto py-4">
               <ul className="flex flex-col">
-                <li>
-                  <Link href="/#listings" onClick={close} className={MENU_ROW}>
-                    มาใหม่
-                  </Link>
-                </li>
                 {CATEGORY_GROUPS.map((g) => (
                   <li key={g.name}>
                     <details className="group">
@@ -355,11 +342,6 @@ function MobileMenu() {
                     </details>
                   </li>
                 ))}
-                <li>
-                  <Link href="/?sort=fair#listings" onClick={close} className={MENU_ROW}>
-                    ราคาคุ้ม
-                  </Link>
-                </li>
               </ul>
               <ul className="mt-4 flex flex-col border-t border-line pt-4">
                 {[
