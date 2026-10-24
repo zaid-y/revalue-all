@@ -65,7 +65,8 @@ export default function VoiceAssistant() {
       else {
         reply = data.reply;
         results = data.results ?? [];
-        if (data.intent === "sell" && data.sell) {
+        // The assistant asks about the item first; go to the sell page once it has enough.
+        if (data.intent === "sell" && data.sell?.ready) {
           try {
             sessionStorage.setItem(VOICE_SELL_KEY, JSON.stringify(data.sell));
             window.dispatchEvent(new Event(VOICE_SELL_KEY));
