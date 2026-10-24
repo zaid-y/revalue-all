@@ -6,6 +6,8 @@ import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
 import { COIN, formatCoins } from "@/lib/walletRules";
 import { newRef } from "@/lib/walletServer";
 
+const QR_MINUTES = 15;
+
 // Buyer starts a purchase: reserve the listing, create the order, then either create a PromptPay
 // charge or pay at once with coins.
 export async function POST(req: Request) {
@@ -96,6 +98,8 @@ export async function POST(req: Request) {
       amount,
       currency: "thb",
       source: { type: "promptpay", amount, currency: "thb" },
+      // Opn's default is 24 hours, which kept items "being bought" all day after an abandoned QR.
+      expires_at: new Date(Date.now() + QR_MINUTES * 60_000).toISOString(),
       description: `ReValue ${order.id}`,
       metadata: { order_id: order.id },
     });

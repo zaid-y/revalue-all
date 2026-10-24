@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { releaseAfterFromNow, releaseOrder, syncOrder, type OrderRow } from "@/lib/orders";
+import { abandonOrder, releaseAfterFromNow, releaseOrder, syncOrder, type OrderRow } from "@/lib/orders";
 import { getAdminSupabase, getServerSupabase } from "@/lib/supabase/server";
 
 async function load(id: string) {
@@ -71,6 +71,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/orders/[id]">) 
       if (!isBuyer || !["held", "shipped"].includes(order.status)) return NextResponse.json({ error: "ทำรายการนี้ไม่ได้" }, { status: 403 });
       if (!reason) return NextResponse.json({ error: "กรุณาเลือกปัญหา" }, { status: 400 });
       return update({ status: "dispute", dispute_reason: reason });
+    }
+    case "cancel": {
+      // The buyer closed the QR without paying; frees the item instead of holding it until the QR expires.
+      if (!isBuyer || order.status !== "awaiting_payment") return NextResponse.json({ error: "ทำรายการนี้ไม่ได้" }, { status: 403 });
+      try {
+        return NextResponse.json({ order: await abandonOrder(admin, order) });
+      } catch (e) {
+        // Couldn't ask Opn whether it was paid: keep the order rather than risk cancelling a paid one.
+        console.error("cancel failed", e);
+        return NextResponse.json({ error: "ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง" }, { status: 502 });
+      }
     }
     default:
       return NextResponse.json({ error: "ไม่รู้จักคำสั่งนี้" }, { status: 400 });

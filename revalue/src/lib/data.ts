@@ -136,7 +136,7 @@ export function useListing(id: string) {
   useEffect(() => {
     queueMicrotask(reload);
   }, [reload]);
-  return listing;
+  return { listing, reload };
 }
 
 // Listings for a set of ids (e.g. the user's saved items). Removed ones are skipped.

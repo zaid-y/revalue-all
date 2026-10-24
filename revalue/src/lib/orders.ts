@@ -43,6 +43,14 @@ export async function cancelOrder(admin: SupabaseClient, order: OrderRow) {
   return updated;
 }
 
+// The buyer closed the PromptPay QR without paying: cancel, so the item is for sale again at once.
+// Opn can't void a PromptPay QR early, so check it wasn't paid a moment ago (then the order is kept),
+// and syncOrder handles a QR that is still paid later.
+export async function abandonOrder(admin: SupabaseClient, order: OrderRow) {
+  const { order: synced } = await syncOrder(admin, order);
+  return synced.status === "awaiting_payment" ? cancelOrder(admin, synced) : synced;
+}
+
 export async function releaseOrder(admin: SupabaseClient, order: OrderRow) {
   const updated = await patch(admin, order, { status: "released", released_at: now() });
   if (updated.status === "released" && order.status !== "released") {
@@ -85,6 +93,23 @@ export async function syncOrder(admin: SupabaseClient, order: OrderRow): Promise
         order = await cancelOrder(admin, order);
       } else {
         qrUrl = promptPayQr(charge);
+      }
+    }
+  }
+
+  // A QR paid after the buyer cancelled. Item still for sale: the order goes ahead as paid.
+  // Sold to someone else meanwhile: the buyer gets the money back, like a refunded dispute.
+  if (order.status === "cancelled" && order.opn_charge_id && !order.paid_at) {
+    const opn = getOpn();
+    const charge = opn ? await opn.charges.retrieve(order.opn_charge_id) : null;
+    if (charge?.status === "successful" && charge.paid) {
+      const paid_at = charge.paid_at ?? now();
+      const { data: again } = await admin.from("listings").update({ status: "reserved" }).eq("id", order.listing_id).eq("status", "active").select("id").maybeSingle();
+      if (again) {
+        order = await patch(admin, order, { status: "held", paid_at });
+      } else {
+        const refunded = await patch(admin, order, { status: "refunded", paid_at });
+        order = refunded.status === "refunded" ? await startPayout(admin, refunded, "buyer") : refunded;
       }
     }
   }

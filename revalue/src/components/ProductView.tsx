@@ -36,6 +36,25 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
     return () => clearInterval(t);
   }, [checkout.orderId, router]);
 
+  // Closing an unpaid QR cancels the order, so the item doesn't stay "being bought" until the QR expires.
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const close = async () => {
+    if (status !== "awaiting_payment") return onClose();
+    setClosing(true);
+    setCloseError(null);
+    const res = await fetch(`/api/orders/${checkout.orderId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel" }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setClosing(false);
+    if (!res.ok) return setCloseError(data.error ?? "ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง");
+    if (data.order?.status === "held") return router.push("/orders"); // paid just before cancelling
+    onClose();
+  };
+
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="pp-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-page p-6 text-center text-fg shadow-[0_24px_60px_rgba(0,0,0,0.25)]">
@@ -62,8 +81,13 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
           {status === "cancelled" && "การชำระเงินหมดเวลาหรือไม่สำเร็จ สินค้ากลับไปขายตามปกติ"}
         </p>
         <p className="text-xs text-fg-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง กด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
-        <button type="button" className="btn-outline w-full" onClick={onClose}>
-          ปิด
+        {closeError && (
+          <p role="alert" className="tone-warn text-sm">
+            {closeError}
+          </p>
+        )}
+        <button type="button" className="btn-outline w-full" onClick={close} disabled={closing}>
+          {status === "awaiting_payment" ? (closing ? "กำลังยกเลิก…" : "ยกเลิก ไม่ซื้อแล้ว") : "ปิด"}
         </button>
       </div>
     </div>
@@ -98,7 +122,7 @@ function PhotoPlaceholder({ size }: { size: number }) {
 export default function ProductView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const listing = useListing(id);
+  const { listing, reload } = useListing(id);
   const { listings: all } = useListings();
   const { user } = useUser();
   const [checkout, setCheckout] = useState<Checkout | null>(null);
@@ -370,7 +394,15 @@ export default function ProductView() {
         )}
       </div>
 
-      {checkout && <PromptPayDialog checkout={checkout} onClose={() => setCheckout(null)} />}
+      {checkout && (
+        <PromptPayDialog
+          checkout={checkout}
+          onClose={() => {
+            setCheckout(null);
+            reload(); // back to "for sale" once the unpaid order is cancelled
+          }}
+        />
+      )}
     </main>
   );
 }
