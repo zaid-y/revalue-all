@@ -23,7 +23,7 @@ import {
 import { formatBaht } from "@/lib/listings";
 import { SUPPORT_TOPICS, type SellerOrder } from "@/lib/sellerRules";
 import { toResizedDataUrl } from "@/lib/image";
-import Breadcrumb from "@/components/Breadcrumb";
+import ChatSidebar from "@/components/ChatSidebar";
 import { Avatar, MockNote, PhotoPicker, StarInput, when } from "@/components/CommunityParts";
 
 const ORDER_LABEL: Record<SellerOrder["status"], { text: string; tone: string }> = {
@@ -417,16 +417,50 @@ function ReviewForm({ actor, order, thread }: { actor: Actor; order: SellerOrder
   );
 }
 
+// Paid → shipped → received, ticked off as the order moves.
+function ShippingSteps({ status }: { status: SellerOrder["status"] }) {
+  const reached = status === "released" ? 3 : status === "shipped" || status === "dispute" ? 2 : status === "held" ? 1 : 0;
+  const steps = ["ชำระเงินแล้ว", "ผู้ขายส่งของ", "ผู้ซื้อได้รับของ"];
+  return (
+    <ol className="flex flex-col">
+      {steps.map((label, i) => {
+        const done = i < reached;
+        const current = i === reached;
+        return (
+          <li key={label} className="flex gap-2 pb-2 last:pb-0">
+            <span className="flex flex-col items-center">
+              <span
+                aria-hidden="true"
+                className={`flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs ${
+                  done ? "bg-inverse text-on-inverse" : current ? "border-2 border-fg" : "border border-line-strong"
+                }`}
+              >
+                {done ? "✓" : i + 1}
+              </span>
+              {i < steps.length - 1 && <span aria-hidden="true" className={`mt-1 h-4 w-px ${done ? "bg-fg" : "bg-line-strong"}`} />}
+            </span>
+            <span className={`text-sm ${done || current ? "font-semibold" : "text-fg-muted"}`}>
+              {label}
+              <span className="sr-only">{done ? " (เสร็จแล้ว)" : current ? " (ขั้นตอนปัจจุบัน)" : ""}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function OrderPanel({ actor, thread, order, reload }: { actor: Actor; thread: Thread; order: SellerOrder | null; reload: () => void }) {
   const role = actor.id === thread.sellerId ? "seller" : "buyer";
   const label = order ? ORDER_LABEL[order.status] : null;
   return (
     <section aria-labelledby="order-title" className="flex flex-col gap-4 rounded-2xl bg-surface p-6">
       <h2 id="order-title" className="type-h3">
-        คำสั่งซื้อ
+        สถานะการส่งของ
       </h2>
       {order && label ? (
         <>
+          <ShippingSteps status={order.status} />
           <p className={`tone-${label.tone} font-semibold`}>{label.text}</p>
           <p className="text-sm text-fg-muted">
             #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
@@ -493,49 +527,31 @@ export default function ChatThread() {
   const order = orderForThread(orders, thread);
 
   return (
-    <main className="page-width flex flex-col gap-6 pt-8 pb-16">
-      <div className="flex flex-col gap-2">
-        <Breadcrumb items={[{ label: "แชต", href: "/chat" }, { label: other }]} />
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={other} size={56} />
-          <div className="flex min-w-0 flex-col">
-            <h1 className="type-h1">{other}</h1>
-            <p className="text-sm text-fg-muted">
-              {selling ? "ผู้ซื้อ" : "ผู้ขาย"}
-              {thread.sample && " · ตัวอย่าง"}
-              {!selling && (
-                <>
-                  {" · "}
-                  <Link href={`/shop/${thread.sellerId}`} className="font-medium text-fg underline underline-offset-2">
-                    ดูร้านค้า
-                  </Link>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid-12 items-start gap-y-6">
-        <aside className="col-span-full flex min-w-0 flex-col gap-4 lg:order-2 lg:col-span-4">
-          <Link href={`/product/${thread.listingId}`} className="flex items-center gap-4 rounded-2xl border border-line p-4 hover:border-fg">
-            {thread.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={thread.photoUrl} alt="" className="h-16 w-16 flex-none rounded-xl object-cover" />
-            ) : (
-              <span aria-hidden="true" className="h-16 w-16 flex-none rounded-xl bg-surface" />
-            )}
-            <span className="flex min-w-0 flex-col">
-              <b className="truncate font-semibold">{thread.listingTitle}</b>
-              <span className="text-sm">฿{formatBaht(thread.listingPrice)}</span>
-            </span>
-          </Link>
-          <OrderPanel actor={actor} thread={thread} order={order} reload={reload} />
-          <MockNote />
+    <main className="page-width pt-6 pb-16">
+      <div className="grid-12 items-stretch gap-y-6 lg:h-[calc(100vh-11rem)] lg:min-h-[560px]">
+        {/* Left: profile, search, recent chats (phones get it on /chat) */}
+        <aside className="hidden min-h-0 lg:col-span-3 lg:flex">
+          <ChatSidebar actor={actor} threads={store.threads} active={thread} />
         </aside>
 
-        <section aria-label={`แชตกับ ${other}`} className="col-span-full flex min-w-0 flex-col gap-4 rounded-2xl border border-line p-4 sm:p-6 lg:col-span-8">
-          <ol role="log" aria-live="polite" aria-label="ข้อความ" className="flex max-h-[60vh] min-h-64 flex-col gap-4 overflow-y-auto">
+        {/* Middle: the conversation */}
+        <section aria-label={`แชตกับ ${other}`} className="col-span-full flex min-h-[70vh] min-w-0 flex-col rounded-3xl border border-line bg-surface lg:col-span-6 lg:min-h-0">
+          <header className="flex items-center gap-2 border-b border-line px-4 py-2">
+            <Link href="/chat" aria-label="กลับไปรายการแชต" className="flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-page lg:hidden">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </Link>
+            <Avatar name={other} size={40} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h1 className="truncate font-semibold">{other}</h1>
+              <p className="truncate text-xs text-fg-muted">
+                {selling ? "ผู้ซื้อ" : "ผู้ขาย"} · {thread.listingTitle}
+                {thread.sample && " · ตัวอย่าง"}
+              </p>
+            </div>
+          </header>
+          <ol role="log" aria-live="polite" aria-label="ข้อความ" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
             {thread.messages.length === 0 && (
               <li className="m-auto max-w-80 text-center text-fg-muted">
                 ทักผู้{selling ? "ซื้อ" : "ขาย"}ได้เลย เช่น ถามสภาพของ วิธีส่ง หรือนัดรับ
@@ -546,8 +562,40 @@ export default function ChatThread() {
             ))}
             <li ref={end} aria-hidden="true" />
           </ol>
-          <Composer thread={thread} me={actor.id} />
+          <div className="px-4 pb-4">
+            <Composer thread={thread} me={actor.id} />
+          </div>
         </section>
+
+        {/* Right: product photo, details, shipping status */}
+        <aside className="col-span-full flex min-h-0 min-w-0 flex-col gap-4 lg:col-span-3 lg:overflow-y-auto">
+          <Link href={`/product/${thread.listingId}`} className="group block overflow-hidden rounded-2xl border border-line bg-surface">
+            {thread.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={thread.photoUrl} alt={thread.listingTitle} className="aspect-[4/3] w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]" />
+            ) : (
+              <span className="flex aspect-[4/3] w-full items-center justify-center text-fg-muted">
+                <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="1" />
+                  <circle cx="9" cy="10" r="2" />
+                  <path d="M21 16l-5-5-8 8" />
+                </svg>
+              </span>
+            )}
+          </Link>
+          <section aria-labelledby="item-title" className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+            <h2 id="item-title" className="text-sm font-semibold text-fg-muted">
+              รายละเอียด
+            </h2>
+            <p className="font-semibold">{thread.listingTitle}</p>
+            <p className="text-2xl font-bold tabular-nums">฿{formatBaht(thread.listingPrice)}</p>
+            <Link href={`/product/${thread.listingId}`} className="inline-flex min-h-11 items-center self-start text-sm font-semibold underline underline-offset-2">
+              ดูหน้าสินค้า
+            </Link>
+          </section>
+          <OrderPanel actor={actor} thread={thread} order={order} reload={reload} />
+          <MockNote />
+        </aside>
       </div>
     </main>
   );
