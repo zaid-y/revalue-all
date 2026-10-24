@@ -121,54 +121,63 @@ function MainNav() {
       }}
       className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
     >
-      {CATEGORY_GROUPS.map((g) => (
-        <div key={g.name} className="flex">
-          {/* Click to open the list; the panel's own link goes to the group page. */}
-          <button
-            type="button"
-            data-group={g.name}
-            aria-expanded={open === g.name}
-            onClick={() => setOpen(open === g.name ? null : g.name)}
-            className={`${NAV_LINK} cursor-pointer ${open === g.name ? "underline" : ""}`}
-          >
-            {g.name}
-          </button>
-          {open === g.name && (
-            <div className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)] xl:left-1/2 xl:right-auto xl:w-screen xl:-translate-x-1/2">
-              <div className="page-width flex flex-wrap justify-center gap-x-8 gap-y-8 pt-8 pb-12">
-                <Link href={`/?group=${encodeURIComponent(g.name)}#listings`} onClick={() => setOpen(null)} className="basis-full text-center text-base font-semibold underline underline-offset-2">
+      {CATEGORY_GROUPS.map((g, gi) => {
+        // A dropdown card under its own tab: one column per category (up to 3), groups on the
+        // right half open towards the left so the card stays on screen.
+        const cols = Math.min(3, g.categories.length);
+        const alignRight = gi >= CATEGORY_GROUPS.length / 2;
+        return (
+          <div key={g.name} className="relative flex">
+            {/* Click to open the list; the panel's own link goes to the group page. */}
+            <button
+              type="button"
+              data-group={g.name}
+              aria-expanded={open === g.name}
+              onClick={() => setOpen(open === g.name ? null : g.name)}
+              className={`${NAV_LINK} cursor-pointer ${open === g.name ? "underline decoration-accent decoration-[3px]" : ""}`}
+            >
+              {g.name}
+            </button>
+            {open === g.name && (
+              <div
+                className={`absolute top-full z-30 rounded-b-2xl border border-t-0 border-line border-b-[3px] border-b-accent bg-page p-6 shadow-[0_16px_32px_rgba(0,0,0,0.12)] ${alignRight ? "right-0" : "left-0"}`}
+                style={{ width: `min(${cols * 216 + 48}px, calc(100vw - 32px))` }}
+              >
+                <div className="gap-8" style={{ columnCount: cols }}>
+                  {g.categories.map((c) => (
+                    <div key={c} className="mb-6 break-inside-avoid">
+                      <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="font-semibold text-fg hover:underline">
+                        {c}
+                      </Link>
+                      <ul className="mt-2 flex flex-col">
+                        {categoryExamples(c).map((ex) => (
+                          <li key={ex}>
+                            <Link
+                              href={`/?q=${encodeURIComponent(ex)}#listings`}
+                              onClick={() => setOpen(null)}
+                              className="inline-flex min-h-8 items-center text-sm text-fg-muted hover:text-fg"
+                            >
+                              {ex}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <Link
+                  href={`/?group=${encodeURIComponent(g.name)}#listings`}
+                  onClick={() => setOpen(null)}
+                  className="flex min-h-11 items-center gap-2 border-t border-line pt-4 text-sm font-semibold hover:underline"
+                >
                   ดูทั้งหมดใน{g.name}
+                  <span aria-hidden="true">→</span>
                 </Link>
-                {g.categories.map((c) => (
-                  <div key={c} className="min-w-[140px]">
-                    <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="font-semibold hover:underline">
-                      {c}
-                    </Link>
-                    <ul className="mt-4 flex flex-col gap-2">
-                      {categoryExamples(c).map((ex) => (
-                        <li key={ex}>
-                          <Link
-                            href={`/?q=${encodeURIComponent(ex)}#listings`}
-                            onClick={() => setOpen(null)}
-                            className="text-base text-fg-muted hover:text-fg"
-                          >
-                            {ex}
-                          </Link>
-                        </li>
-                      ))}
-                      <li>
-                        <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="text-base text-fg-muted underline underline-offset-2 hover:text-fg">
-                          ดูทั้งหมด
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-                ))}
               </div>
-            </div>
-          )}
-        </div>
-      ))}
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }
