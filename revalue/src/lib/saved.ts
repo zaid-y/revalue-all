@@ -7,6 +7,7 @@ import { getSupabase } from "./supabase/client";
 // page reads the same data without its own database query.
 let saved = new Set<string>();
 let loadedFor: string | null = null;
+let fetchedFor: string | null = null; // set once the list has actually arrived
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -21,6 +22,7 @@ async function load(userId: string) {
   loadedFor = userId;
   const { data } = await supabase.from("favorites").select("listing_id");
   saved = new Set((data ?? []).map((r) => r.listing_id as string));
+  fetchedFor = userId;
   emit();
 }
 
@@ -29,6 +31,7 @@ export function useSavedIds(userId: string | undefined): Set<string> {
     if (userId) load(userId);
     else if (loadedFor) {
       loadedFor = null;
+      fetchedFor = null;
       saved = new Set();
       emit();
     }
@@ -57,4 +60,13 @@ export async function toggleSaved(listingId: string): Promise<void> {
     emit();
     throw new Error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
   }
+}
+
+// True once the signed-in user's saved list has loaded (so pages don't flash "nothing saved" first).
+export function useSavedLoaded(userId: string | undefined): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => Boolean(userId) && fetchedFor === userId,
+    () => false,
+  );
 }

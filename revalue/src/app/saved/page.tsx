@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ListingCard, { ListingCardSkeleton } from "@/components/ListingCard";
 import { useListings, useListingsByIds, useUser } from "@/lib/data";
-import { useSavedIds } from "@/lib/saved";
+import { useSavedIds, useSavedLoaded } from "@/lib/saved";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
 
@@ -30,7 +30,10 @@ function SlimNotice({ title, text, href, action }: { title: string; text: string
 export default function SavedPage() {
   const { user, ready } = useUser();
   const ids = useSavedIds(user?.id);
-  const listings = useListingsByIds([...ids]);
+  const savedLoaded = useSavedLoaded(user?.id);
+  const byIds = useListingsByIds([...ids]);
+  // Still loading until both the saved list and its listings are in.
+  const listings = savedLoaded ? byIds : null;
   // Keep the order fixed and drop an item as soon as its heart is turned off.
   const shown = (listings ?? []).filter((l) => ids.has(l.id));
   const { listings: all } = useListings();

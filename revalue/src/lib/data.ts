@@ -147,24 +147,29 @@ export function useListing(id: string) {
 }
 
 // Listings for a set of ids (e.g. the user's saved items). Removed ones are skipped.
+// Null while the current set of ids is still loading (not the previous set's result).
 export function useListingsByIds(ids: string[]) {
-  const [listings, setListings] = useState<Listing[] | null>(null);
-  const key = [...ids].sort().join(",");
+  const [result, setResult] = useState<{ key: string; listings: Listing[] } | null>(null);
+  const key = [...new Set(ids)].sort().join(",");
   useEffect(() => {
     const supabase = getSupabase();
     if (!supabase) return;
     if (!key) {
-      queueMicrotask(() => setListings([]));
+      queueMicrotask(() => setResult({ key, listings: [] }));
       return;
     }
+    let live = true;
     supabase
       .from("listings")
       .select(LISTING_COLUMNS)
       .in("id", key.split(","))
       .neq("status", "removed")
-      .then(({ data }) => setListings(((data ?? []) as unknown as ListingRow[]).map(toListing)));
+      .then(({ data }) => live && setResult({ key, listings: ((data ?? []) as unknown as ListingRow[]).map(toListing) }));
+    return () => {
+      live = false;
+    };
   }, [key]);
-  return listings;
+  return result && result.key === key ? result.listings : null;
 }
 
 // The signed-in seller's own listings, including reserved and sold ones.
