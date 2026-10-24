@@ -34,7 +34,6 @@ connected), `lib/data.ts` (listings, profiles).
 ## Open items
 
 **Frontend (can be done here):**
-- Header: the centred category row sits ~8 px left of true centre at ≥1280 px.
 - Check on the live site with a real account: the `/sell` gate for unverified users, and the voice
   assistant's listening view (needs a microphone).
 - "กำลังพิมพ์…" (typing) in chat needs realtime from the backend first.
