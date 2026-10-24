@@ -154,11 +154,11 @@ export class AIBusyError extends Error {}
 // Used when no Claude key is set, or when Claude rejects the key or has no credit.
 // The free tier allows about 5 requests per minute *per model*, so each task tries a
 // second model when the first is busy, doubling capacity.
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
-const GEMINI_LITE_MODEL = process.env.GEMINI_LITE_MODEL || "gemini-flash-lite-latest";
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+export const GEMINI_LITE_MODEL = process.env.GEMINI_LITE_MODEL || "gemini-flash-lite-latest";
 // Photo scans only: about as good as the main model on our test photos, with its own free daily quota
 // (each model allows ~20 free requests a day), so scans reach Flash-Lite only after both run out.
-const GEMINI_BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash";
+export const GEMINI_BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash";
 
 let gemini: GoogleGenAI | null = null;
 function getGemini() {
@@ -176,7 +176,7 @@ function jsonSchema(schema: z.ZodType) {
 type GeminiContents = Parameters<GoogleGenAI["models"]["generateContent"]>[0]["contents"];
 
 // Tries each model in order, moving on only when one is busy (quota or overload).
-async function geminiJson<T>(models: string[], schema: z.ZodType<T>, contents: GeminiContents, system?: string, thinkingLevel?: ThinkingLevel): Promise<T> {
+export async function geminiJson<T>(models: string[], schema: z.ZodType<T>, contents: GeminiContents, system?: string, thinkingLevel?: ThinkingLevel): Promise<T> {
   let last: Error = new AIBusyError("AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
   for (const model of models) {
     try {

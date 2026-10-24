@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const PAGES = [
+  { href: "/admin/ai", label: "หัวหน้า AI" },
   { href: "/admin/products", label: "สินค้าทั้งหมด" },
   { href: "/admin/disputes", label: "เคสข้อพิพาท" },
   { href: "/admin/wallet", label: "เติม-ถอนคอยน์" },
