@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useNotifications } from "@/lib/community";
+import { useNotifications, useVerified } from "@/lib/community";
+import { useIsAdmin, useUser } from "@/lib/data";
 import { NotifyDot } from "./CommunityParts";
 
 const ITEMS = [
@@ -10,20 +11,26 @@ const ITEMS = [
   { href: "/saved", label: "ที่บันทึก", icon: <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" /> },
   { href: "/sell", label: "ลงขาย", icon: null },
   { href: "/orders", label: "คำสั่งซื้อ", icon: <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></> },
-  { href: "/my-listings", label: "ของฉัน", icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></> },
 ];
+const MINE = { href: "/my-listings", label: "ของฉัน", icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></> };
+const CHAT = { href: "/chat", label: "แชต", icon: <path d="M4 5h16v11H9l-5 4z" /> };
 
 // Phone-only tab bar: thumbs reach the bottom of the screen, not a header that wraps into three rows.
 export default function BottomNav() {
   const pathname = usePathname();
   const notes = useNotifications();
+  const { user } = useUser();
+  const isAdmin = useIsAdmin();
+  const { verified, ready } = useVerified(user?.id);
+  // "ของฉัน" (my listings) is for verified sellers; everyone else gets chat in that spot.
+  const items = [...ITEMS, user && ready && (verified || isAdmin) ? MINE : CHAT];
   return (
     <nav
       aria-label="เมนูด้านล่าง"
       className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-line bg-[var(--header-bg)] pt-2 backdrop-blur-md md:hidden"
       style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
     >
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         if (!item.icon) {
           return (
@@ -52,6 +59,7 @@ export default function BottomNav() {
             </svg>
             {item.label}
             {item.href === "/orders" && notes.orders && <NotifyDot label="มีคำสั่งซื้อรอคุณดำเนินการ" className="top-0 right-3" />}
+            {item.href === "/chat" && notes.chat && <NotifyDot label="มีข้อความใหม่" className="top-0 right-3" />}
           </Link>
         );
       })}

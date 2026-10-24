@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useIsAdmin } from "@/lib/data";
+import { useIsAdmin, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
 import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
 import { NotifyDot } from "./CommunityParts";
-import { useNotifications } from "@/lib/community";
+import { useNotifications, useVerified } from "@/lib/community";
 
 function SearchForm() {
   const router = useRouter();
@@ -207,6 +207,10 @@ const MENU_SUBROW = "flex min-h-12 items-center text-lg hover:underline";
 // Rendered into <body> so it covers the bottom tab bar too. Escape or ✕ closes it; Tab stays inside.
 function MobileMenu() {
   const isAdmin = useIsAdmin();
+  const { user } = useUser();
+  const { verified, ready: verifyReady } = useVerified(user?.id);
+  // Same rule as the account menu: seller pages only once verified.
+  const seller = Boolean(user) && verifyReady && (verified || isAdmin);
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -300,11 +304,11 @@ function MobileMenu() {
                   ["/sell", "ลงขาย"],
                   ["/chat", "แชต"],
                   ["/orders", "คำสั่งซื้อ"],
-                  ["/seller", "ร้านของฉัน"],
-                  ...(isAdmin ? [] : [["/seller/verify", "ยืนยันตัวตนผู้ขาย"]]),
+                  ...(seller ? [["/seller", "ร้านของฉัน"]] : []),
+                  ...(seller || !verifyReady ? [] : [["/seller/verify", "ยืนยันตัวตนผู้ขาย"]]),
                   ["/wallet", "กระเป๋าคอยน์"],
                   ["/saved", "ที่บันทึกไว้"],
-                  ["/my-listings", "ประกาศของฉัน"],
+                  ...(seller ? [["/my-listings", "ประกาศของฉัน"]] : []),
                   ["/settings", "ตั้งค่า"],
                   ...(isAdmin ? [["/admin", "ผู้ดูแลระบบ"]] : []),
                   ["/terms", "ข้อตกลงและการคืนเงิน"],

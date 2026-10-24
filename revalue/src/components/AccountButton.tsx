@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { useStaff, useUser } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
-import { useNotifications } from "@/lib/community";
+import { useNotifications, useVerified } from "@/lib/community";
 import { NotifyDot } from "./CommunityParts";
 
 export default function AccountButton() {
   const { user, ready } = useUser();
   const { admin: isAdmin, head: isHead } = useStaff();
   const notes = useNotifications();
+  // Seller pages only for verified sellers (staff count as verified); hidden while still checking.
+  const { verified, ready: verifyReady } = useVerified(user?.id);
+  const seller = verifyReady && (verified || isAdmin);
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
   const supabase = getSupabase();
@@ -45,17 +48,21 @@ export default function AccountButton() {
       </summary>
       <div onClick={close} className="absolute right-0 z-30 mt-2 flex w-56 flex-col gap-1 rounded-2xl border border-line bg-page p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
         <p className="truncate px-4 py-2 text-xs text-fg-muted">{user.email}</p>
-        <Link href="/my-listings" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
-          ประกาศของฉัน
-        </Link>
+        {seller && (
+          <Link href="/my-listings" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+            ประกาศของฉัน
+          </Link>
+        )}
         <Link href="/saved" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           ที่บันทึกไว้
         </Link>
-        <Link href="/seller" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
-          ร้านของฉัน
-        </Link>
-        {/* Staff are verified automatically, so they don't need the request form. */}
-        {!isAdmin && (
+        {seller && (
+          <Link href="/seller" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+            ร้านของฉัน
+          </Link>
+        )}
+        {/* Only for people who aren't verified yet (staff are verified automatically). */}
+        {verifyReady && !seller && (
           <Link href="/seller/verify" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
             ยืนยันตัวตนผู้ขาย
           </Link>
