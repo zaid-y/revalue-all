@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { fromBox2d } from "./box";
 import { pcmToWav } from "./wav";
+import { checkPrices } from "./pricing";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
 
@@ -37,6 +38,7 @@ export const DetectedItemSchema = z.object({
   category: categoryEnum,
   condition: z.enum(["ดีมาก", "ดี", "พอใช้"]),
   description: z.string().describe("คำอธิบายประกาศ 1-2 ประโยค ภาษาไทย บอกตำหนิที่เห็นตามจริง"),
+  newPrice: z.number().int().describe("ราคาซื้อของใหม่ในไทยตอนนี้ของรุ่นนี้เป็นบาท ถ้าเลิกขายแล้วใช้รุ่นใกล้เคียงที่ยังขายอยู่"),
   priceFast: z.number().int().describe("ราคาบาทที่น่าจะขายออกเร็ว"),
   priceMid: z.number().int().describe("ราคาบาทที่สมดุล"),
   priceHigh: z.number().int().describe("ราคาบาทสูงสุดที่ยังสมเหตุสมผล"),
@@ -61,6 +63,7 @@ const GeminiAnalyzeSchema = z.object({
 const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งราคาของมือสองในตลาดประเทศไทย สำหรับนักศึกษาที่อยากขายของที่ไม่ได้ใช้แล้ว
 ดูรูปนี้ แล้วแยกสิ่งของทุกชิ้นที่ขายต่อได้ (ไม่เกิน 12 ชิ้น) ข้ามสิ่งที่เป็นเฟอร์นิเจอร์ติดห้องหรือมองไม่ชัด
 สำหรับแต่ละชิ้น ประเมินราคามือสองเป็นเงินบาท ตามราคาที่น่าจะขายได้จริงในไทย (ไม่ใช่ราคาตั้งขาย) โดยให้ priceFast <= priceMid <= priceHigh
+คิดราคามือสองจากราคาใหม่ (newPrice) เสมอ: ดูว่าของใหม่รุ่นนี้ขายในไทยเท่าไหร่ แล้วลดตามสภาพ อายุ และความต้องการในตลาด ราคามือสองต้องต่ำกว่าราคาใหม่ (ยกเว้นของสะสม นาฬิกา เครื่องประดับที่ราคาขึ้นได้)
 ถ้าไม่แน่ใจรุ่นหรือสภาพ ให้ confidence เป็น low และอย่าเดาราคาสูงเกินจริง
 เขียน title และ description เป็นภาษาไทยที่เป็นธรรมชาติ บอกตำหนิที่เห็นตามจริง และอย่าอ้างสิ่งที่ดูจากรูปไม่ได้ เช่น "ใช้งานได้ปกติ" หรือ "แบตดี" ถ้าจำเป็นให้เขียนว่า "ผู้ขายควรระบุสภาพการใช้งาน"
 ถ้าอ่านยี่ห้อ รุ่น หรือชื่อหนังสือจากรูปได้ ให้ใส่ในชื่อประกาศ เพราะช่วยให้ผู้ซื้อค้นเจอ
@@ -238,7 +241,8 @@ export async function analyzePhoto(base64: string, mediaType: "image/jpeg" | "im
   const key = createHash("sha256").update(base64).digest("hex");
   const cached = scanCache.get(key);
   if (cached) return cached;
-  const items = await analyzeFresh(base64, mediaType);
+  // The AI's used price, checked against the new price it named (see pricing.ts).
+  const items = (await analyzeFresh(base64, mediaType)).map((it) => ({ ...it, ...checkPrices(it) }));
   if (scanCache.size >= 300) scanCache.delete(scanCache.keys().next().value!);
   scanCache.set(key, items);
   return items;
