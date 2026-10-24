@@ -545,3 +545,34 @@ body {
     animation: none;
   }
 }
+
+/* Seller hub (/seller): dark purple with gold highlights. Overrides the theme tokens so every
+   component on the page follows. WCAG AA checked: fg >= 14:1, fg-muted >= 7.4:1,
+   gold >= 8.8:1, tone-* >= 6.9:1, line-strong >= 3.09:1 on page, surface and surface-strong. */
+.hub-scope {
+  --page: #110b22;
+  --header-bg: #110b22;
+  --fg: #f4f0ff;
+  --fg-muted: #b9acdc;
+  --line: rgba(244, 240, 255, 0.1);
+  --line-strong: #7563ab;
+  --surface: #1c1238;
+  --surface-strong: #271a4c;
+  --inverse: #f4f0ff;
+  --on-inverse: #110b22;
+  --accent: #f5b931;
+  --tone-fair: #5ee0a0;
+  --tone-high: #ffb547;
+  --tone-warn: #ff8a8a;
+  --focus: #f5b931;
+  --field-bg: #160e2e;
+  --field-border: #7563ab;
+  background: var(--page);
+  color: var(--fg);
+}
+.hub-cover {
+  background:
+    radial-gradient(120% 140% at 85% 0%, #f5a3c7 0%, transparent 40%),
+    radial-gradient(90% 120% at 55% 10%, #b012b8 0%, transparent 55%),
+    linear-gradient(110deg, #3a1d7a 0%, #6d2bb5 35%, #a715b4 65%, #e05aa8 100%);
+}

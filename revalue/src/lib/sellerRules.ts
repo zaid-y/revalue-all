@@ -69,6 +69,14 @@ export const PAYOUT_LABEL: Record<PayoutStatus | "none", { text: string; tone: "
   none: { text: "รอเริ่มโอน", tone: "neutral" },
 };
 
+// Seller level from completed sales, shown on the seller hub.
+export function sellerLevel(sales: number): string {
+  if (sales >= 20) return "โกลด์";
+  if (sales >= 5) return "ซิลเวอร์";
+  if (sales >= 1) return "บรอนซ์";
+  return "ผู้ขายใหม่";
+}
+
 // ─── Ratings ────────────────────────────────────────────────────────────────
 
 export type RatingSummary = { count: number; average: number; byStar: [number, number, number, number, number] };

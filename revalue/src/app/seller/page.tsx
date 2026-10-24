@@ -1,51 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useActor, useOrders, useVerified } from "@/lib/community";
-import { useMyListings } from "@/lib/data";
+import { useEffect, useRef, useState } from "react";
+import { ratingFor, useActor, useCommunity, useOrders, useVerified } from "@/lib/community";
+import { useListingsByIds, useMyListings } from "@/lib/data";
+import { toResizedDataUrl } from "@/lib/image";
 import { formatBaht } from "@/lib/listings";
-import { PAYOUT_LABEL, PENDING, sellerSummary, type SellerOrder } from "@/lib/sellerRules";
-import Breadcrumb from "@/components/Breadcrumb";
-import { MockNote, VerifiedBadge, day } from "@/components/CommunityParts";
+import { useSavedIds } from "@/lib/saved";
+import { PAYOUT_LABEL, PENDING, sellerLevel, sellerSummary, type SellerOrder } from "@/lib/sellerRules";
+import { Avatar, MockNote, Stars, VerifiedBadge, day } from "@/components/CommunityParts";
 
-type Tab = "unsold" | "sold" | "pending" | "payouts";
+type Tab = "dashboard" | "listings" | "payout" | "purchases" | "saved" | "reviews";
+type Sub = "orders" | "sold" | "payouts";
 
-const ORDER_STATUS: Partial<Record<SellerOrder["status"], string>> = {
-  held: "ผู้ซื้อจ่ายแล้ว · รอคุณส่งของ",
-  shipped: "ส่งแล้ว · รอผู้ซื้อยืนยันรับ",
-  dispute: "มีเคส · ทีมงานกำลังตรวจ",
+const TABS: { id: Tab; label: string }[] = [
+  { id: "listings", label: "รายการของฉัน" },
+  { id: "dashboard", label: "แดชบอร์ด" },
+  { id: "payout", label: "ตัวเลือกการรับเงิน" },
+  { id: "purchases", label: "การซื้อของฉัน" },
+  { id: "saved", label: "รายการโปรดของฉัน" },
+  { id: "reviews", label: "รีวิวของฉัน" },
+];
+
+const ORDER_STATUS: Partial<Record<SellerOrder["status"], { text: string; tone: string }>> = {
+  awaiting_payment: { text: "รอชำระเงิน", tone: "neutral" },
+  held: { text: "ผู้ซื้อจ่ายแล้ว · รอส่งของ", tone: "high" },
+  shipped: { text: "ส่งแล้ว · รอยืนยันรับ", tone: "high" },
+  dispute: { text: "มีเคส · ทีมงานกำลังตรวจ", tone: "warn" },
+  released: { text: "สำเร็จ", tone: "fair" },
+  refunded: { text: "คืนเงินแล้ว", tone: "neutral" },
+  cancelled: { text: "ยกเลิก", tone: "neutral" },
 };
 
 const baht = (n: number) => `฿${formatBaht(n)}`;
 
-function Tile({ label, value, note, strong }: { label: string; value: string; note?: string; strong?: boolean }) {
+// ─── Small pieces ───────────────────────────────────────────────────────────
+
+const Icon = ({ d }: { d: string }) => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+const ICON = {
+  hold: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+  transfer: "M4 7h13l-3-3M20 17H7l3 3",
+  total: "M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.6 5 3.2 5 1.4 5 3.3-2.2 3-5 3-5-1.1-5-3",
+  paid: "M5 12l4 4 10-10",
+  bell: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
+  camera: "M4 7h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+};
+
+// Overview tile with faint bars in the corner, like a chart.
+function Tile({ icon, label, value, gold, note }: { icon: string; label: string; value: string; gold?: boolean; note?: string }) {
   return (
-    <div className={`flex flex-col gap-1 rounded-2xl p-6 ${strong ? "bg-inverse text-on-inverse" : "bg-surface"}`}>
-      <dt className={`text-sm ${strong ? "text-on-inverse/80" : "text-fg-muted"}`}>{label}</dt>
-      <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
-      {note && <dd className={`text-sm ${strong ? "text-on-inverse/80" : "text-fg-muted"}`}>{note}</dd>}
+    <div className="relative flex flex-col gap-2 overflow-hidden rounded-2xl bg-surface p-6">
+      <dt className="flex items-center gap-2 text-sm text-fg-muted">
+        <span className={gold ? "text-accent" : "text-fg"}>
+          <Icon d={icon} />
+        </span>
+        {label}
+      </dt>
+      <dd className={`text-3xl font-bold tabular-nums ${gold ? "text-accent" : ""}`}>{value}</dd>
+      {note && <dd className="text-sm text-fg-muted">{note}</dd>}
+      <span aria-hidden="true" className="absolute right-6 bottom-0 flex items-end gap-2 opacity-25">
+        {[40, 24, 32, 16, 28].map((h, i) => (
+          <span key={i} className="w-4 rounded-t bg-surface-strong" style={{ height: h }} />
+        ))}
+      </span>
     </div>
   );
 }
 
-function VerifyBanner({ userId }: { userId: string }) {
-  const { verified, request } = useVerified(userId);
-  if (verified) return null;
-  const text =
-    request?.status === "pending"
-      ? "ส่งเอกสารยืนยันตัวตนแล้ว · ทีมงานตรวจภายใน 1 วันทำการ"
-      : request?.status === "rejected"
-        ? `ยืนยันตัวตนไม่ผ่าน: ${request.reason ?? "เอกสารไม่ชัด"} · ส่งใหม่ได้`
-        : "ยืนยันตัวตนด้วยบัตรประชาชน เพื่อเปิดหน้าร้าน และให้ผู้ซื้อเห็นป้าย “ยืนยันตัวตนแล้ว”";
+function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-line-strong p-6">
-      <p className={`flex-[1_1_280px] ${request?.status === "rejected" ? "tone-warn font-semibold" : ""}`}>{text}</p>
-      {request?.status !== "pending" && (
-        <Link href="/seller/verify" className="btn-solid">
-          {request ? "ส่งเอกสารใหม่" : "ยืนยันตัวตน"}
-        </Link>
-      )}
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
+      <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent">
+        <Icon d="M4 7h16v12H4zM8 7V5h8v2M4 12h16" />
+      </span>
+      <p className="type-h3">{title}</p>
+      {children}
     </div>
   );
 }
@@ -64,103 +99,314 @@ function OrderRow({ o, right }: { o: SellerOrder; right: React.ReactNode }) {
   );
 }
 
-export default function SellerDashboard() {
+function StatusRight({ o }: { o: SellerOrder }) {
+  const st = ORDER_STATUS[o.status];
+  return (
+    <span className="flex flex-col items-end">
+      <b className="tabular-nums">{baht(o.amount)}</b>
+      {st && <span className={`tone-${st.tone} text-sm`}>{st.text}</span>}
+    </span>
+  );
+}
+
+// Underlined tabs that scroll sideways on phones.
+function TabBar<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="no-scrollbar -mb-px flex gap-2 overflow-x-auto">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={`min-h-12 flex-none border-b-2 px-4 text-sm font-semibold whitespace-nowrap transition-colors ${
+            value === t.id ? "border-accent text-accent" : "border-transparent text-fg-muted hover:text-fg"
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Cover photo: kept in this browser for now (no storage bucket for covers yet).
+function useCover(userId: string | undefined) {
+  const key = userId ? `revalue.hubCover.${userId}` : null;
+  const [cover, setCover] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    try {
+      queueMicrotask(() => setCover(localStorage.getItem(key)));
+    } catch {}
+  }, [key]);
+  const save = (v: string | null) => {
+    setCover(v);
+    if (!key) return;
+    try {
+      if (v) localStorage.setItem(key, v);
+      else localStorage.removeItem(key);
+    } catch {}
+  };
+  return [cover, save] as const;
+}
+
+// ─── Page ───────────────────────────────────────────────────────────────────
+
+export default function SellerHub() {
   const { actor, ready } = useActor();
   const { orders } = useOrders(actor);
   const { listings } = useMyListings(actor && !actor.demo ? actor.id : undefined);
-  const { verified } = useVerified(actor?.id);
-  const [tab, setTab] = useState<Tab>("unsold");
+  const { verified, request } = useVerified(actor?.id);
+  const { reviews } = useCommunity();
+  const savedIds = useSavedIds(actor && !actor.demo ? actor.id : undefined);
+  const saved = useListingsByIds([...savedIds]);
+  const [cover, setCover] = useCover(actor?.id);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const [sub, setSub] = useState<Sub>("orders");
 
-  if (!ready) return <main className="page-width min-h-[60vh] pt-8" />;
+  if (!ready) return <div className="hub-scope min-h-[70vh]" />;
   if (!actor)
     return (
-      <main className="page-width flex flex-col items-center gap-4 py-16 text-center">
-        <h1 className="type-h1">ร้านของฉัน</h1>
-        <p className="text-fg-muted">เข้าสู่ระบบเพื่อดูยอดขายและจัดการร้าน</p>
-        <Link href="/login?next=/seller" className="btn-solid">
-          เข้าสู่ระบบ
-        </Link>
-      </main>
+      <div className="hub-scope">
+        <main className="page-width flex min-h-[60vh] flex-col items-center justify-center gap-4 py-16 text-center">
+          <h1 className="type-h1">ร้านของฉัน</h1>
+          <p className="text-fg-muted">เข้าสู่ระบบเพื่อดูยอดขายและจัดการร้าน</p>
+          <Link href="/login?next=/seller" className="btn-solid">
+            เข้าสู่ระบบ
+          </Link>
+        </main>
+      </div>
     );
 
   const selling = (orders ?? []).filter((o) => o.seller_id === actor.id);
+  const buying = (orders ?? []).filter((o) => o.buyer_id === actor.id);
   const s = sellerSummary(selling);
-  const unsold = (listings ?? []).filter((l) => (l.status ?? "active") === "active" || l.status === "reserved");
   const pending = selling.filter((o) => PENDING.includes(o.status));
-  const TABS: { id: Tab; label: string }[] = [
-    { id: "unsold", label: `ยังขายไม่ได้ (${unsold.length})` },
-    { id: "sold", label: `ขายออกแล้ว (${s.soldCount})` },
-    { id: "pending", label: `รอดำเนินการ (${s.pendingCount})` },
-    { id: "payouts", label: `ประวัติการโอนเงิน (${s.payouts.length})` },
-  ];
+  const unsold = (listings ?? []).filter((l) => (l.status ?? "active") === "active" || l.status === "reserved");
+  const mine = reviews.filter((r) => r.sellerId === actor.id);
+  const rating = ratingFor(reviews, actor.id);
 
   return (
-    <main className="page-width flex flex-col gap-8 pt-8 pb-16">
-      <div className="flex flex-col gap-2">
-        <Breadcrumb items={[{ label: "ร้านของฉัน" }]} />
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="type-h1">ร้านของฉัน</h1>
-            <VerifiedBadge verified={verified} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/shop/${actor.id}`} className="btn-outline">
-              ดูหน้าร้าน
-            </Link>
-            <Link href="/sell" className="btn-solid">
-              + ลงขาย
-            </Link>
-          </div>
+    <div className="hub-scope pb-16">
+      {/* Cover */}
+      <div
+        className="hub-cover relative h-40 bg-cover bg-center md:h-48"
+        style={cover ? { backgroundImage: `linear-gradient(rgba(17,11,34,0.25), rgba(17,11,34,0.25)), url(${cover})` } : undefined}
+      >
+        <div className="page-width flex justify-end gap-2 pt-4">
+          <input
+            ref={coverInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) setCover(await toResizedDataUrl(f, 1600));
+            }}
+          />
+          <button type="button" onClick={() => coverInput.current?.click()} className="flex min-h-11 items-center gap-2 rounded-xl bg-black/35 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-black/50">
+            <Icon d={ICON.camera} />
+            {cover ? "เปลี่ยนรูปปก" : "เพิ่มรูปปก"}
+          </button>
+          <Link href="/settings" className="flex min-h-11 items-center gap-2 rounded-xl bg-black/35 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-black/50">
+            <Icon d={ICON.edit} />
+            แก้ไขโปรไฟล์
+          </Link>
         </div>
       </div>
 
-      <VerifyBanner userId={actor.id} />
-
-      <section aria-labelledby="money-title" className="flex flex-col gap-4">
-        <h2 id="money-title" className="type-h2">
-          สรุปยอด
-        </h2>
-        {orders === null ? (
-          <div className="min-h-40" />
-        ) : (
-          <>
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Tile strong label="ขายสำเร็จทั้งหมด" value={baht(s.soldTotal)} note={`${s.soldCount} ชิ้น`} />
-              <Tile label="โอนเข้าบัญชีแล้ว" value={baht(s.paidOut)} />
-              <Tile label="รอโอนเข้าบัญชี" value={baht(s.transferring)} note="โอนให้อัตโนมัติ 1–2 วันทำการ" />
-              <Tile label="รอดำเนินการ" value={baht(s.pendingTotal)} note={`${s.pendingCount} ชิ้น · เงินยังถูกกักไว้`} />
-            </dl>
-            <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border p-4 text-sm ${s.balanced ? "border-line" : "border-tone-warn"}`}>
-              <b className={s.balanced ? "tone-fair" : "tone-warn"}>{s.balanced ? "✓ ยอดตรงกัน" : "ยอดไม่ตรง"}</b>
-              <span className="tabular-nums">
-                ขายสำเร็จ {baht(s.soldTotal)} = โอนแล้ว {baht(s.paidOut)} + รอโอน {baht(s.transferring)}
+      <main className="page-width relative -mt-16 flex flex-col gap-8 md:-mt-20">
+        {/* Profile card + tabs */}
+        <section aria-label="โปรไฟล์ร้าน" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.35)]">
+          <div className="flex flex-wrap items-start gap-6 p-6">
+            <span className="rounded-full bg-[linear-gradient(135deg,#a855f7,#ec4899,#f5b931)] p-[3px]">
+              <span className="block rounded-full bg-surface p-1">
+                <Avatar name={actor.name} size={80} />
               </span>
-              {!s.balanced && <span className="tone-warn">แจ้งทีมซัพพอร์ตจากแชตของคำสั่งซื้อนั้น</span>}
-              <span className="text-fg-muted">ทุกตัวเลขคำนวณจากคำสั่งซื้อจริง เงินขายของโอนเข้าบัญชีอัตโนมัติ ไม่ต้องกดถอน</span>
+            </span>
+            <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <h1 className="type-h2">{actor.name}</h1>
+                <span className="flex items-center gap-1 font-semibold text-accent">
+                  <span className="sr-only">คะแนนร้าน </span>
+                  {rating.count ? rating.average.toFixed(1) : "0.0"}
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+                    <path fill="currentColor" d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" />
+                  </svg>
+                </span>
+                <VerifiedBadge verified={verified} />
+              </div>
+              <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <div className="flex gap-1">
+                  <dt className="text-fg-muted">ระดับผู้ขาย:</dt>
+                  <dd className="font-semibold">{sellerLevel(s.soldCount)}</dd>
+                </div>
+                <div className="flex gap-1">
+                  <dt className="text-fg-muted">สินค้าทั้งหมด:</dt>
+                  <dd className="font-semibold tabular-nums">{actor.demo ? "-" : (listings?.length ?? 0)}</dd>
+                </div>
+                <div className="flex gap-1">
+                  <dt className="text-fg-muted">ขายแล้ว:</dt>
+                  <dd className="font-semibold tabular-nums">{s.soldCount}</dd>
+                </div>
+                <div className="flex items-center gap-2 rounded-xl bg-surface-strong px-4 py-2">
+                  <dt className="text-fg-muted">รอโอนเข้าบัญชี:</dt>
+                  <dd className="font-bold text-accent tabular-nums underline underline-offset-2">{baht(s.transferring)}</dd>
+                </div>
+              </dl>
             </div>
+            <Link href={`/shop/${actor.id}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-strong px-4 text-sm font-semibold hover:bg-page">
+              <Icon d={ICON.eye} />
+              ดูหน้าร้าน
+            </Link>
+          </div>
+          <div className="border-t border-line bg-[color-mix(in_srgb,var(--surface-strong)_60%,transparent)] px-2">
+            <TabBar tabs={TABS} value={tab} onChange={setTab} label="ส่วนของร้าน" />
+          </div>
+        </section>
+
+        {!verified && (
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-line-strong p-6">
+            <p className={`flex-[1_1_280px] ${request?.status === "rejected" ? "tone-warn font-semibold" : ""}`}>
+              {request?.status === "pending"
+                ? "ส่งเอกสารยืนยันตัวตนแล้ว · ทีมงานตรวจภายใน 1 วันทำการ"
+                : request?.status === "rejected"
+                  ? `ยืนยันตัวตนไม่ผ่าน: ${request.reason ?? "เอกสารไม่ชัด"} · ส่งใหม่ได้`
+                  : "ยืนยันตัวตนด้วยบัตรประชาชน เพื่อเปิดหน้าร้าน และให้ผู้ซื้อเห็นป้าย “ยืนยันตัวตนแล้ว”"}
+            </p>
+            {request?.status !== "pending" && (
+              <Link href="/seller/verify" className="btn-solid">
+                {request ? "ส่งเอกสารใหม่" : "ยืนยันตัวตน"}
+              </Link>
+            )}
+          </div>
+        )}
+
+        {/* ── Dashboard ── */}
+        {tab === "dashboard" && (
+          <>
+            <div role="note" className="flex gap-4 rounded-2xl border border-[rgba(245,185,49,0.45)] bg-[#2a1a10] p-4">
+              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[rgba(245,185,49,0.15)] text-accent">
+                <Icon d={ICON.bell} />
+              </span>
+              <p className="text-sm">
+                <b className="text-accent">ขั้นตอนการรับเงิน</b>
+                <br />
+                เมื่อผู้ซื้อกดยืนยันรับของ หรือครบเวลาโดยไม่มีเคส ระบบโอนเงินเข้าบัญชีของคุณอัตโนมัติภายใน 1–2 วันทำการ ไม่ต้องกดถอน
+              </p>
+            </div>
+
+            <section aria-labelledby="overview" className="flex flex-col gap-4">
+              <h2 id="overview" className="type-h3">
+                ภาพรวม
+              </h2>
+              {orders === null ? (
+                <div className="min-h-32" />
+              ) : (
+                <>
+                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Tile icon={ICON.hold} label="เงินถูกกักไว้" value={baht(s.pendingTotal)} note={`${s.pendingCount} ชิ้น · รอดำเนินการ`} />
+                    <Tile icon={ICON.transfer} label="รอโอน" value={baht(s.transferring)} note="อัตโนมัติ 1–2 วันทำการ" />
+                    <Tile icon={ICON.total} label="ยอดขายรวม" value={baht(s.soldTotal)} gold note={`${s.soldCount} ชิ้น`} />
+                    <Tile icon={ICON.paid} label="โอนแล้ว" value={baht(s.paidOut)} />
+                  </dl>
+                  <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border p-4 text-sm ${s.balanced ? "border-line" : "border-tone-warn"}`}>
+                    <b className={s.balanced ? "tone-fair" : "tone-warn"}>{s.balanced ? "✓ ยอดตรงกัน" : "ยอดไม่ตรง"}</b>
+                    <span className="tabular-nums">
+                      ยอดขายรวม {baht(s.soldTotal)} = โอนแล้ว {baht(s.paidOut)} + รอโอน {baht(s.transferring)}
+                    </span>
+                    {!s.balanced && <span className="tone-warn">แจ้งทีมซัพพอร์ตจากแชตของคำสั่งซื้อนั้น</span>}
+                  </p>
+                </>
+              )}
+            </section>
+
+            <section aria-labelledby="lists" className="flex flex-col gap-4">
+              <h2 id="lists" className="type-h3">
+                ภาพรวมรายการ
+              </h2>
+              <div className="border-b border-line">
+                <TabBar
+                  label="ภาพรวมรายการ"
+                  value={sub}
+                  onChange={setSub}
+                  tabs={[
+                    { id: "orders", label: `สถานะคำสั่งซื้อ (${pending.length})` },
+                    { id: "sold", label: `ประวัติยอดขาย (${s.soldCount})` },
+                    { id: "payouts", label: `สถานะการโอนเงิน (${s.payouts.length})` },
+                  ]}
+                />
+              </div>
+              {sub === "orders" &&
+                (pending.length ? (
+                  <ul className="flex flex-col divide-y divide-line">
+                    {pending.map((o) => (
+                      <OrderRow key={o.id} o={o} right={<StatusRight o={o} />} />
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty title="ยังไม่มีคำสั่งซื้อที่รอดำเนินการ" />
+                ))}
+              {sub === "sold" &&
+                (s.payouts.length ? (
+                  <ul className="flex flex-col divide-y divide-line">
+                    {s.payouts.map((o) => (
+                      <OrderRow key={o.id} o={o} right={<b className="tabular-nums">{baht(o.amount)}</b>} />
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty title="ยังไม่มีของที่ขายออก" />
+                ))}
+              {sub === "payouts" &&
+                (s.payouts.length ? (
+                  <ul className="flex flex-col divide-y divide-line">
+                    {s.payouts.map((o) => {
+                      const p = PAYOUT_LABEL[o.payout_status ?? "none"];
+                      return (
+                        <OrderRow
+                          key={o.id}
+                          o={o}
+                          right={
+                            <span className="flex flex-col items-end">
+                              <b className="tabular-nums">{baht(o.payout_amount ?? o.amount)}</b>
+                              <span className={`tone-${p.tone} text-sm`}>{p.text}</span>
+                            </span>
+                          }
+                        />
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <Empty title="ยังไม่มีการโอนเงิน" />
+                ))}
+            </section>
           </>
         )}
-      </section>
 
-      <div role="group" aria-label="รายการในร้าน" className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`${tab === t.id ? "btn-solid" : "btn-outline"} min-h-11 px-4 text-sm`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid-12 items-start gap-y-8">
-        <section className="col-span-full flex min-w-0 flex-col lg:col-span-8">
-          {tab === "unsold" &&
-            (actor.demo ? (
-              <p className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">โหมดตัวอย่างยังไม่มีประกาศของคุณ ลองลงขายเมื่อเชื่อมต่อฐานข้อมูลแล้ว</p>
+        {/* ── My listings ── */}
+        {tab === "listings" && (
+          <section aria-label="รายการของฉัน" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="type-h3">ของที่กำลังขาย ({unsold.length})</h2>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/my-listings" className="btn-outline min-h-11 px-4 text-sm">
+                  แก้ราคา / ลบประกาศ
+                </Link>
+                <Link href="/sell" className="btn-solid min-h-11 px-4 text-sm">
+                  + ลงขาย
+                </Link>
+              </div>
+            </div>
+            {actor.demo ? (
+              <Empty title="โหมดตัวอย่างยังไม่มีประกาศของคุณ">
+                <p className="text-sm text-fg-muted">ลองลงขายเมื่อเชื่อมต่อฐานข้อมูลแล้ว</p>
+              </Empty>
             ) : unsold.length ? (
               <ul className="flex flex-col divide-y divide-line">
                 {unsold.map((l) => (
@@ -174,85 +420,121 @@ export default function SellerDashboard() {
                 ))}
               </ul>
             ) : (
-              <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">
-                <p className="type-h3">ไม่มีของที่ค้างขาย</p>
+              <Empty title="ไม่มีของที่ค้างขาย">
                 <Link href="/sell" className="btn-solid">
                   ลงขายด้วยรูปเดียว
                 </Link>
+              </Empty>
+            )}
+          </section>
+        )}
+
+        {/* ── Payout options ── */}
+        {tab === "payout" && (
+          <section aria-label="ตัวเลือกการรับเงิน" className="grid-12 items-start gap-y-4">
+            <div className="col-span-full flex flex-col gap-4 rounded-2xl bg-surface p-6 lg:col-span-8">
+              <h2 className="type-h3">รับเงินเข้าบัญชีธนาคาร</h2>
+              <ol className="list-decimal space-y-1 pl-6 text-sm">
+                <li>ผู้ซื้อจ่าย เงินถูกกักไว้ในระบบ</li>
+                <li>คุณส่งของพร้อมรูปพัสดุในแชต</li>
+                <li>ผู้ซื้อยืนยันรับ หรือครบเวลาโดยไม่มีเคส</li>
+                <li>ระบบโอนเข้าบัญชีของคุณ ภายใน 1–2 วันทำการ</li>
+              </ol>
+              <Link href="/settings#payout" className="btn-solid self-start">
+                ตั้งค่าบัญชีรับเงิน
+              </Link>
+            </div>
+            <div className="col-span-full flex flex-col gap-2 rounded-2xl border border-line p-6 text-sm lg:col-span-4">
+              <p className="text-fg-muted">รอโอนเข้าบัญชีตอนนี้</p>
+              <p className="text-3xl font-bold text-accent tabular-nums">{baht(s.transferring)}</p>
+              <p className="text-fg-muted">โอนแล้วทั้งหมด {baht(s.paidOut)}</p>
+            </div>
+          </section>
+        )}
+
+        {/* ── My purchases ── */}
+        {tab === "purchases" && (
+          <section aria-label="การซื้อของฉัน" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="type-h3">ของที่ฉันซื้อ ({buying.length})</h2>
+              <Link href="/orders" className="btn-outline min-h-11 px-4 text-sm">
+                ดูคำสั่งซื้อทั้งหมด
+              </Link>
+            </div>
+            {buying.length ? (
+              <ul className="flex flex-col divide-y divide-line">
+                {buying.map((o) => (
+                  <OrderRow key={o.id} o={o} right={<StatusRight o={o} />} />
+                ))}
+              </ul>
+            ) : (
+              <Empty title="ยังไม่มีการซื้อ">
+                <Link href="/#listings" className="btn-solid">
+                  ไปเลือกของ
+                </Link>
+              </Empty>
+            )}
+          </section>
+        )}
+
+        {/* ── Saved ── */}
+        {tab === "saved" && (
+          <section aria-label="รายการโปรดของฉัน" className="flex flex-col gap-4">
+            <h2 className="type-h3">รายการโปรด ({saved?.length ?? 0})</h2>
+            {saved && saved.length ? (
+              <ul className="flex flex-col divide-y divide-line">
+                {saved.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
+                    <Link href={`/product/${l.id}`} className="flex min-w-0 flex-[1_1_220px] flex-col hover:underline">
+                      <b className="truncate font-semibold">{l.title}</b>
+                      <span className="text-sm text-fg-muted">{l.seller.name}</span>
+                    </Link>
+                    <b className="tabular-nums">{baht(l.price)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty title="ยังไม่มีรายการโปรด">
+                <p className="text-sm text-fg-muted">กดหัวใจที่สินค้าเพื่อเก็บไว้ดูทีหลัง</p>
+              </Empty>
+            )}
+          </section>
+        )}
+
+        {/* ── Reviews ── */}
+        {tab === "reviews" && (
+          <section aria-label="รีวิวของฉัน" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <p className="text-5xl font-bold text-accent tabular-nums">{rating.count ? rating.average.toFixed(1) : "-"}</p>
+              <div className="flex flex-col gap-1 pb-1">
+                {rating.count > 0 && <Stars value={rating.average} size={20} />}
+                <span className="text-sm text-fg-muted">{rating.count} รีวิว</span>
               </div>
-            ))}
-
-          {tab === "sold" &&
-            (s.payouts.length ? (
+            </div>
+            {mine.length ? (
               <ul className="flex flex-col divide-y divide-line">
-                {s.payouts.map((o) => (
-                  <OrderRow key={o.id} o={o} right={<b className="tabular-nums">{baht(o.amount)}</b>} />
+                {mine.map((r) => (
+                  <li key={r.id} className="flex flex-col gap-2 py-4">
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <Stars value={r.rating} />
+                      <b className="font-semibold">{r.buyerName}</b>
+                      <span className="text-sm text-fg-muted">{day(r.createdAt)}</span>
+                    </span>
+                    {r.text && <p>{r.text}</p>}
+                    <p className="text-sm text-fg-muted">ซื้อ: {r.listingTitle}</p>
+                  </li>
                 ))}
               </ul>
             ) : (
-              <p className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">ยังไม่มีของที่ขายออก</p>
-            ))}
+              <Empty title="ยังไม่มีรีวิว">
+                <p className="text-sm text-fg-muted">ผู้ซื้อรีวิวได้หลังยืนยันรับของ</p>
+              </Empty>
+            )}
+          </section>
+        )}
 
-          {tab === "pending" &&
-            (pending.length ? (
-              <ul className="flex flex-col divide-y divide-line">
-                {pending.map((o) => (
-                  <OrderRow
-                    key={o.id}
-                    o={o}
-                    right={
-                      <span className="flex flex-col items-end">
-                        <b className="tabular-nums">{baht(o.amount)}</b>
-                        <span className={`text-sm ${o.status === "dispute" ? "tone-warn" : "tone-high"}`}>{ORDER_STATUS[o.status]}</span>
-                      </span>
-                    }
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">ไม่มีคำสั่งซื้อที่รอดำเนินการ</p>
-            ))}
-
-          {tab === "payouts" &&
-            (s.payouts.length ? (
-              <ul className="flex flex-col divide-y divide-line">
-                {s.payouts.map((o) => {
-                  const p = PAYOUT_LABEL[o.payout_status ?? "none"];
-                  return (
-                    <OrderRow
-                      key={o.id}
-                      o={o}
-                      right={
-                        <span className="flex flex-col items-end">
-                          <b className="tabular-nums">{baht(o.payout_amount ?? o.amount)}</b>
-                          <span className={`tone-${p.tone} text-sm`}>{p.text}</span>
-                        </span>
-                      }
-                    />
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">ยังไม่มีการโอนเงิน</p>
-            ))}
-        </section>
-
-        <aside className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-4">
-          <div className="flex flex-col gap-2 rounded-2xl bg-surface p-6 text-sm">
-            <h2 className="type-h3">เงินเดินทางอย่างไร</h2>
-            <ol className="list-decimal space-y-1 pl-6">
-              <li>ผู้ซื้อจ่าย เงินถูกกักไว้ (รอดำเนินการ)</li>
-              <li>คุณส่งของพร้อมรูปในแชต</li>
-              <li>ผู้ซื้อยืนยันรับ หรือครบเวลาโดยไม่มีเคส</li>
-              <li>ระบบโอนเข้าบัญชีของคุณ (รอโอน → โอนแล้ว)</li>
-            </ol>
-            <Link href="/settings#payout" className="font-semibold underline underline-offset-2">
-              ตั้งค่าบัญชีรับเงิน
-            </Link>
-          </div>
-          {actor.demo && <MockNote>ยอดในหน้านี้เป็นคำสั่งซื้อตัวอย่าง เพราะยังไม่ได้เชื่อมต่อฐานข้อมูล</MockNote>}
-        </aside>
-      </div>
-    </main>
+        {actor.demo && <MockNote>ยอดในหน้านี้เป็นคำสั่งซื้อตัวอย่าง เพราะยังไม่ได้เชื่อมต่อฐานข้อมูล</MockNote>}
+      </main>
+    </div>
   );
 }

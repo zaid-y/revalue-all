@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkKyc, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
+import { checkKyc, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
 
 const order = (id: string, fields: Partial<SellerOrder>): SellerOrder => ({
   id,
@@ -79,4 +79,11 @@ test("needsAction: only the side whose turn it is", () => {
   for (const status of ["awaiting_payment", "released", "dispute", "refunded", "cancelled"] as const) {
     assert.equal(needsAction(order("c", { status, seller_id: "s", buyer_id: "b" }), "s") || needsAction(order("c", { status, seller_id: "s", buyer_id: "b" }), "b"), false);
   }
+});
+
+test("seller level grows with completed sales", () => {
+  assert.equal(sellerLevel(0), "ผู้ขายใหม่");
+  assert.equal(sellerLevel(1), "บรอนซ์");
+  assert.equal(sellerLevel(5), "ซิลเวอร์");
+  assert.equal(sellerLevel(20), "โกลด์");
 });
