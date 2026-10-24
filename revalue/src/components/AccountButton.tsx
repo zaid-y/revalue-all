@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { useIsAdmin, useUser } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
+import { useNotifications } from "@/lib/community";
+import { NotifyDot } from "./CommunityParts";
 
 export default function AccountButton() {
   const { user, ready } = useUser();
   const isAdmin = useIsAdmin();
+  const notes = useNotifications();
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
   const supabase = getSupabase();
@@ -34,10 +37,11 @@ export default function AccountButton() {
   return (
     <details ref={menu} className="relative">
       <summary
-        aria-label="เมนูบัญชี"
-        className="font-display flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-inverse font-bold text-on-inverse [&::-webkit-details-marker]:hidden"
+        aria-label={notes.chat || notes.orders ? "เมนูบัญชี · มีเรื่องใหม่" : "เมนูบัญชี"}
+        className="font-display relative flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full bg-inverse font-bold text-on-inverse [&::-webkit-details-marker]:hidden"
       >
         {initial}
+        {(notes.chat || notes.orders) && <NotifyDot label="มีเรื่องใหม่" />}
       </summary>
       <div onClick={close} className="absolute right-0 z-30 mt-2 flex w-56 flex-col gap-1 rounded-2xl border border-line bg-page p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
         <p className="truncate px-4 py-2 text-xs text-fg-muted">{user.email}</p>
@@ -56,11 +60,13 @@ export default function AccountButton() {
             ยืนยันตัวตนผู้ขาย
           </Link>
         )}
-        <Link href="/chat" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+        <Link href="/chat" className="relative flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           แชต
+          {notes.chat && <NotifyDot label="มีข้อความใหม่" className="top-1/2 right-4 -translate-y-1/2" />}
         </Link>
-        <Link href="/orders" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+        <Link href="/orders" className="relative flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           คำสั่งซื้อ
+          {notes.orders && <NotifyDot label="มีคำสั่งซื้อรอคุณดำเนินการ" className="top-1/2 right-4 -translate-y-1/2" />}
         </Link>
         <Link href="/wallet" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           กระเป๋าคอยน์

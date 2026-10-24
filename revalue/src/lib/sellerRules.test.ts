@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkKyc, formatThaiId, maskThaiId, ratingSummary, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
+import { checkKyc, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
 
 const order = (id: string, fields: Partial<SellerOrder>): SellerOrder => ({
   id,
@@ -67,4 +67,16 @@ test("identity form: every field is checked", () => {
   assert.deepEqual(checkKyc(ok), {});
   const bad = checkKyc({ fullName: "สมชาย", idNumber: "1103702071839", idPhoto: null, selfie: null, consent: false });
   assert.deepEqual(Object.keys(bad).sort(), ["consent", "fullName", "idNumber", "idPhoto", "selfie"]);
+});
+
+test("needsAction: only the side whose turn it is", () => {
+  const paid = order("a", { status: "held", seller_id: "s", buyer_id: "b" });
+  const sent = order("b", { status: "shipped", seller_id: "s", buyer_id: "b" });
+  assert.equal(needsAction(paid, "s"), true); // seller must ship
+  assert.equal(needsAction(paid, "b"), false);
+  assert.equal(needsAction(sent, "b"), true); // buyer must confirm
+  assert.equal(needsAction(sent, "s"), false);
+  for (const status of ["awaiting_payment", "released", "dispute", "refunded", "cancelled"] as const) {
+    assert.equal(needsAction(order("c", { status, seller_id: "s", buyer_id: "b" }), "s") || needsAction(order("c", { status, seller_id: "s", buyer_id: "b" }), "b"), false);
+  }
 });

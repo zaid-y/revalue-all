@@ -180,6 +180,16 @@ export function PhotoPicker({
 }
 
 // Said once per page: what is real and what is demo data in this browser.
+// The red "something new" dot, pinned to the top-right corner of a relative parent.
+// `label` is read by screen readers, since the dot itself is only colour.
+export function NotifyDot({ label, className = "-top-0.5 -right-0.5" }: { label: string; className?: string }) {
+  return (
+    <span className={`absolute h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-[var(--header-bg)] ${className}`}>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 export function MockNote({ children }: { children?: React.ReactNode }) {
   // Connected: chat, reviews and identity checks are real; only support tickets are still local.
   if (getSupabase())

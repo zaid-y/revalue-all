@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useNotifications } from "@/lib/community";
+import { NotifyDot } from "./CommunityParts";
 
 const ITEMS = [
   { href: "/", label: "หน้าแรก", icon: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /> },
@@ -14,6 +16,7 @@ const ITEMS = [
 // Phone-only tab bar: thumbs reach the bottom of the screen, not a header that wraps into three rows.
 export default function BottomNav() {
   const pathname = usePathname();
+  const notes = useNotifications();
   return (
     <nav
       aria-label="เมนูด้านล่าง"
@@ -42,12 +45,13 @@ export default function BottomNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 text-xs ${active ? "font-semibold text-fg" : "text-fg-muted"}`}
+            className={`relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 text-xs ${active ? "font-semibold text-fg" : "text-fg-muted"}`}
           >
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
               {item.icon}
             </svg>
             {item.label}
+            {item.href === "/orders" && notes.orders && <NotifyDot label="มีคำสั่งซื้อรอคุณดำเนินการ" className="top-0 right-3" />}
           </Link>
         );
       })}

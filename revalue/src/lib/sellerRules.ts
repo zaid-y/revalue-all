@@ -26,6 +26,9 @@ export const PENDING: OrderStatus[] = ["held", "shipped", "dispute"];
 
 const sellerGets = (o: SellerOrder) => (o.payout_to === "seller" && o.payout_amount != null ? o.payout_amount : o.amount);
 
+// The order is waiting on this person: the seller ships a paid order, the buyer confirms a shipped one.
+export const needsAction = (o: SellerOrder, me: string) => (o.seller_id === me && o.status === "held") || (o.buyer_id === me && o.status === "shipped");
+
 export type SellerSummary = {
   soldCount: number;
   soldTotal: number; // every released sale

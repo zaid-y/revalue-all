@@ -8,6 +8,8 @@ import { useIsAdmin } from "@/lib/data";
 import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
 import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
+import { NotifyDot } from "./CommunityParts";
+import { useNotifications } from "@/lib/community";
 
 function SearchForm() {
   const router = useRouter();
@@ -68,13 +70,14 @@ function SearchForm() {
   );
 }
 
-function IconLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+function IconLink({ href, label, dot, children }: { href: string; label: string; dot?: string; children: ReactNode }) {
   return (
     // Hidden from 1024 to 1279px, where the main menu needs the room (chat is also in the account menu).
-    <Link href={href} aria-label={label} title={label} className="hidden h-11 w-11 items-center justify-center rounded-full hover:bg-surface md:flex lg:hidden xl:flex">
+    <Link href={href} aria-label={dot ? `${label} · ${dot}` : label} title={label} className="relative hidden h-11 w-11 items-center justify-center rounded-full hover:bg-surface md:flex lg:hidden xl:flex">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
+      {dot && <NotifyDot label={dot} className="top-2 right-2" />}
     </Link>
   );
 }
@@ -295,6 +298,7 @@ function MobileMenu() {
 }
 
 export default function Header() {
+  const notes = useNotifications();
   return (
     <header className="relative z-20 bg-[var(--header-bg)] text-fg">
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
@@ -323,7 +327,7 @@ export default function Header() {
             <Link href="/sell" className="btn-solid mr-1 hidden min-h-10 px-4 text-sm md:inline-flex">
               ลงขาย
             </Link>
-            <IconLink href="/chat" label="แชต">
+            <IconLink href="/chat" label="แชต" dot={notes.chat ? "มีข้อความใหม่" : undefined}>
               <path d="M4 5h16v11H9l-5 4z" />
             </IconLink>
             <div className="ml-1">

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { PHOTO_BUCKET } from "./config";
 import { useUser } from "./data";
 import type { Listing } from "./listings";
-import { ratingSummary, type SellerOrder } from "./sellerRules";
+import { needsAction, ratingSummary, type SellerOrder } from "./sellerRules";
 import { getSupabase } from "./supabase/client";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -460,6 +460,19 @@ export function orderForThread(orders: SellerOrder[] | null, t: Thread): SellerO
       ?.filter((o) => o.listing_id === t.listingId && o.buyer_id === t.buyerId && !["cancelled", "awaiting_payment"].includes(o.status))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null
   );
+}
+
+// What needs the person, for the red dots: unread chats and orders waiting on their step.
+// shortcut: each component using this loads the orders itself (a few small queries per page); share one load if pages get slow.
+export function useNotifications() {
+  const { actor } = useActor();
+  const { threads } = useCommunity();
+  const { orders } = useOrders(actor);
+  if (!actor) return { chat: false, orders: false };
+  return {
+    chat: threads.some((t) => (t.buyerId === actor.id || t.sellerId === actor.id) && unread(t, actor.id)),
+    orders: (orders ?? []).some((o) => needsAction(o, actor.id)),
+  };
 }
 
 // ─── Chat ───────────────────────────────────────────────────────────────────
