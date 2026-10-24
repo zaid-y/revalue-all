@@ -10,7 +10,7 @@ import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
-import { VOICE_SELL_KEY } from "@/components/VoiceAssistant";
+import { VOICE_PHOTO_EVENT, VOICE_SCAN_DONE_EVENT, VOICE_SELL_KEY, voicePhoto } from "@/components/VoiceAssistant";
 
 type Strategy = "priceFast" | "priceMid" | "priceHigh";
 const STRATEGIES: { id: Strategy; label: string }[] = [
@@ -59,6 +59,17 @@ function loadState(): Saved | null {
   }
 }
 
+function readSpoken(): AssistantTurn["sell"] {
+  try {
+    return JSON.parse(sessionStorage.getItem(VOICE_SELL_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+// The voice assistant speaks this and adds it to its chat.
+const sayToVoice = (text: string) => window.dispatchEvent(new CustomEvent(VOICE_SCAN_DONE_EVENT, { detail: text }));
+
 export default function SellPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -75,19 +86,6 @@ export default function SellPage() {
   const dbReady = Boolean(getSupabase());
   // Details said to the voice assistant, applied to the first item after the scan.
   const [spoken, setSpoken] = useState<AssistantTurn["sell"]>(null);
-
-  useEffect(() => {
-    const read = () => {
-      try {
-        const raw = sessionStorage.getItem(VOICE_SELL_KEY);
-        if (raw) setSpoken(JSON.parse(raw));
-      } catch {}
-    };
-    read();
-    // The assistant also fires this when you're already on this page.
-    window.addEventListener(VOICE_SELL_KEY, read);
-    return () => window.removeEventListener(VOICE_SELL_KEY, read);
-  }, []);
 
   // Restore a scan saved before a login redirect.
   useEffect(() => {
@@ -108,7 +106,7 @@ export default function SellPage() {
     return () => clearInterval(t);
   }, [loading]);
 
-  const onFile = async (file: File | undefined) => {
+  const onFile = async (file: File | undefined, fromVoice = false) => {
     if (!file) return;
     setError(null);
     setNotice(null);
@@ -140,14 +138,16 @@ export default function SellPage() {
         price: String(item.priceMid),
         photo: photos[i],
       }));
-      if (spoken) {
+      // Read from storage, not state: this can run from the hand-off effect before state updates.
+      const said = readSpoken();
+      if (said) {
         const d = next[0];
         next[0] = {
           ...d,
-          title: spoken.title && !d.title.includes(spoken.title) ? spoken.title : d.title,
-          description: spoken.description ? `${spoken.description}\n\n${d.description}` : d.description,
-          condition: spoken.condition ?? d.condition,
-          price: spoken.price ? String(spoken.price) : d.price,
+          title: said.title && !d.title.includes(said.title) ? said.title : d.title,
+          description: said.description ? `${said.description}\n\n${d.description}` : d.description,
+          condition: said.condition ?? d.condition,
+          price: said.price ? String(said.price) : d.price,
         };
         setSpoken(null);
         try {
@@ -157,8 +157,18 @@ export default function SellPage() {
       setDrafts(next);
       setSelected(0);
       setNotice(data.demo ? `โหมดตัวอย่าง: ${data.notice} จึงแสดงผลตัวอย่างแทนการวิเคราะห์รูปจริง` : null);
+      if (fromVoice) {
+        const first = items[0];
+        const asked = Number(next[0].price);
+        const verdict =
+          asked > first.priceHigh ? "ราคาที่ตั้งสูงกว่าตลาดนิดนึง ลดลงหน่อยจะขายง่ายขึ้นค่ะ" : asked < first.priceFast ? "ราคาที่ตั้งถูกกว่าตลาด ขายออกเร็วแน่นอนค่ะ" : "ราคาที่ตั้งเหมาะสมค่ะ";
+        sayToVoice(
+          `AI ดูรูปแล้ว${items.length > 1 ? ` เจอ ${items.length} ชิ้น ชิ้นแรกคือ` : " เป็น"} ${first.title} ราคาตลาดประมาณ ${formatBaht(first.priceFast)} ถึง ${formatBaht(first.priceHigh)} บาท ตั้งไว้ ${formatBaht(asked)} บาท ${verdict} ตรวจรายละเอียดแล้วกดลงขายได้เลยค่ะ`,
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
+      if (fromVoice) sayToVoice(e instanceof Error ? e.message : "วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้งค่ะ");
     } finally {
       setLoading(false);
     }
@@ -169,6 +179,19 @@ export default function SellPage() {
   const total = drafts.reduce((s, d) => s + d.item.priceMid, 0);
   const price = Math.round(Number(cur?.price));
   const priceValid = Number.isFinite(price) && price >= 20 && price <= 200000;
+
+  // Spoken details and the photo taken in the voice assistant; it also fires the event when this page is already open.
+  useEffect(() => {
+    const take = () => {
+      setSpoken(readSpoken());
+      const file = voicePhoto.file;
+      voicePhoto.file = null; // once, even when dev mode runs effects twice
+      if (file) onFile(file, true);
+    };
+    take();
+    window.addEventListener(VOICE_PHOTO_EVENT, take);
+    return () => window.removeEventListener(VOICE_PHOTO_EVENT, take);
+  }, []);
 
   const replacePhoto = async (file: File | undefined) => {
     if (!file) return;

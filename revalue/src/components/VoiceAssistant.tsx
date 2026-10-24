@@ -11,6 +11,10 @@ type Msg = { role: "user" | "assistant"; content: string; results?: Found[] };
 
 // Read by the sell page after the photo scan.
 export const VOICE_SELL_KEY = "revalue.voiceSell";
+// Hand-off of the photo taken in the assistant to the sell page, and the scan result back.
+export const voicePhoto: { file: File | null } = { file: null };
+export const VOICE_PHOTO_EVENT = "revalue.voicePhoto";
+export const VOICE_SCAN_DONE_EVENT = "revalue.voiceScanDone";
 
 function speak(text: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
@@ -36,8 +40,13 @@ export default function VoiceAssistant() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [awaitingPhoto, setAwaitingPhoto] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const mutedRef = useRef(muted);
 
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
@@ -69,10 +78,8 @@ export default function VoiceAssistant() {
         if (data.intent === "sell" && data.sell?.ready) {
           try {
             sessionStorage.setItem(VOICE_SELL_KEY, JSON.stringify(data.sell));
-            window.dispatchEvent(new Event(VOICE_SELL_KEY));
           } catch {}
-          router.push("/sell");
-          setOpen(false); // let the sell page's "details from your voice" note show
+          setAwaitingPhoto(true);
         }
       }
     } catch {}
@@ -82,6 +89,28 @@ export default function VoiceAssistant() {
   };
 
   const voice = useVoiceInput(send);
+
+  // The photo goes to the sell page, which scans it with the spoken details.
+  const sendPhoto = (file: File | undefined) => {
+    if (!file) return;
+    voicePhoto.file = file;
+    setAwaitingPhoto(false);
+    setMsgs((m) => [...m, { role: "assistant", content: "กำลังให้ AI วิเคราะห์รูปและประเมินราคาค่ะ" }]);
+    router.push("/sell");
+    window.dispatchEvent(new Event(VOICE_PHOTO_EVENT)); // in case the sell page is already open
+    setOpen(false); // the scan shows on the sell page
+  };
+
+  // Read the scan result aloud when it was started from here.
+  useEffect(() => {
+    const done = (e: Event) => {
+      const said = (e as CustomEvent<string>).detail;
+      setMsgs((m) => [...m, { role: "assistant", content: said }]);
+      if (!mutedRef.current) speak(said);
+    };
+    window.addEventListener(VOICE_SCAN_DONE_EVENT, done);
+    return () => window.removeEventListener(VOICE_SCAN_DONE_EVENT, done);
+  }, []);
 
   return (
     <>
@@ -139,6 +168,12 @@ export default function VoiceAssistant() {
               </div>
             ))}
             {busy && <p className="text-sm text-fg-muted">กำลังคิด…</p>}
+            {awaitingPhoto && (
+              <label className="btn-solid w-full">
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => sendPhoto(e.target.files?.[0])} />
+                📷 ถ่ายรูปหรือเลือกรูปสินค้า
+              </label>
+            )}
             <div ref={end} />
           </div>
 
