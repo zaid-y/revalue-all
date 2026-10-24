@@ -328,7 +328,8 @@ export async function speakThai(text: string): Promise<{ audio: Buffer; mimeType
     try {
       const res = await getGemini().models.generateContent({
         model,
-        contents: [{ role: "user", parts: [{ text: `พูดด้วยน้ำเสียงสดใส เป็นกันเอง เหมือนพนักงานขายที่ใจดี: ${text}` }] }],
+        // Text only: the model reads any tone instruction aloud. The voice itself sets the tone.
+        contents: [{ role: "user", parts: [{ text }] }],
         config: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } } },
       });
       const data = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
