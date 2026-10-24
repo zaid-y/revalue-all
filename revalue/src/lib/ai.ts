@@ -4,8 +4,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { createHash } from "node:crypto";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { fromBox2d } from "./box";
-import { pcmToWav } from "./wav";
 import { checkPrices } from "./pricing";
+import { quotaWaitMs } from "./quota";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
 
@@ -354,24 +354,44 @@ export function assistantTurn(messages: AssistantMessage[]): Promise<AssistantTu
 // browser's fallback voice. All speak as Aoede, a female voice.
 const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
 
-export async function speakThai(text: string): Promise<{ audio: Buffer; mimeType: string }> {
+// shortcut: per server instance, so another instance may still try a used-up model once; fine at this traffic.
+const ttsSkipUntil = new Map<string, number>();
+
+// Streams the voice as raw 16-bit mono PCM, so playback can start on the first piece (~1s) instead of
+// waiting for the whole clip (3-7s). A busy model fails before any audio arrives, so the next one is tried.
+export async function speakThai(text: string): Promise<{ rate: number; chunks: AsyncGenerator<Buffer> }> {
   if (!process.env.GEMINI_API_KEY) throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");
   let last: Error = new AIBusyError("AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
-  for (const model of TTS_MODELS) {
+  // Skip models known to be out of quota, so every reply doesn't wait for the same refusal first.
+  const ready = TTS_MODELS.filter((m) => (ttsSkipUntil.get(m) ?? 0) <= Date.now());
+  for (const model of ready.length ? ready : TTS_MODELS) {
     try {
-      const res = await getGemini().models.generateContent({
+      const stream = await getGemini().models.generateContentStream({
         model,
         // Text only: the model reads any tone instruction aloud. The voice itself sets the tone.
         contents: [{ role: "user", parts: [{ text }] }],
         config: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } } },
       });
-      const data = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+      const it = stream[Symbol.asyncIterator]();
+      // Wait for the first audio, so a model that fails up front still falls through to the next one.
+      let first = await it.next();
+      let data = first.done ? undefined : first.value.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+      while (!first.done && !data?.data) {
+        first = await it.next();
+        data = first.done ? undefined : first.value.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+      }
       if (!data?.data) throw new Error("AI ไม่ได้ส่งเสียงกลับมา");
-      const audio = Buffer.from(data.data, "base64");
-      const mimeType = data.mimeType ?? "";
-      // Some models send raw 16-bit PCM ("audio/L16;rate=24000"); browsers need a WAV header for that.
-      return /^audio\/(L16|pcm)/i.test(mimeType) ? { audio: pcmToWav(audio, Number(/rate=(\d+)/.exec(mimeType)?.[1] ?? 24000)), mimeType: "audio/wav" } : { audio, mimeType: mimeType || "audio/wav" };
+      const rate = Number(/rate=(\d+)/.exec(data.mimeType ?? "")?.[1] ?? 24000);
+      const firstChunk = Buffer.from(data.data, "base64");
+      async function* chunks() {
+        yield firstChunk;
+        for (let r = await it.next(); !r.done; r = await it.next()) {
+          for (const p of r.value.candidates?.[0]?.content?.parts ?? []) if (p.inlineData?.data) yield Buffer.from(p.inlineData.data, "base64");
+        }
+      }
+      return { rate, chunks: chunks() };
     } catch (err) {
+      if (err instanceof ApiError && err.status === 429) ttsSkipUntil.set(model, Date.now() + quotaWaitMs(err.message));
       last = geminiError(err, model);
       if (!(last instanceof AIBusyError)) throw last;
     }

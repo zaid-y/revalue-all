@@ -16,14 +16,54 @@ export const voicePhoto: { file: File | null } = { file: null };
 export const VOICE_PHOTO_EVENT = "revalue.voicePhoto";
 export const VOICE_SCAN_DONE_EVENT = "revalue.voiceScanDone";
 
-let playing: HTMLAudioElement | null = null;
+let audio: AudioContext | null = null;
+let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 let speakId = 0;
 
 function stopSpeaking() {
   speakId++;
-  playing?.pause();
-  playing = null;
+  void reader?.cancel(); // also tells the server to stop asking Gemini
+  reader = null;
+  void audio?.close(); // stops every queued piece at once
+  audio = null;
   window.speechSynthesis?.cancel();
+}
+
+// Plays streamed 16-bit mono PCM as it arrives: each piece is queued right after the previous one.
+async function playStream(res: Response, id: number) {
+  const rate = Number(res.headers.get("X-Sample-Rate")) || 24000;
+  const ctx = new AudioContext();
+  void ctx.resume(); // created after a network wait, so some browsers start it paused
+  audio = ctx;
+  reader = res.body!.getReader();
+  let at = 0;
+  let carry: Uint8Array | null = null; // a byte left over when a piece splits a sample in two
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    if (id !== speakId) return;
+    let bytes = r.value;
+    if (carry) {
+      const joined = new Uint8Array(carry.length + bytes.length);
+      joined.set(carry);
+      joined.set(bytes, carry.length);
+      bytes = joined;
+      carry = null;
+    }
+    if (bytes.length % 2) {
+      carry = bytes.slice(-1);
+      bytes = bytes.slice(0, -1);
+    }
+    if (!bytes.length) continue;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    const buf = ctx.createBuffer(1, bytes.length / 2, rate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    at = Math.max(at, ctx.currentTime + 0.05); // a small lead so the first piece doesn't click
+    src.start(at);
+    at += buf.duration;
+  }
 }
 
 // Thai system voices known to be male (Windows: Pattara; Edge: Niwat).
@@ -35,13 +75,12 @@ async function speak(text: string) {
   const id = speakId;
   try {
     const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-    if (!res.ok) throw new Error();
-    const url = URL.createObjectURL(await res.blob());
-    if (id !== speakId) return URL.revokeObjectURL(url); // muted, closed or a newer reply meanwhile
-    playing = new Audio(url);
-    playing.onended = () => URL.revokeObjectURL(url);
-    await playing.play();
+    if (!res.ok || !res.body) throw new Error();
+    if (id !== speakId) return void res.body.cancel(); // muted, closed or a newer reply meanwhile
+    await playStream(res, id);
   } catch {
+    // Some audio already played: don't repeat the reply in the backup voice.
+    if (audio && audio.currentTime > 0) return;
     if (id !== speakId || !window.speechSynthesis) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "th-TH";
