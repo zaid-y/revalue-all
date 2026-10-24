@@ -88,6 +88,22 @@ export type Kyc = {
   createdAt: string;
   decidedAt?: string;
   sample?: boolean;
+} & Partial<KycExtra>;
+
+// The fuller identity check (IDENTITY.md). Saved when the database has the columns; older rows lack them.
+export type KycExtra = {
+  kind: "person" | "company";
+  birthDate: string;
+  laserId: string;
+  idBackPhoto: string;
+  facePhoto: string;
+  shopName: string;
+  phone: string;
+  address: string;
+  companyName: string;
+  companyId: string;
+  companyCert: string;
+  signerIdCopy: string;
 };
 
 type Store = { threads: Thread[]; tickets: Ticket[]; reviews: Review[]; kyc: Kyc[]; demoOrders: SellerOrder[] };
@@ -390,6 +406,14 @@ const kycFromRow = (r: Row, displayName: string): Kyc => ({
   reason: r.reason ?? undefined,
   createdAt: r.created_at,
   decidedAt: r.decided_at ?? undefined,
+  kind: r.seller_kind ?? undefined,
+  birthDate: r.birth_date ?? undefined,
+  laserId: r.laser_id ?? undefined,
+  shopName: r.shop_name ?? undefined,
+  phone: r.phone ?? undefined,
+  address: r.address ?? undefined,
+  companyName: r.company_name ?? undefined,
+  companyId: r.company_id ?? undefined,
 });
 
 // A data: URL (from toResizedDataUrl) uploaded to a private bucket; returns its path.
@@ -726,8 +750,16 @@ export async function submitKyc(k: Omit<Kyc, "status" | "createdAt">) {
   const sb = getSupabase();
   if (sb) {
     // ID photos go to a private bucket only staff can read; the request row keeps just the paths.
-    const [id_photo_path, selfie_path] = await Promise.all([upload(sb, "kyc", k.userId, k.idPhoto), upload(sb, "kyc", k.userId, k.selfie)]);
-    const { error } = await sb.from("kyc_requests").upsert({
+    const optional = (dataUrl: string | undefined) => (dataUrl ? upload(sb, "kyc", k.userId, dataUrl) : Promise.resolve(null));
+    const [id_photo_path, selfie_path, id_back_photo_path, face_photo_path, company_cert_path, signer_id_copy_path] = await Promise.all([
+      upload(sb, "kyc", k.userId, k.idPhoto),
+      upload(sb, "kyc", k.userId, k.selfie),
+      optional(k.idBackPhoto),
+      optional(k.facePhoto),
+      optional(k.companyCert),
+      optional(k.signerIdCopy),
+    ]);
+    const base = {
       user_id: k.userId,
       full_name: k.fullName,
       id_masked: k.idMasked,
@@ -738,7 +770,30 @@ export async function submitKyc(k: Omit<Kyc, "status" | "createdAt">) {
       decided_at: null,
       decided_by: null,
       created_at: now(),
-    });
+    };
+    const extra = {
+      seller_kind: k.kind ?? null,
+      birth_date: k.birthDate ?? null,
+      laser_id: k.laserId ?? null,
+      id_back_photo_path,
+      face_photo_path,
+      shop_name: k.shopName ?? null,
+      phone: k.phone ?? null,
+      address: k.address ?? null,
+      company_name: k.companyName ?? null,
+      company_id: k.companyId ?? null,
+      company_cert_path,
+      signer_id_copy_path,
+    };
+    let { error } = await sb.from("kyc_requests").upsert({ ...base, ...extra });
+    // PGRST204: the new columns aren't in the database yet (IDENTITY.md). Send what it can take,
+    // and remove the extra photos so they aren't left behind without a row pointing at them.
+    if (error?.code === "PGRST204") {
+      console.warn("kyc_requests is missing the IDENTITY.md columns; sent the basic request only");
+      const orphans = [id_back_photo_path, face_photo_path, company_cert_path, signer_id_copy_path].filter(Boolean) as string[];
+      if (orphans.length) await sb.storage.from("kyc").remove(orphans).catch(() => {});
+      ({ error } = await sb.from("kyc_requests").upsert(base));
+    }
     if (error) throw new Error(error.code === "42501" ? "ส่งเอกสารไปแล้ว รอเจ้าหน้าที่ตรวจ" : "ส่งเอกสารไม่สำเร็จ ลองใหม่อีกครั้ง");
     refresh();
     return;

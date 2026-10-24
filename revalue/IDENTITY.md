@@ -3,11 +3,56 @@
 Written by the frontend seat for the backend team (zaid-y). The frontend parts below are already built.
 Nothing here changes `api/`, `supabase/` or payments; those changes are yours.
 
-## Today
+## Today (frontend done)
 
-`/seller/verify` collects, in 4 steps: full name, Thai ID number (checksum checked), a photo of the
-front of the card, a selfie holding the card, and consent. It writes to `kyc_requests` (photos in the
-private `kyc` bucket) and staff approve or reject at `/admin/verify`. Approval sets `profiles.verified`.
+`/seller/verify` is a stepper (6 steps, 7 for companies):
+
+1. **ID details**: person or company; full name, Thai ID number (checksum), date of birth (day /
+   month / Buddhist year, stored as `YYYY-MM-DD`), laser code from the back of the card
+   (2 letters + 10 digits).
+2. **Card photos**: front and back.
+3. **Face**: a plain face photo (compared with the card photo) and a photo holding the card.
+4. **Shop and contact**: shop name, mobile number, current address; the sign-in email is shown.
+5. **Payout account**: bank, number, account name. For a person the name must match the card
+   (`namesMatch`); saved through the existing `POST /api/payout-account` after the request is sent.
+6. **Company only**: company name, 13-digit juristic number, DBD certificate photo, signed copy of
+   the signatory's ID card.
+7. **Review**: everything with edit links, then consent.
+
+Rules live in `checkKyc` (`src/lib/sellerRules.ts`, with tests). Staff see the new details and photos
+at `/admin/verify` when they are present.
+
+### New columns the frontend already sends (please add to `kyc_requests`)
+
+| column | type | notes |
+|---|---|---|
+| `seller_kind` | text (`person` / `company`) | |
+| `birth_date` | date | |
+| `laser_id` | text | **sensitive**: see below |
+| `id_back_photo_path` | text | `kyc` bucket |
+| `face_photo_path` | text | `kyc` bucket |
+| `shop_name` | text | |
+| `phone` | text | digits only, unverified until OTP (3) |
+| `address` | text | |
+| `company_name`, `company_id` | text | company only |
+| `company_cert_path`, `signer_id_copy_path` | text | `kyc` bucket, company only |
+
+Until these exist, `submitKyc` gets `PGRST204` (unknown column), deletes the extra photos it
+uploaded, and sends only the old columns, so live sign-ups keep working. Once the columns are added
+nothing else changes on the frontend. `/api/admin/kyc` should then also return these fields, with
+signed links for the four new photo paths (`idBackPhoto`, `facePhoto`, `companyCert`, `signerIdCopy`).
+
+### Laser code
+
+Only worth collecting if it is checked: send ID number + name + date of birth + laser code to DOPA's
+card-status check (through an approved provider) and store the result. After the check, clear
+`laser_id` or keep it encrypted; never return it to the browser except to staff reviewing that
+request. If no check is set up, the team should consider dropping the field instead.
+
+### Face match
+
+Staff compare the face photo with the card photo by eye today. An automatic face match / liveness
+check needs a vendor SDK (cost per check); worth it once there are more sign-ups than staff can review.
 
 ## 1. Payout account must be in the verified person's name (highest priority)
 
@@ -52,9 +97,9 @@ minute, and we don't need to store ID photos at all.
 **Why:** makes throwaway accounts harder and gives staff a way to reach a seller during a case.
 
 - Needs an SMS provider (cost per message) configured in Supabase Auth or a separate endpoint.
-- Once the backend has `POST /api/phone/send` and `POST /api/phone/verify` (or Supabase phone auth
-  is on), the frontend adds a phone step to `/seller/verify` and shows the number as verified in
-  settings. Not built yet, to avoid a button that does nothing.
+- The form already collects the mobile number (`phone`). Once the backend has `POST /api/phone/send`
+  and `POST /api/phone/verify` (or Supabase phone auth is on), the frontend adds the code entry to the
+  contact step and shows the number as verified in settings.
 
 ## 4. Age (needs a decision first)
 
@@ -63,9 +108,8 @@ voided. The team needs to decide (ideally with someone who knows the law): block
 or allow them with a guardian's consent.
 
 - ThaiD can provide the date of birth. For the photo route, staff can read it from the card.
-- After the decision: a `birth_date` column on `kyc_requests` (or the profile), and the frontend adds
-  the field and the matching message. Not built yet, because collecting a date of birth without a rule
-  that uses it is just extra personal data.
+- The form now collects the date of birth and staff see the age. After the decision, the backend
+  enforces it (reject, or ask for a guardian's consent) and tells the frontend which message to show.
 
 ## 5. Keep ID photos only as long as needed (PDPA)
 
@@ -79,7 +123,7 @@ or allow them with a guardian's consent.
 A "นักศึกษา" badge for sellers who confirm a university email (`*.ac.th`) by a link or code sent to it.
 Needs an email-sending endpoint. Optional, never required, since not every user is a student.
 
-## Not asked for on purpose
+## Note
 
-- The back of the ID card (its laser code can be misused). The verify page says we never ask for it.
-- Religion on older cards: the page says it may be covered.
+The back of the card is now collected for the laser code check. Treat those photos and the code as
+the most sensitive data we hold: private bucket, staff-only access, deleted on the schedule in (5).

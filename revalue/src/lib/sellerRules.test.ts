@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANK_SWIFT, checkKyc, checkPayoutInfo, formatThaiId, maskThaiId, namesMatch, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
+import { BANK_SWIFT, ageOn, checkKyc, checkPayoutInfo, formatLaserId, formatThaiId, laserIdValid, maskThaiId, namesMatch, thaiMobileValid, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
 
 const order = (id: string, fields: Partial<SellerOrder>): SellerOrder => ({
   id,
@@ -62,11 +62,59 @@ test("Thai ID: checksum, formatting and masking", () => {
   assert.equal(maskThaiId("1103702071838"), "x-xxxx-xxxxx-83-8");
 });
 
-test("identity form: every field is checked", () => {
-  const ok = { fullName: "สมชาย ใจดี", idNumber: "1103702071838", idPhoto: "data:x", selfie: "data:y", consent: true };
-  assert.deepEqual(checkKyc(ok), {});
-  const bad = checkKyc({ fullName: "สมชาย", idNumber: "1103702071839", idPhoto: null, selfie: null, consent: false });
-  assert.deepEqual(Object.keys(bad).sort(), ["consent", "fullName", "idNumber", "idPhoto", "selfie"]);
+const KYC_OK = {
+  kind: "person" as const,
+  fullName: "สมชาย ใจดี",
+  idNumber: "1103702071838",
+  birthDate: "2004-05-17",
+  laserId: "JT0-1234567-89",
+  idPhoto: "data:a",
+  idBackPhoto: "data:b",
+  facePhoto: "data:c",
+  selfie: "data:d",
+  shopName: "ร้านสมชาย",
+  phone: "081-234-5678",
+  address: "99 ถ.พหลโยธิน ต.คลองหนึ่ง อ.คลองหลวง ปทุมธานี",
+  bankCode: "kbank",
+  accountNumber: "1234567890",
+  accountName: "นาย สมชาย ใจดี",
+  companyName: "",
+  companyId: "",
+  companyCert: null,
+  signerIdCopy: null,
+  consent: true,
+};
+const TODAY = new Date(Date.UTC(2026, 9, 25));
+
+test("identity form: a complete person passes, every field is checked", () => {
+  assert.deepEqual(checkKyc(KYC_OK, TODAY), {});
+  const bad = checkKyc(
+    { ...KYC_OK, fullName: "สมชาย", idNumber: "1103702071839", birthDate: "2004-02-30", laserId: "1234", idPhoto: null, idBackPhoto: null, facePhoto: null, selfie: null, shopName: "", phone: "021234567", address: "", accountNumber: "12", consent: false },
+    TODAY,
+  );
+  // accountName too: "สมชาย" no longer matches the account "นาย สมชาย ใจดี".
+  assert.deepEqual(Object.keys(bad).sort(), ["accountName", "accountNumber", "address", "birthDate", "consent", "facePhoto", "fullName", "idBackPhoto", "idNumber", "idPhoto", "laserId", "phone", "selfie", "shopName"]);
+});
+
+test("identity form: the payout account must be in the card holder's name", () => {
+  assert.ok(checkKyc({ ...KYC_OK, accountName: "สมศักดิ์ ใจดี" }, TODAY).accountName);
+  assert.equal(checkKyc({ ...KYC_OK, accountName: "SOMCHAI JAIDEE" }, TODAY).accountName, undefined); // English: staff check
+});
+
+test("identity form: companies also need their documents", () => {
+  const e = checkKyc({ ...KYC_OK, kind: "company", accountName: "บริษัท สมชาย จำกัด" }, TODAY);
+  assert.deepEqual(Object.keys(e).sort(), ["companyCert", "companyId", "companyName", "signerIdCopy"]);
+});
+
+test("laser code, mobile number and age", () => {
+  assert.equal(laserIdValid("jt0-1234567-89"), true);
+  assert.equal(laserIdValid("J10-1234567-89"), false);
+  assert.equal(formatLaserId("jt0123456789"), "JT0-1234567-89");
+  assert.equal(thaiMobileValid("0812345678"), true);
+  assert.equal(thaiMobileValid("0212345678"), false);
+  assert.equal(ageOn("2006-10-25", TODAY), 20);
+  assert.equal(ageOn("2006-10-26", TODAY), 19);
+  assert.equal(ageOn("2006-02-30", TODAY), null);
 });
 
 test("needsAction: only the side whose turn it is", () => {

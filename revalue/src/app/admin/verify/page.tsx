@@ -6,9 +6,10 @@ import { useIsAdmin } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
-import { MockNote, when } from "@/components/CommunityParts";
+import { MockNote, day, when } from "@/components/CommunityParts";
+import { ageOn, formatLaserId } from "@/lib/sellerRules";
 
-const REASONS = ["รูปบัตรไม่ชัด อ่านไม่ออก", "หน้าในเซลฟี่ไม่ตรงกับบัตร", "ชื่อไม่ตรงกับบัตร", "บัตรหมดอายุ"];
+const REASONS = ["รูปบัตรไม่ชัด อ่านไม่ออก", "หน้าในเซลฟี่ไม่ตรงกับบัตร", "ชื่อไม่ตรงกับบัตร", "บัตรหมดอายุ", "รหัสหลังบัตรตรวจไม่ผ่าน", "ชื่อบัญชีรับเงินไม่ตรงกับบัตร", "เอกสารบริษัทไม่ครบหรือไม่ชัด"];
 
 function Card({ k, onDecided }: { k: Kyc; onDecided: () => Promise<void> }) {
   const [rejecting, setRejecting] = useState(false);
@@ -36,10 +37,32 @@ function Card({ k, onDecided }: { k: Kyc; onDecided: () => Promise<void> }) {
           {k.status === "approved" ? "อนุมัติแล้ว" : k.status === "rejected" ? `ไม่ผ่าน: ${k.reason}` : "รอตรวจ"}
         </span>
       </div>
+      {/* Details from the fuller form (IDENTITY.md); older requests don't have them. */}
+      {(k.birthDate || k.laserId || k.phone || k.shopName || k.kind === "company") && (
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          {[
+            ["ขายในนาม", k.kind === "company" ? `นิติบุคคล · ${k.companyName ?? "-"} (${k.companyId ?? "-"})` : "บุคคลธรรมดา"],
+            ["วันเกิด", k.birthDate ? `${day(k.birthDate)} · อายุ ${ageOn(k.birthDate, new Date()) ?? "-"} ปี` : "-"],
+            ["รหัสหลังบัตร", k.laserId ? formatLaserId(k.laserId) : "-"],
+            ["ชื่อร้าน", k.shopName ?? "-"],
+            ["เบอร์มือถือ", k.phone ?? "-"],
+            ["ที่อยู่", k.address ?? "-"],
+          ].map(([label, value]) => (
+            <div key={label} className="flex min-w-0 gap-2">
+              <dt className="flex-none text-fg-muted">{label}:</dt>
+              <dd className="min-w-0 break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="grid grid-cols-2 gap-4">
         {[
           { src: k.idPhoto, alt: `หน้าบัตรของ ${k.fullName}`, label: "หน้าบัตร" },
+          ...(k.idBackPhoto !== undefined ? [{ src: k.idBackPhoto, alt: `หลังบัตรของ ${k.fullName}`, label: "หลังบัตร" }] : []),
+          ...(k.facePhoto !== undefined ? [{ src: k.facePhoto, alt: `รูปหน้าตรงของ ${k.fullName}`, label: "หน้าตรง" }] : []),
           { src: k.selfie, alt: `เซลฟี่คู่บัตรของ ${k.fullName}`, label: "เซลฟี่คู่บัตร" },
+          ...(k.companyCert !== undefined ? [{ src: k.companyCert, alt: `หนังสือรับรองของ ${k.companyName}`, label: "หนังสือรับรองบริษัท" }] : []),
+          ...(k.signerIdCopy !== undefined ? [{ src: k.signerIdCopy, alt: `สำเนาบัตรผู้มีอำนาจลงนาม`, label: "สำเนาบัตรผู้มีอำนาจลงนาม" }] : []),
         ].map((p) => (
           <figure key={p.label} className="flex flex-col gap-1">
             {p.src ? (
@@ -56,6 +79,10 @@ function Card({ k, onDecided }: { k: Kyc; onDecided: () => Promise<void> }) {
         <li>ชื่อบนบัตรตรงกับชื่อที่กรอก</li>
         <li>หน้าในเซลฟี่ตรงกับรูปบนบัตร</li>
         <li>บัตรยังไม่หมดอายุ ไม่มีร่องรอยตัดต่อ</li>
+        {k.laserId && <li>ตรวจเลขบัตร + รหัสหลังบัตรกับกรมการปกครองแล้ว บัตรยังใช้ได้</li>}
+        {k.birthDate && <li>อายุตามนโยบายของทีม (ดู IDENTITY.md)</li>}
+        <li>ชื่อบัญชีรับเงินตรงกับชื่อบนบัตร (หรือชื่อนิติบุคคล)</li>
+        {k.kind === "company" && <li>หนังสือรับรองบริษัทอายุไม่เกิน 6 เดือน สำเนาบัตรเซ็นรับรองแล้ว</li>}
       </ul>
       {error && (
         <p role="alert" className="tone-warn text-sm">
