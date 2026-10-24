@@ -106,8 +106,9 @@ function keepOnScreen(el: HTMLDivElement | null) {
   el.style.marginLeft = `${shift}px`;
 }
 
-// Nike-style main menu. Each group opens a full-width panel on click (or Enter/Space):
-// one column per category, with example items that run a search.
+// Nike-style main menu. Clicking a group opens its own page (/browse?group=…); pointing at it
+// with a mouse opens its panel: one column per category, with example items that run a search.
+// Keyboard and touch users open the panel with the small arrow button next to each group.
 // The panels are positioned against the full-width main bar, so they span the whole screen.
 function MainNav() {
   const [open, setOpen] = useState<string | null>(null);
@@ -146,16 +147,30 @@ function MainNav() {
         // A dropdown card centred under its own tab: one column per category (up to 3).
         const cols = Math.min(3, g.categories.length);
         return (
-          <div key={g.name} className="relative flex">
-            {/* Click to open the list; the panel's own link goes to the group page. */}
+          <div
+            key={g.name}
+            className="relative flex"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(g.name)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setOpen((o) => (o === g.name ? null : o))}
+          >
+            <Link
+              href={groupHref(g.name)}
+              onClick={() => setOpen(null)}
+              className={`${NAV_LINK} ${open === g.name ? "underline decoration-accent decoration-[3px]" : ""}`}
+            >
+              {g.name}
+            </Link>
             <button
               type="button"
               data-group={g.name}
               aria-expanded={open === g.name}
+              aria-label={`เปิดหมวดย่อยของ${g.name}`}
               onClick={() => setOpen(open === g.name ? null : g.name)}
-              className={`${NAV_LINK} cursor-pointer ${open === g.name ? "underline decoration-accent decoration-[3px]" : ""}`}
+              className="-ml-2 flex w-7 items-center justify-center self-stretch text-fg-muted hover:text-fg min-[1440px]:-ml-3"
             >
-              {g.name}
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open === g.name ? "rotate-180" : ""}`}>
+                <path d="M6 9l6 6 6-6" />
+              </svg>
             </button>
             {open === g.name && (
               <div
