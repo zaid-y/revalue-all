@@ -20,21 +20,41 @@ async function load(userId: string) {
   const supabase = getSupabase();
   if (!supabase || loadedFor === userId) return;
   loadedFor = userId;
-  const { data } = await supabase.from("favorites").select("listing_id");
+  const { data, error } = await supabase
+    .from("favorites")
+    .select("listing_id")
+    .then((r) => r, () => ({ data: null, error: new Error("offline") }));
+  if (loadedFor !== userId) return; // signed out or switched account meanwhile
   saved = new Set((data ?? []).map((r) => r.listing_id as string));
-  fetchedFor = userId;
+  fetchedFor = userId; // done either way, so pages stop showing the loading placeholder
+  if (error) loadedFor = null; // a failed load is tried again by the next component that asks
   emit();
+}
+
+function reset() {
+  loadedFor = null;
+  fetchedFor = null;
+  saved = new Set();
+  emit();
+}
+
+// Clear the list only when the person really signs out. A component whose own user is still
+// loading (undefined for a moment) must not wipe it: on /saved that sent the page back to the
+// loading placeholder every time a card with a heart appeared, and nothing loaded it again.
+let watching = false;
+function watchSignOut() {
+  const supabase = getSupabase();
+  if (!supabase || watching) return;
+  watching = true;
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") reset();
+  });
 }
 
 export function useSavedIds(userId: string | undefined): Set<string> {
   useEffect(() => {
+    watchSignOut();
     if (userId) load(userId);
-    else if (loadedFor) {
-      loadedFor = null;
-      fetchedFor = null;
-      saved = new Set();
-      emit();
-    }
   }, [userId]);
   return useSyncExternalStore(subscribe, () => saved, () => saved);
 }
