@@ -321,7 +321,11 @@ async function loadThreads(sb: SupabaseClient, me: string): Promise<Thread[]> {
     buyerId: t.buyer_id,
     buyerName: t.buyer?.display_name ?? "ผู้ซื้อ",
     createdAt: t.created_at,
-    readAt: readBy.has(t.id) ? { [me]: readBy.get(t.id)! } : {},
+    readAt: (() => {
+      const db = readBy.get(t.id), mine = myReads.get(t.id);
+      const best = ms(mine) > ms(db) ? mine : db;
+      return best ? { [me]: best } : {};
+    })(),
     messages: ((msgs ?? []) as Row[])
       .filter((m) => m.thread_id === t.id)
       .map((m) => ({
@@ -482,8 +486,23 @@ export const threadsFor = (threads: Thread[], userId: string) =>
     .filter((t) => t.buyerId === userId || t.sellerId === userId)
     .sort((a, b) => (b.messages.at(-1)?.at ?? b.createdAt).localeCompare(a.messages.at(-1)?.at ?? a.createdAt));
 
-export const unread = (t: Thread, userId: string) =>
-  t.messages.some((m) => m.from !== userId && m.at > (t.readAt[userId] ?? ""));
+// Compare real times: message times come from the server, read times may come from this device,
+// and the two are written in different formats.
+const ms = (iso: string | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+export const unread = (t: Thread, userId: string) => {
+  const readAt = ms(t.readAt[userId]);
+  return t.messages.some((m) => m.from !== userId && ms(m.at) > readAt);
+};
+
+// "Read up to here": never earlier than the newest message, so a device clock that runs slow
+// can't leave the newest message looking unread.
+function readStamp(t: Thread | undefined): string {
+  const newest = Math.max(0, ...(t?.messages ?? []).map((m) => ms(m.at)));
+  return new Date(Math.max(Date.now(), newest)).toISOString();
+}
+
+// Read markers this tab has set, kept so a reload that races the save doesn't bring the dot back.
+const myReads = new Map<string, string>();
 
 // The chat for (listing, buyer), creating it on first contact.
 async function dbThread(sb: SupabaseClient, row: { listing_id: string; buyer_id: string; seller_id: string }) {
@@ -561,7 +580,9 @@ async function addMessage(threadId: string, m: Omit<Message, "id" | "at">) {
       .from("chat_messages")
       .insert({ thread_id: threadId, sender_id: m.from, kind: m.kind, body: m.text ?? null, tracking: m.tracking ?? null, image_path });
     if (error) throw new Error("ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง");
-    await sb.from("chat_reads").upsert({ thread_id: threadId, user_id: m.from, read_at: now() });
+    const at = readStamp(live.threads.find((x) => x.id === threadId));
+    myReads.set(threadId, at);
+    await sb.from("chat_reads").upsert({ thread_id: threadId, user_id: m.from, read_at: at });
     refresh();
     return;
   }
@@ -583,15 +604,16 @@ export function markRead(threadId: string, userId: string) {
   const sb = getSupabase();
   const s = sb ? live : read();
   const t = s.threads.find((x) => x.id === threadId);
-  if (!t || !t.messages.some((m) => m.from !== userId && m.at > (t.readAt[userId] ?? ""))) return;
+  if (!t || !unread(t, userId)) return;
+  const at = readStamp(t);
   if (sb) {
-    const at = now();
+    myReads.set(threadId, at);
     setLive({ ...live, threads: live.threads.map((x) => (x.id === threadId ? { ...x, readAt: { [userId]: at } } : x)) });
     void sb.from("chat_reads").upsert({ thread_id: threadId, user_id: userId, read_at: at });
     return;
   }
   const local = read();
-  write({ ...local, threads: local.threads.map((x) => (x.id === threadId ? { ...x, readAt: { ...x.readAt, [userId]: now() } } : x)) });
+  write({ ...local, threads: local.threads.map((x) => (x.id === threadId ? { ...x, readAt: { ...x.readAt, [userId]: at } } : x)) });
 }
 
 // ─── Support ────────────────────────────────────────────────────────────────
