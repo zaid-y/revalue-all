@@ -153,6 +153,9 @@ export class AIBusyError extends Error {}
 // second model when the first is busy, doubling capacity.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
 const GEMINI_LITE_MODEL = process.env.GEMINI_LITE_MODEL || "gemini-flash-lite-latest";
+// Photo scans only: about as good as the main model on our test photos, with its own free daily quota
+// (each model allows ~20 free requests a day), so scans reach Flash-Lite only after both run out.
+const GEMINI_BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-3.5-flash";
 
 let gemini: GoogleGenAI | null = null;
 function getGemini() {
@@ -191,7 +194,8 @@ async function geminiJson<T>(models: string[], schema: z.ZodType<T>, contents: G
       return schema.parse(JSON.parse(res.text ?? ""));
     } catch (err) {
       last = geminiError(err, model);
-      if (!(last instanceof AIBusyError)) throw last;
+      const retired = err instanceof ApiError && err.status === 404; // try the next model instead of failing
+      if (!(last instanceof AIBusyError) && !retired) throw last;
     }
   }
   throw last;
@@ -246,7 +250,7 @@ function analyzeFresh(base64: string, mediaType: "image/jpeg" | "image/png" | "i
     async () =>
       (
         await geminiJson(
-          [GEMINI_MODEL, GEMINI_LITE_MODEL],
+          [GEMINI_MODEL, GEMINI_BACKUP_MODEL, GEMINI_LITE_MODEL],
           GeminiAnalyzeSchema,
           [{ role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] }],
           undefined,
