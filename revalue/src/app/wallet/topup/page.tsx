@@ -21,6 +21,7 @@ import {
   type TopupMethod,
   type TopupTx,
 } from "@/lib/walletRules";
+import { nameInput } from "@/lib/inputRules";
 
 type Step = "amount" | "pay" | "done";
 
@@ -189,7 +190,7 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => voi
             value={name}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={describedBy}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setName(nameInput(e.target.value, 60))}
           />
         )}
       </Field>

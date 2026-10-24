@@ -5,6 +5,7 @@ import { useUser } from "@/lib/data";
 import { BANK_SWIFT, checkPayoutInfo, digits, type PayoutInfo } from "@/lib/sellerRules";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
+import { nameInput, onlyDigits, swiftInput } from "@/lib/inputRules";
 
 type Saved = { bank_code: string; last_digits: string; account_name: string } | null;
 
@@ -153,8 +154,8 @@ export default function PayoutInfoForm() {
         <form ref={ref} noValidate onSubmit={submit} className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
             {field("email", "อีเมล", <input type="email" autoComplete="email" className="field" value={form.email} onChange={(e) => set("email", e.target.value)} {...a11y("email")} />)}
-            {field("firstName", "ชื่อเจ้าของบัญชี", <input autoComplete="given-name" className="field" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} {...a11y("firstName")} />)}
-            {field("lastName", "นามสกุลเจ้าของบัญชี", <input autoComplete="family-name" className="field" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} {...a11y("lastName")} />)}
+            {field("firstName", "ชื่อเจ้าของบัญชี", <input autoComplete="given-name" className="field" value={form.firstName} onChange={(e) => set("firstName", nameInput(e.target.value, 60))} {...a11y("firstName")} />)}
+            {field("lastName", "นามสกุลเจ้าของบัญชี", <input autoComplete="family-name" className="field" value={form.lastName} onChange={(e) => set("lastName", nameInput(e.target.value, 60))} {...a11y("lastName")} />)}
             {field(
               "bankCode",
               "ธนาคาร",
@@ -174,7 +175,7 @@ export default function PayoutInfoForm() {
             {field(
               "accountNumber",
               "เลขที่บัญชี",
-              <input inputMode="numeric" autoComplete="off" className="field tabular-nums" value={form.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} {...a11y("accountNumber", true)} />,
+              <input inputMode="numeric" autoComplete="off" className="field tabular-nums" value={form.accountNumber} onChange={(e) => set("accountNumber", onlyDigits(e.target.value, 15))} {...a11y("accountNumber", true)} />,
               "เก็บแค่ 4 หลักท้าย เลขเต็มส่งให้ผู้ให้บริการโอนเงินเท่านั้น",
             )}
             {field(
@@ -188,13 +189,13 @@ export default function PayoutInfoForm() {
             {field(
               "swift",
               "รหัส SWIFT ของธนาคาร",
-              <input autoComplete="off" className="field uppercase" value={form.swift} onChange={(e) => set("swift", e.target.value.toUpperCase())} {...a11y("swift", true)} />,
+              <input autoComplete="off" className="field uppercase" value={form.swift} onChange={(e) => set("swift", swiftInput(e.target.value))} {...a11y("swift", true)} />,
               "เติมให้อัตโนมัติสำหรับธนาคารหลัก ตรวจได้จากแอปธนาคาร",
             )}
             {field("street", "ที่อยู่ (บ้านเลขที่ ถนน ตำบล)", <input autoComplete="street-address" className="field" value={form.street} onChange={(e) => set("street", e.target.value)} {...a11y("street")} />)}
             {field("city", "อำเภอ / เขต", <input autoComplete="address-level2" className="field" value={form.city} onChange={(e) => set("city", e.target.value)} {...a11y("city")} />)}
             {field("province", "จังหวัด", <input autoComplete="address-level1" className="field" value={form.province} onChange={(e) => set("province", e.target.value)} {...a11y("province")} />)}
-            {field("postCode", "รหัสไปรษณีย์", <input inputMode="numeric" autoComplete="postal-code" maxLength={5} className="field tabular-nums" value={form.postCode} onChange={(e) => set("postCode", e.target.value)} {...a11y("postCode")} />)}
+            {field("postCode", "รหัสไปรษณีย์", <input inputMode="numeric" autoComplete="postal-code" maxLength={5} className="field tabular-nums" value={form.postCode} onChange={(e) => set("postCode", onlyDigits(e.target.value, 5))} {...a11y("postCode")} />)}
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn-solid" disabled={busy}>

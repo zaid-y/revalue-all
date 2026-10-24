@@ -6,6 +6,7 @@ import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
 import { useUser } from "@/lib/data";
 import { CATEGORIES, formatBaht } from "@/lib/listings";
+import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 type Status = "active" | "reserved" | "sold" | "removed";
 type Listing = {
@@ -98,13 +99,10 @@ function Row({ l, onSaved }: { l: Listing; onSaved: (updated: Listing) => void }
             ราคา (บาท)
             <input
               className="field"
-              type="number"
-              min={20}
-              max={200000}
-              step={1}
+              {...NUMBER_FIELD}
               required
-              value={draft.price}
-              onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
+              value={draft.price || ""}
+              onChange={(e) => setDraft({ ...draft, price: Number(amountInput(e.target.value)) })}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">

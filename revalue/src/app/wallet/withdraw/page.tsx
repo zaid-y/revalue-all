@@ -21,6 +21,7 @@ import {
   type BankAccount,
   type WithdrawTx,
 } from "@/lib/walletRules";
+import { nameInput, onlyDigits } from "@/lib/inputRules";
 
 type Step = "form" | "confirm" | "done";
 const STEP_NO: Record<Step, number> = { form: 1, confirm: 2, done: 3 };
@@ -258,7 +259,7 @@ export default function WithdrawPage() {
                 value={account.accountNumber}
                 aria-invalid={Boolean(accountErrors.accountNumber)}
                 aria-describedby={describedBy}
-                onChange={(e) => setField("accountNumber", e.target.value.slice(0, 16))}
+                onChange={(e) => setField("accountNumber", onlyDigits(e.target.value, 15))}
               />
             )}
           </Field>
@@ -275,7 +276,7 @@ export default function WithdrawPage() {
                 value={account.accountName}
                 aria-invalid={Boolean(accountErrors.accountName)}
                 aria-describedby={describedBy}
-                onChange={(e) => setField("accountName", e.target.value.slice(0, 80))}
+                onChange={(e) => setField("accountName", nameInput(e.target.value, 80))}
               />
             )}
           </Field>

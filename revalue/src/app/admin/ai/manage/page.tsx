@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { useIsAdmin, useUser } from "@/lib/data";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
+import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 type Key = "leader" | "payments" | "listings" | "verification";
 type Settings = { agents: Record<Key, { enabled: boolean; extraRules: string }>; hourlyLimit: number; stored: boolean };
@@ -176,7 +177,7 @@ export default function AdminAiManagePage() {
               <label htmlFor="limit" className="font-semibold">
                 คำถามสูงสุดต่อผู้ดูแลต่อชั่วโมง
               </label>
-              <input id="limit" type="number" min={1} max={500} value={limit} onChange={(e) => setLimit(e.target.value)} className="field w-32" />
+              <input id="limit" {...NUMBER_FIELD} value={limit} onChange={(e) => setLimit(amountInput(e.target.value, 3))} className="field w-32" />
             </div>
             <button type="submit" className="btn-outline min-h-12 px-4 text-sm">
               บันทึก

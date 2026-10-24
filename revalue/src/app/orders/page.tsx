@@ -8,6 +8,7 @@ import { formatBaht } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
 import { ChatForOrder } from "@/components/ChatWithSeller";
+import { trackingInput } from "@/lib/inputRules";
 
 type Order = {
   id: string;
@@ -215,7 +216,7 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
           <label htmlFor={`trk-${order.id}`} className="sr-only">
             เลขพัสดุ
           </label>
-          <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ" value={tracking} onChange={(e) => setTracking(e.target.value)} />
+          <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ เช่น TH1234567890A" autoCapitalize="characters" autoComplete="off" value={tracking} onChange={(e) => setTracking(trackingInput(e.target.value))} />
           <button type="submit" className="btn-solid flex-[1_1_140px]">
             ยืนยันส่งของแล้ว
           </button>

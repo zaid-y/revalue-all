@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useStaff, useUser } from "@/lib/data";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
+import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 type Role = "admin" | "head" | null;
 type Row = { id: string; email: string; name: string; verified: boolean; blocked: boolean; sales: number; role: Role; created: string };
@@ -121,7 +122,7 @@ function CustomerPanel({ id, onChanged }: { id: string; onChanged: () => void })
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">จำนวน</span>
-            <input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} className="field w-36" />
+            <input {...NUMBER_FIELD} value={amount} onChange={(e) => setAmount(amountInput(e.target.value))} className="field w-36" />
           </label>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-sm font-semibold">เหตุผล (จำเป็น)</span>
@@ -172,7 +173,7 @@ function CustomerPanel({ id, onChanged }: { id: string; onChanged: () => void })
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">ขายสำเร็จ (ครั้ง)</span>
-            <input type="number" min={0} value={form.sales_count} onChange={(e) => setForm({ ...form, sales_count: e.target.value })} className="field" />
+            <input {...NUMBER_FIELD} value={form.sales_count} onChange={(e) => setForm({ ...form, sales_count: amountInput(e.target.value) })} className="field" />
           </label>
           <label className="flex min-h-12 items-center gap-3 self-end">
             <input type="checkbox" checked={form.verified} onChange={(e) => setForm({ ...form, verified: e.target.checked })} className="h-5 w-5" />

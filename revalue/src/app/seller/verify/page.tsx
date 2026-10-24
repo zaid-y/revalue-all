@@ -6,6 +6,7 @@ import { submitKyc, useActor, useCommunity, useVerified } from "@/lib/community"
 import { checkKyc, digits, formatThaiId, maskThaiId, type KycInput } from "@/lib/sellerRules";
 import Breadcrumb from "@/components/Breadcrumb";
 import { MockNote, PhotoPicker, day } from "@/components/CommunityParts";
+import { nameInput } from "@/lib/inputRules";
 
 function Done({ title, children, href, cta }: { title: string; children: React.ReactNode; href: string; cta: string }) {
   return (
@@ -101,7 +102,7 @@ export default function VerifyPage() {
               className="field"
               autoComplete="name"
               value={form.fullName}
-              onChange={(e) => set("fullName", e.target.value)}
+              onChange={(e) => set("fullName", nameInput(e.target.value))}
               aria-invalid={Boolean(errors.fullName)}
               aria-describedby={errors.fullName ? `${id}-ne` : undefined}
             />

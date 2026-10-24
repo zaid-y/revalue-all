@@ -6,6 +6,7 @@ import { toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category, type Listing } from "@/lib/listings";
 import { MAX_PHOTOS } from "@/lib/photos";
 import { useExtraPhotos } from "./ProductGallery";
+import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 const CONDITIONS = ["ดีมาก", "ดี", "พอใช้"];
 
@@ -197,7 +198,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
           <label className="flex flex-col gap-2">
             <span className="text-sm font-medium">ราคาขาย (บาท)</span>
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <input className="field w-44 text-xl font-semibold" type="number" inputMode="numeric" min={20} max={200000} value={price} onChange={(e) => setPrice(e.target.value)} />
+              <input className="field w-44 text-xl font-semibold" {...NUMBER_FIELD} value={price} onChange={(e) => setPrice(amountInput(e.target.value))} />
               <span className="text-sm text-fg-muted">
                 ราคาตลาด ฿{formatBaht(listing.marketLow)}–฿{formatBaht(listing.marketHigh)} (AI ประมาณการ)
               </span>

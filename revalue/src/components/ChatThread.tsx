@@ -25,6 +25,7 @@ import { SUPPORT_TOPICS, type SellerOrder } from "@/lib/sellerRules";
 import { toResizedDataUrl } from "@/lib/image";
 import ChatSidebar from "@/components/ChatSidebar";
 import { Avatar, MockNote, PhotoPicker, StarInput, when } from "@/components/CommunityParts";
+import { trackingInput } from "@/lib/inputRules";
 
 const ORDER_LABEL: Record<SellerOrder["status"], { text: string; tone: string }> = {
   awaiting_payment: { text: "รอชำระเงิน", tone: "neutral" },
@@ -215,7 +216,9 @@ function ShipForm({ actor, order, thread, done }: { actor: Actor; order: SellerO
           id={tid}
           className="field"
           value={tracking}
-          onChange={(e) => setTracking(e.target.value)}
+          autoCapitalize="characters"
+          autoComplete="off"
+          onChange={(e) => setTracking(trackingInput(e.target.value))}
           aria-invalid={Boolean(errors.tracking)}
           aria-describedby={errors.tracking ? `${tid}-e` : undefined}
           placeholder="เช่น TH0123456789"

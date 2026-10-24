@@ -15,6 +15,7 @@ import { useVerified } from "@/lib/community";
 import Breadcrumb from "@/components/Breadcrumb";
 import { SellGate } from "@/components/VerifyGate";
 import { VOICE_PHOTO_EVENT, VOICE_SCAN_DONE_EVENT, VOICE_SELL_KEY, voicePhoto } from "@/components/VoiceAssistant";
+import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 type Strategy = "priceFast" | "priceMid" | "priceHigh";
 const STRATEGIES: { id: Strategy; label: string }[] = [
@@ -577,12 +578,9 @@ export default function SellPage() {
                     <input
                       id="price"
                       className="field w-44 text-2xl font-semibold"
-                      type="number"
-                      inputMode="numeric"
-                      min={20}
-                      max={200000}
+                      {...NUMBER_FIELD}
                       value={cur.price}
-                      onChange={(e) => update({ price: e.target.value })}
+                      onChange={(e) => update({ price: amountInput(e.target.value) })}
                     />
                     <span className="text-lg">บาท</span>
                   </div>

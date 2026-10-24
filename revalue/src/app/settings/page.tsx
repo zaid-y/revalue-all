@@ -8,6 +8,7 @@ import { setReduce3D, setThemeChoice, useReduce3D, useThemeChoice, type ThemeCho
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import Breadcrumb from "@/components/Breadcrumb";
+import { nameInput, onlyDigits } from "@/lib/inputRules";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
 
@@ -192,14 +193,14 @@ function PayoutSection() {
               inputMode="numeric"
               autoComplete="off"
               value={accountNumber}
-              onChange={(e) => setAccountNumber(e.target.value)}
-              placeholder="เช่น 123-4-56789-0"
+              onChange={(e) => setAccountNumber(onlyDigits(e.target.value, 15))}
+              placeholder="ตัวเลขเท่านั้น เช่น 1234567890"
               required
             />
           </label>
           <label className="flex flex-col gap-2">
             <span className="text-sm font-medium">ชื่อบัญชี (ตรงกับสมุดบัญชี)</span>
-            <input className="field" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={100} required />
+            <input className="field" autoComplete="name" value={accountName} onChange={(e) => setAccountName(nameInput(e.target.value))} maxLength={100} required />
           </label>
           <p className="text-sm text-fg-muted">เราเก็บแค่ธนาคารและเลข 4 หลักท้าย เลขบัญชีเต็มส่งให้ Opn ผู้ให้บริการชำระเงินเท่านั้น</p>
           <div className="flex flex-wrap items-center gap-2">
