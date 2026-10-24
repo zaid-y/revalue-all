@@ -103,6 +103,7 @@ export default function ProductView() {
   const { user } = useUser();
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<"promptpay" | "coins">("promptpay");
   const [error, setError] = useState<string | null>(null);
   const wallet = useWallet(); // coin balance for "pay with coins"; an error just means signed out
 
@@ -168,7 +169,7 @@ export default function ProductView() {
   const canBuy = !busy && !isMine && !listing.sample && !unavailable;
   const enoughCoins = wallet.ready && !wallet.error && wallet.balance.available >= total;
 
-  let buyLabel = "ซื้อเลย · จ่ายผ่าน PromptPay";
+  let buyLabel = method === "coins" ? `ซื้อเลย · ${formatCoins(total)} ${COIN}` : `ซื้อเลย · ฿${formatBaht(total)}`;
   if (listing.sample) buyLabel = "ประกาศตัวอย่าง ซื้อไม่ได้";
   else if (isMine) buyLabel = "นี่คือประกาศของคุณ";
   else if (unavailable) buyLabel = listing.status === "sold" ? "ขายแล้ว" : "มีคนกำลังซื้ออยู่";
@@ -189,7 +190,10 @@ export default function ProductView() {
           {/* Phones: title, photo, details (like Nike). Desktop: photo left, title and details right. */}
           <div className="mt-6 grid-12 gap-y-6">
             <div className="col-span-full lg:col-span-5 lg:col-start-8 lg:row-start-1">
-              <h1 className="type-h1">{listing.title}</h1>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="type-h1">{listing.title}</h1>
+                {!listing.sample && <SaveButton listingId={listing.id} className="mt-1 flex-none" />}
+              </div>
               <p className="mt-1 text-fg-muted">
                 {listing.category} · สภาพ{listing.condition}
               </p>
@@ -227,11 +231,20 @@ export default function ProductView() {
                 </p>
               )}
 
-              <section aria-labelledby="cost-title" className="rounded-lg border border-line p-4">
-                <h2 id="cost-title" className="type-h3">
-                  ก่อนกดซื้อ เห็นครบ
-                </h2>
-                <dl className="mt-2 flex flex-col gap-2 text-base">
+              {/* The total up front; the breakdown one tap away. */}
+              <details className="group rounded-lg border border-line p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                  <span>
+                    ยอดชำระ ฿{formatBaht(total)} <span className="font-normal text-fg-muted">รวมค่าคุ้มครอง {BUYER_FEE_PERCENT}%</span>
+                  </span>
+                  <span className="flex flex-none items-center gap-1 text-sm font-medium text-fg-muted">
+                    รายละเอียด
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-open:rotate-180">
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </span>
+                </summary>
+                <dl className="mt-4 flex flex-col gap-2 text-base">
                   <div className="flex justify-between gap-4">
                     <dt className="text-fg-muted">ราคาสินค้า</dt>
                     <dd>฿{formatBaht(listing.price)}</dd>
@@ -248,32 +261,28 @@ export default function ProductView() {
                     <dt>ยอดชำระ</dt>
                     <dd>฿{formatBaht(listing.price + buyerFee(listing.price))}</dd>
                   </div>
-                  <p className="text-sm text-fg-muted">ค่าคุ้มครองครอบคลุมระบบกักเงิน และคืนเงินเต็มจำนวนถ้าไม่ได้ของหรือของไม่ตรงประกาศ</p>
+                  <p className="text-sm text-fg-muted">เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าไม่ได้ของหรือของไม่ตรงประกาศ ได้เงินคืนเต็มจำนวน</p>
                 </dl>
-              </section>
+              </details>
 
               <div className="flex flex-col gap-4">
                 {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
-                <button
-                  type="button"
-                  className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
-                  onClick={() => buy()}
-                  disabled={!canBuy}
-                >
-                  {buyLabel}
-                </button>
                 {canBuy && (
-                  <div className="flex flex-col gap-2">
-                    <button
-                      type="button"
-                      className="btn-outline min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
-                      onClick={() => buy("coins")}
-                      disabled={Boolean(user) && wallet.ready && !enoughCoins}
-                    >
-                      จ่ายด้วย{COIN} · {formatCoins(total)} {COIN}
-                    </button>
-                    {user && wallet.ready && !wallet.error && (
-                      <p className="text-center text-sm text-fg-muted">
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-2 text-sm font-semibold">จ่ายด้วย</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["promptpay", "coins"] as const).map((m) => (
+                        <label
+                          key={m}
+                          className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-line text-sm font-medium has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:text-page has-[:focus-visible]:outline-2"
+                        >
+                          <input type="radio" name="pay" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" />
+                          {m === "promptpay" ? "PromptPay" : COIN}
+                        </label>
+                      ))}
+                    </div>
+                    {method === "coins" && user && wallet.ready && !wallet.error && (
+                      <p className="text-sm text-fg-muted">
                         มี {formatCoins(wallet.balance.available)} {COIN}
                         {!enoughCoins && (
                           <>
@@ -286,17 +295,21 @@ export default function ProductView() {
                         )}
                       </p>
                     )}
-                  </div>
+                  </fieldset>
                 )}
+                <button
+                  type="button"
+                  className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={() => buy(method)}
+                  disabled={!canBuy || (method === "coins" && Boolean(user) && wallet.ready && !enoughCoins)}
+                >
+                  {buyLabel}
+                </button>
                 <ChatWithSeller listing={listing} className="min-h-16 w-full text-base" />
-                {!listing.sample && <SaveButton listingId={listing.id} variant="pill" className="min-h-16 w-full text-base" />}
                 <ShareButton
                   title={listing.title}
                   className="mx-auto flex min-h-11 items-center gap-2 px-4 text-sm font-medium underline-offset-4 hover:underline"
                 />
-                <p className="text-center text-sm text-fg-muted">
-                  เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้
-                </p>
               </div>
 
               <div className="flex flex-col gap-4 text-base">
@@ -329,7 +342,7 @@ export default function ProductView() {
                 </Accordion>
                 <Accordion title="การจ่ายเงินและการคืนเงิน">
                   <ul className="list-disc space-y-1 pl-6">
-                    <li>จ่ายผ่าน PromptPay ในระบบเท่านั้น</li>
+                    <li>จ่ายผ่าน PromptPay หรือ{COIN}ในระบบเท่านั้น</li>
                     <li>เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ</li>
                     <li>ตรวจสินค้าได้ {HOLD_HOURS} ชม. หลังผู้ขายส่งของ ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติ</li>
                     <li>ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้</li>

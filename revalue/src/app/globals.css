@@ -258,18 +258,6 @@ body {
   font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
 }
 
-/* Header promo strip: each new message fades up into place. */
-@keyframes promo-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Price-check and status label colors. */
 .tone-fair {
   color: var(--tone-fair);
