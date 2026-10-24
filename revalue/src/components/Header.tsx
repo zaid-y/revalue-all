@@ -87,6 +87,16 @@ const NAV_LINK = "flex items-center px-2 text-base font-medium whitespace-nowrap
 
 const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
 
+// Centred under its tab, but nudged sideways if that would push the card past a screen edge (16px margin).
+function keepOnScreen(el: HTMLDivElement | null) {
+  if (!el) return;
+  el.style.marginLeft = "0px";
+  const r = el.getBoundingClientRect();
+  const right = document.documentElement.clientWidth - 16;
+  const shift = r.left < 16 ? 16 - r.left : r.right > right ? right - r.right : 0;
+  el.style.marginLeft = `${shift}px`;
+}
+
 // Nike-style main menu. Each group opens a full-width panel on click (or Enter/Space):
 // one column per category, with example items that run a search.
 // The panels are positioned against the full-width main bar, so they span the whole screen.
@@ -123,11 +133,9 @@ function MainNav() {
       // 50vw, not 50%: on Windows the scrollbar takes ~15px, so 50% of the bar sits left of the window's centre.
       className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-[50vw] xl:flex-none xl:-translate-x-1/2"
     >
-      {CATEGORY_GROUPS.map((g, gi) => {
-        // A dropdown card under its own tab: one column per category (up to 3), groups on the
-        // right half open towards the left so the card stays on screen.
+      {CATEGORY_GROUPS.map((g) => {
+        // A dropdown card centred under its own tab: one column per category (up to 3).
         const cols = Math.min(3, g.categories.length);
-        const alignRight = gi >= CATEGORY_GROUPS.length / 2;
         return (
           <div key={g.name} className="relative flex">
             {/* Click to open the list; the panel's own link goes to the group page. */}
@@ -142,7 +150,8 @@ function MainNav() {
             </button>
             {open === g.name && (
               <div
-                className={`absolute top-full z-30 rounded-b-2xl border border-t-0 border-line border-b-[3px] border-b-accent bg-page p-6 shadow-[0_16px_32px_rgba(0,0,0,0.12)] ${alignRight ? "right-0" : "left-0"}`}
+                ref={keepOnScreen}
+                className="absolute top-full left-1/2 z-30 -translate-x-1/2 rounded-b-2xl border border-t-0 border-line border-b-[3px] border-b-accent bg-page p-6 shadow-[0_16px_32px_rgba(0,0,0,0.12)]"
                 style={{ width: `min(${cols * 216 + 48}px, calc(100vw - 32px))` }}
               >
                 <div className="gap-8" style={{ columnCount: cols }}>
