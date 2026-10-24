@@ -56,18 +56,18 @@ const ICON = {
 // Overview tile with faint bars in the corner, like a chart.
 function Tile({ icon, label, value, gold, note }: { icon: string; label: string; value: string; gold?: boolean; note?: string }) {
   return (
-    <div className="relative flex flex-col gap-2 overflow-hidden rounded-2xl bg-surface p-6">
+    <div className="relative flex flex-col gap-1 overflow-hidden rounded-2xl bg-surface p-4">
       <dt className="flex items-center gap-2 text-sm text-fg-muted">
         <span className={gold ? "text-accent" : "text-fg"}>
           <Icon d={icon} />
         </span>
         {label}
       </dt>
-      <dd className={`text-3xl font-bold tabular-nums ${gold ? "tone-high" : ""}`}>{value}</dd>
-      {note && <dd className="text-sm text-fg-muted">{note}</dd>}
-      <span aria-hidden="true" className="absolute right-6 bottom-0 flex items-end gap-2 opacity-25">
-        {[40, 24, 32, 16, 28].map((h, i) => (
-          <span key={i} className="w-4 rounded-t bg-surface-strong" style={{ height: h }} />
+      <dd className={`text-2xl font-bold tabular-nums ${gold ? "tone-high" : ""}`}>{value}</dd>
+      {note && <dd className="text-xs text-fg-muted">{note}</dd>}
+      <span aria-hidden="true" className="absolute right-4 bottom-0 flex items-end gap-1 opacity-25">
+        {[28, 16, 24, 12, 20].map((h, i) => (
+          <span key={i} className="w-3 rounded-t bg-surface-strong" style={{ height: h }} />
         ))}
       </span>
     </div>
@@ -76,8 +76,8 @@ function Tile({ icon, label, value, gold, note }: { icon: string; label: string;
 
 function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
-      <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent">
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong px-6 py-8 text-center">
+      <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-accent">
         <Icon d="M4 7h16v12H4zM8 7V5h8v2M4 12h16" />
       </span>
       <p className="type-h3">{title}</p>
@@ -222,7 +222,7 @@ export default function SellerHub() {
         </div>
       </div>
 
-      <main className="page-width relative -mt-16 flex flex-col gap-8 md:-mt-20">
+      <main className="page-width relative -mt-16 flex flex-col gap-6 md:-mt-20">
         {/* Profile card + tabs */}
         <section aria-label="โปรไฟล์ร้าน" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.12)]">
           <div className="flex flex-wrap items-start gap-6 p-6">
@@ -298,47 +298,49 @@ export default function SellerHub() {
         {/* ── Dashboard ── */}
         {tab === "dashboard" && (
           <>
-            <div role="note" className="flex gap-4 rounded-2xl border border-accent/50 bg-surface p-4">
-              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent/15 text-accent">
+            <div role="note" className="flex items-center gap-4 rounded-2xl border border-accent/50 bg-surface px-4 py-2">
+              <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-accent/15 text-accent">
                 <Icon d={ICON.bell} />
               </span>
               <p className="text-sm">
-                <b className="tone-high">ขั้นตอนการรับเงิน</b>
-                <br />
-                เมื่อผู้ซื้อกดยืนยันรับของ หรือครบเวลาโดยไม่มีเคส ระบบโอนเงินเข้าบัญชีของคุณอัตโนมัติภายใน 1–2 วันทำการ ไม่ต้องกดถอน
+                <b className="tone-high">ขั้นตอนการรับเงิน:</b> เมื่อผู้ซื้อยืนยันรับของ หรือครบเวลาโดยไม่มีเคส ระบบโอนเข้าบัญชีอัตโนมัติภายใน 1–2 วันทำการ ไม่ต้องกดถอน
               </p>
             </div>
 
-            <section aria-labelledby="overview" className="flex flex-col gap-4">
-              <h2 id="overview" className="type-h3">
-                ภาพรวม
-              </h2>
+            <section aria-labelledby="overview" className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 id="overview" className="type-h3">
+                  ภาพรวม
+                </h2>
+                {orders !== null && (
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm">
+                    <b className={s.balanced ? "tone-fair" : "tone-warn"}>{s.balanced ? "✓ ยอดตรงกัน" : "ยอดไม่ตรง"}</b>
+                    <span className="text-fg-muted tabular-nums">
+                      ยอดขายรวม {baht(s.soldTotal)} = โอนแล้ว {baht(s.paidOut)} + รอโอน {baht(s.transferring)}
+                    </span>
+                    {!s.balanced && <span className="tone-warn">· แจ้งทีมซัพพอร์ตจากแชตของคำสั่งซื้อนั้น</span>}
+                  </p>
+                )}
+              </div>
               {orders === null ? (
-                <div className="min-h-32" />
+                <div className="min-h-24" />
               ) : (
                 <>
-                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <Tile icon={ICON.hold} label="เงินถูกกักไว้" value={baht(s.pendingTotal)} note={`${s.pendingCount} ชิ้น · รอดำเนินการ`} />
                     <Tile icon={ICON.transfer} label="รอโอน" value={baht(s.transferring)} note="อัตโนมัติ 1–2 วันทำการ" />
                     <Tile icon={ICON.total} label="ยอดขายรวม" value={baht(s.soldTotal)} gold note={`${s.soldCount} ชิ้น`} />
                     <Tile icon={ICON.paid} label="โอนแล้ว" value={baht(s.paidOut)} />
                   </dl>
-                  <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border p-4 text-sm ${s.balanced ? "border-line" : "border-tone-warn"}`}>
-                    <b className={s.balanced ? "tone-fair" : "tone-warn"}>{s.balanced ? "✓ ยอดตรงกัน" : "ยอดไม่ตรง"}</b>
-                    <span className="tabular-nums">
-                      ยอดขายรวม {baht(s.soldTotal)} = โอนแล้ว {baht(s.paidOut)} + รอโอน {baht(s.transferring)}
-                    </span>
-                    {!s.balanced && <span className="tone-warn">แจ้งทีมซัพพอร์ตจากแชตของคำสั่งซื้อนั้น</span>}
-                  </p>
                 </>
               )}
             </section>
 
-            <section aria-labelledby="lists" className="flex flex-col gap-4">
-              <h2 id="lists" className="type-h3">
-                ภาพรวมรายการ
-              </h2>
-              <div className="border-b border-line">
+            <section aria-labelledby="lists" className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-end justify-between gap-x-6 border-b border-line">
+                <h2 id="lists" className="type-h3 pb-2">
+                  ภาพรวมรายการ
+                </h2>
                 <TabBar
                   label="ภาพรวมรายการ"
                   value={sub}
