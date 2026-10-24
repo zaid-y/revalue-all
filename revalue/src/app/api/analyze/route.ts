@@ -45,8 +45,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const items = await analyzePhoto(data, mediaType as MediaType);
-    return NextResponse.json({ items, demo: false });
+    const { items, notProducts } = await analyzePhoto(data, mediaType as MediaType);
+    return NextResponse.json({ items, notProducts, demo: false });
   } catch (err) {
     // Busy is temporary: ask the user to retry rather than showing demo items for their photo.
     if (err instanceof AIBusyError) {

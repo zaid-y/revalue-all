@@ -49,7 +49,15 @@ export const DetectedItemSchema = z.object({
 });
 export type DetectedItem = z.infer<typeof DetectedItemSchema>;
 
-const AnalyzeSchema = z.object({ items: z.array(DetectedItemSchema) });
+// Things in the photo the AI will not list (a person, a pet, food, an ID card, a banned item), with the reason.
+const NotProductSchema = z.object({
+  what: z.string().describe("สิ่งที่เห็น ภาษาไทยสั้นๆ เช่น คน แมว บัตรประชาชน บุหรี่ไฟฟ้า"),
+  reason: z.string().describe("เหตุผลสั้นๆ ภาษาไทยว่าทำไมลงขายไม่ได้"),
+});
+export type NotProduct = z.infer<typeof NotProductSchema>;
+export type PhotoScan = { items: DetectedItem[]; notProducts: NotProduct[] };
+
+const AnalyzeSchema = z.object({ items: z.array(DetectedItemSchema), notProducts: z.array(NotProductSchema) });
 
 // Gemini places boxes far better in the format it was trained on; converted with fromBox2d.
 const GeminiAnalyzeSchema = z.object({
@@ -58,6 +66,7 @@ const GeminiAnalyzeSchema = z.object({
       box_2d: z.array(z.number()).length(4).describe("กรอบรอบสิ่งของ [ymin, xmin, ymax, xmax] สเกล 0-1000"),
     }),
   ),
+  notProducts: z.array(NotProductSchema),
 });
 
 const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งราคาของมือสองในตลาดประเทศไทย สำหรับนักศึกษาที่อยากขายของที่ไม่ได้ใช้แล้ว
@@ -68,6 +77,11 @@ const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งร�
 เขียน title และ description เป็นภาษาไทยที่เป็นธรรมชาติ บอกตำหนิที่เห็นตามจริง และอย่าอ้างสิ่งที่ดูจากรูปไม่ได้ เช่น "ใช้งานได้ปกติ" หรือ "แบตดี" ถ้าจำเป็นให้เขียนว่า "ผู้ขายควรระบุสภาพการใช้งาน"
 ถ้าอ่านยี่ห้อ รุ่น หรือชื่อหนังสือจากรูปได้ ให้ใส่ในชื่อประกาศ เพราะช่วยให้ผู้ซื้อค้นเจอ
 ห้ามเขียนคำที่ผสมไทยกับอังกฤษในคำเดียว เช่น ให้เขียน "เก้าอี้เกมมิ่ง" ไม่ใช่ "เก้าอี้เกมing" ส่วนชื่อยี่ห้อและรุ่นเขียนเป็นภาษาอังกฤษได้
+สิ่งที่ไม่ใช่สินค้า ห้ามใส่ใน items ให้ใส่ใน notProducts พร้อมเหตุผลแทน:
+- ไม่ใช่สิ่งของที่ขายได้: คน ใบหน้า สัตว์เลี้ยง อาหารที่กินแล้วหรือกำลังกิน วิว ห้องทั้งห้อง ภาพหน้าจอ ภาพวาดการ์ตูน
+- ข้อมูลส่วนตัว: บัตรประชาชน บัตรนักศึกษา เอกสาร สลิปโอนเงิน (บอกให้ผู้ขายอย่าโพสต์)
+- ของต้องห้ามบน ReValue: ยาและอาหารเสริม แอลกอฮอล์ บุหรี่และบุหรี่ไฟฟ้า อาวุธ ดอกไม้ไฟ สัตว์มีชีวิต บัญชีหรือไอดีเกม ของปลอม/ก๊อป
+ถ้ารูปไม่มีสินค้าเลย ให้ items เป็นอาร์เรย์ว่าง และอธิบายใน notProducts ถ้าทุกอย่างในรูปเป็นสินค้าปกติ notProducts เป็นอาร์เรย์ว่าง
 ใส่ box เป็นกรอบที่ครอบสิ่งของชิ้นนั้นให้พอดี เพื่อใช้ตัดเป็นรูปประกาศของชิ้นนั้น ถ้ารูปมีของชิ้นเดียว ให้กรอบครอบของชิ้นนั้นทั้งชิ้น
 
 ${CATEGORY_GUIDE}`;
@@ -92,7 +106,7 @@ async function claudeAnalyze(base64: string, mediaType: "image/jpeg" | "image/pn
     if (response.stop_reason === "refusal" || !response.parsed_output) {
       throw new Error("AI ไม่สามารถวิเคราะห์รูปนี้ได้");
     }
-    return response.parsed_output.items;
+    return response.parsed_output;
   } catch (err) {
     throw claudeError(err);
   }
@@ -235,32 +249,33 @@ async function withProviders<T>(claude: () => Promise<T>, geminiCall: () => Prom
 
 // The same photo always gets the same answer, even if the backup model answered the first time.
 // shortcut: in-memory per server process, lost on restart; move to a shared table if we run several servers.
-const scanCache = new Map<string, DetectedItem[]>();
+const scanCache = new Map<string, PhotoScan>();
 
-export async function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
+export async function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif"): Promise<PhotoScan> {
   const key = createHash("sha256").update(base64).digest("hex");
   const cached = scanCache.get(key);
   if (cached) return cached;
   // The AI's used price, checked against the new price it named (see pricing.ts).
-  const items = (await analyzeFresh(base64, mediaType)).map((it) => ({ ...it, ...checkPrices(it) }));
+  const fresh = await analyzeFresh(base64, mediaType);
+  const scan = { items: fresh.items.map((it) => ({ ...it, ...checkPrices(it) })), notProducts: fresh.notProducts };
   if (scanCache.size >= 300) scanCache.delete(scanCache.keys().next().value!);
-  scanCache.set(key, items);
-  return items;
+  scanCache.set(key, scan);
+  return scan;
 }
 
 function analyzeFresh(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif") {
   return withProviders(
     () => claudeAnalyze(base64, mediaType),
-    async () =>
-      (
-        await geminiJson(
-          [GEMINI_MODEL, GEMINI_BACKUP_MODEL, GEMINI_LITE_MODEL],
-          GeminiAnalyzeSchema,
-          [{ role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] }],
-          undefined,
-          ThinkingLevel.LOW, // default thinking took 1–3 minutes per photo
-        )
-      ).items.map(({ box_2d, ...item }) => ({ ...item, box: fromBox2d(box_2d) })),
+    async () => {
+      const out = await geminiJson(
+        [GEMINI_MODEL, GEMINI_BACKUP_MODEL, GEMINI_LITE_MODEL],
+        GeminiAnalyzeSchema,
+        [{ role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] }],
+        undefined,
+        ThinkingLevel.LOW, // default thinking took 1–3 minutes per photo
+      );
+      return { items: out.items.map(({ box_2d, ...item }) => ({ ...item, box: fromBox2d(box_2d) })), notProducts: out.notProducts };
+    },
   );
 }
 

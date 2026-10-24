@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { AssistantTurn, DetectedItem } from "@/lib/ai";
+import type { AssistantTurn, DetectedItem, NotProduct } from "@/lib/ai";
 import { HOLD_HOURS } from "@/lib/config";
 import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
@@ -131,7 +131,10 @@ export default function SellPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "วิเคราะห์รูปไม่สำเร็จ");
       const items: DetectedItem[] = data.items ?? [];
-      if (!items.length) throw new Error("AI ไม่พบสิ่งของที่ขายได้ในรูปนี้ ลองถ่ายให้ชัดขึ้น หรือถ่ายทีละชิ้น");
+      // Things the AI saw but won't list: a person, a pet, an ID card, a banned item, with the reason.
+      const skipped = ((data.notProducts ?? []) as NotProduct[]).map((n) => `${n.what} (${n.reason})`).join(" · ");
+      if (!items.length)
+        throw new Error(skipped ? `รูปนี้ไม่มีสินค้าที่ลงขายได้: ${skipped}` : "AI ไม่พบสิ่งของที่ขายได้ในรูปนี้ ลองถ่ายให้ชัดขึ้น หรือถ่ายทีละชิ้น");
       // A single-item photo keeps the whole picture; several items get cropped apart.
       const photos = items.length === 1 ? [dataUrl] : await Promise.all(items.map((it) => cropDataUrl(dataUrl, it.box)));
       const next: Draft[] = items.map((item, i) => ({
@@ -162,7 +165,7 @@ export default function SellPage() {
       }
       setDrafts(next);
       setSelected(0);
-      setNotice(data.demo ? `โหมดตัวอย่าง: ${data.notice} จึงแสดงผลตัวอย่างแทนการวิเคราะห์รูปจริง` : null);
+      setNotice(data.demo ? `โหมดตัวอย่าง: ${data.notice} จึงแสดงผลตัวอย่างแทนการวิเคราะห์รูปจริง` : skipped ? `AI ข้ามสิ่งที่ไม่ใช่สินค้า: ${skipped}` : null);
       if (fromVoice) {
         const first = items[0];
         const asked = Number(next[0].price);
