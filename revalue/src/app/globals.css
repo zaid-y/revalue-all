@@ -514,7 +514,39 @@ body {
   }
 }
 
+/* Home hero chat box (Gemini-style): a dark bar with a light that runs around its border.
+   The rim is a spinning conic gradient showing through a 1.5px padding; a blurred copy glows behind. */
+@layer components {
+  .hero-chat {
+    position: relative;
+    isolation: isolate;
+    border-radius: 999px;
+    padding: 1.5px;
+    background: conic-gradient(from var(--siri-angle), rgba(52, 245, 160, 0.15) 0deg, rgba(52, 245, 160, 0.15) 200deg, #34f5a0 260deg, #ff5a1f 310deg, rgba(52, 245, 160, 0.15) 360deg);
+    animation: siri-spin 4s linear infinite;
+  }
+  .hero-chat::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    z-index: -1;
+    border-radius: inherit;
+    background: inherit;
+    filter: blur(14px);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .hero-chat:focus-within::before {
+    opacity: 0.85;
+  }
+  .hero-chat-inner {
+    border-radius: inherit;
+    background: rgba(7, 19, 14, 0.96);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-chat,
   .ai-ring::before,
   .ai-ring::after,
   .ai-pill::after,

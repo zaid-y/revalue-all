@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useWindowPointer } from "./three/pointer";
@@ -52,16 +51,8 @@ export default function Hero() {
         <p className="text-3xl md:text-5xl xl:text-6xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance [text-shadow:0_0_2px_var(--page),0_0_10px_var(--page),0_0_22px_var(--page)]">
           ซื้อขายของมือสอง ด้วยราคาที่ขายได้จริง
         </p>
-        {/* Cream tray so the buttons stay clear of the orange tube; above the 3D layer so they can be clicked. */}
-        <div className="relative z-20 flex w-full max-w-[560px] flex-col gap-2 rounded-[32px] bg-page/90 p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
-          <div className="flex flex-wrap justify-center gap-2">
-            <Link href="/sell" className="btn-solid min-h-14 flex-[1_1_200px] px-8">
-              ลงขายด้วยรูปเดียว <span aria-hidden="true">↗</span>
-            </Link>
-            <a href="#listings" className="btn-outline min-h-14 flex-[1_1_200px] px-8">
-              เลือกซื้อของ <span aria-hidden="true">↓</span>
-            </a>
-          </div>
+        {/* Above the 3D layer so it can be clicked. */}
+        <div className="relative z-20 w-full max-w-[640px]">
           <HeroSearch />
         </div>
       </div>
