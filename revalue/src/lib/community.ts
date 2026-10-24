@@ -274,18 +274,30 @@ function subscribeLive(cb: () => void) {
 
 // Reloads everything, batching bursts of changes into one round of queries.
 // shortcut: refetches the newest 100 chats and 500 reviews on every change; page them when traffic grows.
-function refresh() {
+// Resolves once the reload has landed, for callers that need the new data before moving on.
+let waiting: (() => void)[] = [];
+function refresh(): Promise<void> {
   clearTimeout(refreshTimer);
+  const done = new Promise<void>((resolve) => waiting.push(resolve));
   refreshTimer = setTimeout(async () => {
+    const resolveAll = waiting;
+    waiting = [];
     const sb = getSupabase();
-    if (!sb) return;
-    const {
-      data: { session },
-    } = await sb.auth.getSession();
-    const me = session?.user.id;
-    const [threads, reviews, kyc] = await Promise.all([me ? loadThreads(sb, me) : [], loadReviews(sb), me ? loadOwnKyc(sb, me) : []]);
-    setLive({ threads, reviews, kyc, ready: true });
+    try {
+      if (!sb) return;
+      const {
+        data: { session },
+      } = await sb.auth.getSession();
+      const me = session?.user.id;
+      const [threads, reviews, kyc] = await Promise.all([me ? loadThreads(sb, me) : [], loadReviews(sb), me ? loadOwnKyc(sb, me) : []]);
+      setLive({ threads, reviews, kyc, ready: true });
+    } catch {
+      setLive({ ...live, ready: true }); // a failed reload keeps what is on screen instead of loading forever
+    } finally {
+      resolveAll.forEach((r) => r());
+    }
   }, 150);
+  return done;
 }
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the client has no generated types
@@ -302,7 +314,8 @@ async function loadThreads(sb: SupabaseClient, me: string): Promise<Thread[]> {
   if (!ts.length) return [];
   const ids = ts.map((t) => t.id);
   const [{ data: msgs }, { data: reads }] = await Promise.all([
-    sb.from("chat_messages").select("*").in("thread_id", ids).order("created_at").limit(3000),
+    // Newest first, so a busy inbox drops its oldest messages, not its newest; put back in order below.
+    sb.from("chat_messages").select("*").in("thread_id", ids).order("created_at", { ascending: false }).limit(3000),
     sb.from("chat_reads").select("thread_id, read_at").eq("user_id", me),
   ]);
   // Chat photos are private: show them through short-lived signed links.
@@ -328,6 +341,7 @@ async function loadThreads(sb: SupabaseClient, me: string): Promise<Thread[]> {
     })(),
     messages: ((msgs ?? []) as Row[])
       .filter((m) => m.thread_id === t.id)
+      .reverse()
       .map((m) => ({
         id: m.id,
         from: m.sender_id,
@@ -558,7 +572,7 @@ async function dbThread(sb: SupabaseClient, row: { listing_id: string; buyer_id:
   if (found) return found.id as string;
   const { data, error } = await sb.from("chat_threads").insert(row).select("id").single();
   if (data) {
-    refresh();
+    await refresh(); // so the chat page finds the new chat instead of showing "not found"
     return data.id as string;
   }
   const again = (await find()).data; // the other side opened it at the same moment

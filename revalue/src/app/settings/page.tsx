@@ -130,8 +130,9 @@ function PayoutSection() {
   useEffect(() => {
     fetch("/api/payout-account")
       .then((r) => (r.ok ? r.json() : { account: null }))
+      .catch(() => ({ account: null })) // offline: show the empty form instead of loading forever
       .then((d) => {
-        setAccount(d.account);
+        setAccount(d.account ?? null);
         setEditing(!d.account);
         setLoaded(true);
       });

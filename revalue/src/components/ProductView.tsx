@@ -25,9 +25,11 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
   // Poll the order until Opn reports the payment (or it expires).
   useEffect(() => {
     const t = setInterval(async () => {
-      const res = await fetch(`/api/orders/${checkout.orderId}`);
-      if (!res.ok) return;
-      const { order } = await res.json();
+      // A dropped connection just waits for the next round.
+      const res = await fetch(`/api/orders/${checkout.orderId}`).catch(() => null);
+      if (!res?.ok) return;
+      const order = (await res.json().catch(() => null))?.order;
+      if (!order) return;
       setStatus(order.status);
       if (order.status !== "awaiting_payment") {
         clearInterval(t);
@@ -48,10 +50,10 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "cancel" }),
-    });
-    const data = await res.json().catch(() => ({}));
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
     setClosing(false);
-    if (!res.ok) return setCloseError(data.error ?? "ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง");
+    if (!res?.ok) return setCloseError(data.error ?? "ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง");
     if (data.order?.status === "held") return router.push("/orders"); // paid just before cancelling
     onClose();
   };
@@ -158,15 +160,16 @@ export default function ProductView() {
     }
     setBusy(true);
     setError(null);
+    // A dropped connection or a non-JSON error page must not leave the button stuck on "กำลังสร้าง…".
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ listingId: listing.id, method }),
-    });
-    const data = await res.json();
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
-    if (!res.ok) {
-      setError(data.error ?? "ซื้อไม่สำเร็จ");
+    if (!res?.ok) {
+      setError(data.error ?? (res ? "ซื้อไม่สำเร็จ ลองใหม่อีกครั้ง" : "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"));
       return;
     }
     if (data.paid) {

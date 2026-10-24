@@ -13,8 +13,9 @@ function canLoad(src: string): Promise<boolean> {
 }
 
 // A listing's extra photos, found by name (lib/photos.ts): try -2, -3, … and stop at the first that doesn't exist.
-export function useExtraPhotos(photoUrl: string | undefined) {
-  const [found, setFound] = useState<{ for: string; urls: string[] } | null>(null);
+// done: the search has finished, so `urls` is the whole set.
+export function useExtraPhotoSet(photoUrl: string | undefined): { urls: string[]; done: boolean } {
+  const [found, setFound] = useState<{ for: string; urls: string[]; done: boolean } | null>(null);
   useEffect(() => {
     if (!photoUrl) return;
     let live = true;
@@ -24,15 +25,19 @@ export function useExtraPhotos(photoUrl: string | undefined) {
         const url = extraPhotoName(photoUrl, n);
         if (!url || !(await canLoad(url)) || !live) break;
         urls.push(url);
-        setFound({ for: photoUrl, urls: [...urls] });
+        setFound({ for: photoUrl, urls: [...urls], done: false });
       }
+      if (live) setFound({ for: photoUrl, urls, done: true });
     })();
     return () => {
       live = false;
     };
   }, [photoUrl]);
-  return found && found.for === photoUrl ? found.urls : [];
+  if (!photoUrl) return { urls: [], done: true };
+  return found && found.for === photoUrl ? { urls: found.urls, done: found.done } : { urls: [], done: false };
 }
+
+export const useExtraPhotos = (photoUrl: string | undefined) => useExtraPhotoSet(photoUrl).urls;
 
 function PhotoPlaceholder({ size }: { size: number }) {
   return (
@@ -66,7 +71,6 @@ function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) 
 export default function ProductGallery({ photoUrl, title }: { photoUrl?: string; title: string }) {
   const extras = useExtraPhotos(photoUrl);
   const [index, setIndex] = useState(0);
-
 
   if (!photoUrl) {
     return (

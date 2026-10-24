@@ -199,13 +199,15 @@ function ShipForm({ actor, order, thread, done }: { actor: Actor; order: SellerO
         setBusy(true);
         try {
           await orderAction(actor, order, { action: "ship", trackingNumber: t });
-          await postShipped(thread.id, actor.id, t, photo!);
-          done();
         } catch (err) {
           setErrors({ form: (err as Error).message });
-        } finally {
           setBusy(false);
+          return;
         }
+        // The order is shipped now. If the chat card fails, still move on: retrying would try to ship twice.
+        await postShipped(thread.id, actor.id, t, photo!).catch(() => {});
+        setBusy(false);
+        done();
       }}
     >
       <h3 className="type-h3">ยืนยันการส่งสินค้า</h3>
@@ -271,13 +273,14 @@ function ReceiveButton({ actor, order, thread, done }: { actor: Actor; order: Se
             setBusy(true);
             try {
               await orderAction(actor, order, { action: "confirm" });
-              await postReceived(thread.id, actor.id);
-              done();
             } catch (err) {
               setError((err as Error).message);
-            } finally {
               setBusy(false);
+              return;
             }
+            await postReceived(thread.id, actor.id).catch(() => {}); // receipt is already confirmed either way
+            setBusy(false);
+            done();
           }}
         >
           {busy ? "กำลังยืนยัน…" : "ยืนยัน ได้รับของแล้ว"}
@@ -384,6 +387,7 @@ function ReviewForm({ actor, order, thread }: { actor: Actor; order: SellerOrder
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const rid = useId();
   const mine = reviews.find((r) => r.orderId === order.id);
   if (mine)
@@ -397,10 +401,15 @@ function ReviewForm({ actor, order, thread }: { actor: Actor; order: SellerOrder
       className="flex flex-col gap-4 rounded-xl bg-page p-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        setError(null);
         try {
           await addReview({ sellerId: thread.sellerId, orderId: order.id, buyerId: actor.id, buyerName: actor.name, listingTitle: thread.listingTitle, rating, text });
         } catch (err) {
           setError((err as Error).message);
+        } finally {
+          setBusy(false);
         }
       }}
     >
@@ -414,8 +423,8 @@ function ReviewForm({ actor, order, thread }: { actor: Actor; order: SellerOrder
           {error}
         </p>
       )}
-      <button type="submit" className="btn-solid">
-        ส่งรีวิว
+      <button type="submit" className="btn-solid" disabled={busy}>
+        {busy ? "กำลังส่ง…" : "ส่งรีวิว"}
       </button>
     </form>
   );
@@ -523,7 +532,7 @@ export default function ChatThread() {
     return (
       <main className="page-width flex flex-col items-center gap-4 py-16 text-center">
         <h1 className="type-h1">ไม่พบแชตนี้</h1>
-        <p className="text-fg-muted">แชตอาจอยู่ในเบราว์เซอร์อื่น (ระยะทดสอบเก็บแชตในเครื่อง)</p>
+        <p className="text-fg-muted">{actor.demo ? "แชตอาจอยู่ในเบราว์เซอร์อื่น (โหมดตัวอย่างเก็บแชตในเครื่อง)" : "แชตนี้อาจถูกลบ หรือคุณไม่ได้อยู่ในแชตนี้"}</p>
         <Link href="/chat" className="btn-solid">
           กลับไปที่แชต
         </Link>

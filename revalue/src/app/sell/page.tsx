@@ -132,8 +132,9 @@ export default function SellPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: dataUrl }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "วิเคราะห์รูปไม่สำเร็จ");
+      // A too-large photo or a server hiccup can come back as a plain-text page, not JSON.
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? (res.status === 413 ? "รูปใหญ่เกินไป ลองรูปที่เล็กลง" : "วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง"));
       const items: DetectedItem[] = data.items ?? [];
       // Things the AI saw but won't list: a person, a pet, an ID card, a banned item, with the reason.
       const skipped = ((data.notProducts ?? []) as NotProduct[]).map((n) => `${n.what} (${n.reason})`).join(" · ");
@@ -418,7 +419,10 @@ export default function SellPage() {
                       type="button"
                       role="option"
                       aria-selected={i === selected}
-                      onClick={() => setSelected(i)}
+                      onClick={() => {
+                        setSelected(i);
+                        setPhotoError(null); // the message was about the other item's photos
+                      }}
                       className={`flex min-h-16 items-center gap-2 rounded-xl border p-2 pr-4 text-left transition-colors ${
                         i === selected ? "border-fg bg-surface" : "border-line hover:border-fg"
                       }`}
@@ -475,7 +479,15 @@ export default function SellPage() {
                     )}
                     <label className="cursor-pointer text-sm font-medium underline underline-offset-2">
                       เปลี่ยนรูปชิ้นนี้
-                      <input type="file" accept="image/*" className="sr-only" onChange={(e) => replacePhoto(e.target.files?.[0])} />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          replacePhoto(e.target.files?.[0]);
+                          e.target.value = ""; // so picking the same file again still works
+                        }}
+                      />
                     </label>
                     {preview && cur.photo !== preview && (
                       <button type="button" className="text-sm text-fg-muted underline underline-offset-2 hover:text-fg" onClick={() => update({ photo: preview })}>

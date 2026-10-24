@@ -14,7 +14,14 @@ import { useNotifications } from "@/lib/community";
 function SearchForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  const urlQ = params.get("q") ?? "";
+  const [q, setQ] = useState(urlQ);
+  // Follow the address bar: going home or picking a category clears an old search from the box.
+  const [shownFor, setShownFor] = useState(urlQ);
+  if (shownFor !== urlQ) {
+    setShownFor(urlQ);
+    setQ(urlQ);
+  }
 
   const go = (text: string) => {
     const query = text.trim();

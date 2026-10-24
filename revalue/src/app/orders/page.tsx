@@ -109,6 +109,8 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
   const [tracking, setTracking] = useState("");
   const [reason, setReason] = useState("ของไม่ตรงคำอธิบายอย่างชัดเจน");
   const [disputing, setDisputing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const isBuyer = order.buyer_id === userId;
   const status = STATUS[order.status];
   const stepIndex = ORDER_OF_STEPS.indexOf(order.status);
@@ -122,18 +124,23 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
       .then((d) => d?.order && setOrder(d.order));
   }, [initial.id, initial.status]);
 
+  // One request at a time: a double tap must not ship, confirm or open a case twice.
   const act = async (body: Record<string, string>) => {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     const res = await fetch(`/api/orders/${order.id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) setError(data.error ?? "ทำรายการไม่สำเร็จ");
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok || !data.order) setError(data.error ?? (res ? "ทำรายการไม่สำเร็จ" : "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"));
     else {
       setOrder(data.order);
       setDisputing(false);
+      setConfirming(false);
     }
   };
 
@@ -210,23 +217,40 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
           className="flex flex-wrap gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            act({ action: "ship", trackingNumber: tracking });
+            if (tracking.trim().length < 6) return setError("ใส่เลขพัสดุ อย่างน้อย 6 ตัว");
+            act({ action: "ship", trackingNumber: tracking.trim() });
           }}
         >
           <label htmlFor={`trk-${order.id}`} className="sr-only">
             เลขพัสดุ
           </label>
           <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ เช่น TH1234567890A" autoCapitalize="characters" autoComplete="off" value={tracking} onChange={(e) => setTracking(trackingInput(e.target.value))} />
-          <button type="submit" className="btn-solid flex-[1_1_140px]">
-            ยืนยันส่งของแล้ว
+          <button type="submit" className="btn-solid flex-[1_1_140px]" disabled={busy}>
+            {busy ? "กำลังยืนยัน…" : "ยืนยันส่งของแล้ว"}
           </button>
         </form>
       )}
 
-      {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && (
+      {/* Releasing money can't be undone, so ask once more (same as in the chat). */}
+      {isBuyer && order.status === "shipped" && confirming && (
+        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
+          <p className="font-semibold">ได้รับของครบ และตรงประกาศแล้วใช่ไหม?</p>
+          <p className="text-sm text-fg-muted">เมื่อยืนยัน ระบบปล่อยเงิน ฿{formatBaht(order.amount)} ให้ผู้ขาย และเปิดเคสไม่ได้แล้ว</p>
+          <div className="flex flex-wrap gap-4">
+            <button type="button" className="btn-solid" disabled={busy} onClick={() => act({ action: "confirm" })}>
+              {busy ? "กำลังยืนยัน…" : "ยืนยัน ได้รับของแล้ว"}
+            </button>
+            <button type="button" className="btn-outline" disabled={busy} onClick={() => setConfirming(false)}>
+              ยังก่อน
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && !confirming && (
         <div className="flex flex-wrap gap-4">
           {order.status === "shipped" && (
-            <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => act({ action: "confirm" })}>
+            <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => setConfirming(true)}>
               ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
             </button>
           )}
@@ -253,8 +277,8 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
           </select>
           <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
           <div className="flex flex-wrap gap-4">
-            <button type="submit" className="btn-solid">
-              ส่งเคส
+            <button type="submit" className="btn-solid" disabled={busy}>
+              {busy ? "กำลังส่ง…" : "ส่งเคส"}
             </button>
             <button type="button" className="btn-outline" onClick={() => setDisputing(false)}>
               ยกเลิก

@@ -41,8 +41,12 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
     if (!q) return;
     let cancelled = false;
     fetch("/api/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q }) })
-      .then((r) => r.json())
-      .then((d: { filters: Filters; ai: boolean }) => !cancelled && setResult({ q, filters: d.filters, ai: d.ai }))
+      // An error reply has no filters; fall through to the plain keyword search below instead of showing everything.
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { filters?: Filters; ai?: boolean }) => {
+        if (!d?.filters) throw new Error("no filters");
+        if (!cancelled) setResult({ q, filters: d.filters, ai: Boolean(d.ai) });
+      })
       .catch(
         () =>
           !cancelled &&

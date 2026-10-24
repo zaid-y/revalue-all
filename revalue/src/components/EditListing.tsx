@@ -5,7 +5,7 @@ import { editMyListing, useUser } from "@/lib/data";
 import { checkExtraPhotos, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category, type Listing } from "@/lib/listings";
 import { MAX_PHOTOS } from "@/lib/photos";
-import { useExtraPhotos } from "./ProductGallery";
+import { useExtraPhotoSet } from "./ProductGallery";
 import { NUMBER_FIELD, amountInput } from "@/lib/inputRules";
 
 const CONDITIONS = ["ดีมาก", "ดี", "พอใช้"];
@@ -14,7 +14,8 @@ const CONDITIONS = ["ดีมาก", "ดี", "พอใช้"];
 // Opened from "ประกาศของฉัน" and from the product page. Closes with ✕, ยกเลิก or Escape.
 export default function EditListingDialog({ listing, onClose, onSaved }: { listing: Listing; onClose: () => void; onSaved: () => void }) {
   const { user } = useUser();
-  const extras = useExtraPhotos(listing.photoUrl);
+  // Photo changes wait until every current photo is found; editing a half-loaded set would delete the rest on save.
+  const { urls: extras, done: photosLoaded } = useExtraPhotoSet(listing.photoUrl);
   const [title, setTitle] = useState(listing.title);
   const [description, setDescription] = useState(listing.description);
   const [category, setCategory] = useState<Category>(listing.category);
@@ -29,6 +30,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
 
   const current = photos ?? [...(listing.photoUrl ? [listing.photoUrl] : []), ...extras];
   const room = MAX_PHOTOS - current.length;
+  const photosLocked = !photosLoaded && photos === null;
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -45,7 +47,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
   }, []);
 
   const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
+    if (!files?.length || photosLocked) return;
     setError(null);
     setChecking(true);
     try {
@@ -60,8 +62,8 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
       setChecking(false);
     }
   };
-  const removePhoto = (i: number) => setPhotos(current.filter((_, j) => j !== i));
-  const makeMain = (i: number) => setPhotos([current[i], ...current.filter((_, j) => j !== i)]);
+  const removePhoto = (i: number) => !photosLocked && setPhotos(current.filter((_, j) => j !== i));
+  const makeMain = (i: number) => !photosLocked && setPhotos([current[i], ...current.filter((_, j) => j !== i)]);
 
   const n = Math.round(Number(price));
   const priceOk = Number.isFinite(n) && n >= 20 && n <= 200000;
@@ -117,7 +119,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
             save();
           }}
         >
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col gap-2" disabled={photosLocked} aria-busy={photosLocked}>
             <legend className="mb-2 text-sm font-medium">
               รูปสินค้า{" "}
               <span className="font-normal text-fg-muted">
@@ -212,6 +214,7 @@ export default function EditListingDialog({ listing, onClose, onSaved }: { listi
             {!priceOk && <span className="tone-warn text-sm">ราคาต้องอยู่ระหว่าง 20–200,000 บาท</span>}
           </label>
 
+          {photosLocked && <p className="text-sm text-fg-muted">กำลังโหลดรูปทั้งหมด…</p>}
           {checking && <p aria-live="polite" className="text-sm text-fg-muted">AI กำลังตรวจว่ารูปเป็นสินค้าชิ้นนี้…</p>}
           {error && (
             <p role="alert" className="tone-warn rounded-lg bg-surface p-4 text-sm">
