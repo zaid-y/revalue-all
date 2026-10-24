@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANK_SWIFT, checkKyc, checkPayoutInfo, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
+import { BANK_SWIFT, checkKyc, checkPayoutInfo, formatThaiId, maskThaiId, namesMatch, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
 
 const order = (id: string, fields: Partial<SellerOrder>): SellerOrder => ({
   id,
@@ -106,4 +106,14 @@ test("payout info: every field is required and checked", () => {
   const bad = checkPayoutInfo({ ...ok, email: "x", firstName: "a1", accountNumber: "123", swift: "KBANK", postCode: "2000", street: "", city: "", province: "", nationality: "", lastName: "", bankCode: "" });
   assert.equal(Object.keys(bad).length, 11);
   assert.deepEqual(checkPayoutInfo({ ...ok, swift: "kasithbkxxx" }), {});
+});
+
+test("payout name must match the verified name, ignoring titles, spaces and case", () => {
+  assert.equal(namesMatch("สมชาย ใจดี", "นาย สมชาย  ใจดี"), true);
+  assert.equal(namesMatch("สมหญิง ใจดี", "นางสาวสมหญิง ใจดี"), true);
+  assert.equal(namesMatch("Somchai Jaidee", "MR. SOMCHAI JAIDEE"), true);
+  assert.equal(namesMatch("สมชาย ใจดี", "สมศักดิ์ ใจดี"), false);
+  // Can't compare Thai with English, or with nothing: leave it to the server.
+  assert.equal(namesMatch("สมชาย ใจดี", "Somchai Jaidee"), null);
+  assert.equal(namesMatch("", "สมชาย ใจดี"), null);
 });

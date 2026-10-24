@@ -20,6 +20,36 @@ function Done({ title, children, href, cta }: { title: string; children: React.R
   );
 }
 
+// ThaiD (the government's digital ID app) stays hidden until the backend and the DOPA approval
+// are ready (see IDENTITY.md); the team turns it on with NEXT_PUBLIC_THAID_ENABLED=1.
+const THAID_ON = process.env.NEXT_PUBLIC_THAID_ENABLED === "1";
+const THAID_RESULT: Record<string, string> = {
+  failed: "ยืนยันด้วย ThaiD ไม่สำเร็จ ลองใหม่ หรือส่งรูปบัตรให้ทีมงานตรวจแทน",
+  cancelled: "ยกเลิกการยืนยันด้วย ThaiD แล้ว เลือกวิธีใหม่ได้เลย",
+  mismatch: "ข้อมูลจาก ThaiD ใช้กับบัญชีนี้ไม่ได้ ติดต่อทีมงาน หรือส่งรูปบัตรให้ตรวจแทน",
+};
+
+function ThaidChoice({ result }: { result: string | null }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-line-strong p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="type-h3">ยืนยันด้วยแอป ThaiD <span className="tone-fair text-sm font-semibold">แนะนำ · เร็วที่สุด</span></h2>
+        <p className="text-sm text-fg-muted">ยืนยันกับข้อมูลทะเบียนราษฎร์โดยตรง ไม่ต้องถ่ายรูปบัตร และไม่ต้องรอทีมงานตรวจ</p>
+      </div>
+      {result && THAID_RESULT[result] && (
+        <p role="alert" className="tone-warn text-sm font-medium">
+          {THAID_RESULT[result]}
+        </p>
+      )}
+      {/* A full page load: the server sends the person to ThaiD and back to this page. */}
+      <a href="/api/kyc/thaid/start" className="btn-solid self-start">
+        ยืนยันด้วย ThaiD
+      </a>
+      <p className="text-sm text-fg-muted">ไม่มีแอป ThaiD หรือไม่ใช่สัญชาติไทย? ส่งรูปบัตรให้ทีมงานตรวจด้านล่างได้</p>
+    </div>
+  );
+}
+
 // The four steps, and which form fields each one checks before moving on.
 const STEPS: { label: string; fields: (keyof KycInput)[] }[] = [
   { label: "ข้อมูลบัตร", fields: ["fullName", "idNumber"] },
@@ -98,6 +128,13 @@ export default function VerifyPage() {
   const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const [thaidResult, setThaidResult] = useState<string | null>(null);
+  // Coming back from ThaiD: ?thaid=failed|cancelled|mismatch (success shows up as "verified").
+  useEffect(() => {
+    if (!THAID_ON) return;
+    const r = new URLSearchParams(window.location.search).get("thaid");
+    if (r) queueMicrotask(() => setThaidResult(r));
+  }, []);
   const id = useId();
   const set = <K extends keyof KycInput>(k: K, v: KycInput[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -195,6 +232,12 @@ export default function VerifyPage() {
     const last = step === STEPS.length - 1;
     body = (
       <div className="flex flex-col gap-6">
+        {THAID_ON && step === 0 && (
+          <>
+            <ThaidChoice result={thaidResult} />
+            <p className="type-h3">หรือส่งรูปบัตรให้ทีมงานตรวจ</p>
+          </>
+        )}
         <Stepper step={step} reached={reached} go={go} />
 
         <div ref={card} className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 md:p-8">

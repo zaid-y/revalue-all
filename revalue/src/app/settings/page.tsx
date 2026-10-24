@@ -7,6 +7,8 @@ import { useUser } from "@/lib/data";
 import { setReduce3D, setThemeChoice, useReduce3D, useThemeChoice, type ThemeChoice } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
+import { useVerified } from "@/lib/community";
+import { namesMatch } from "@/lib/sellerRules";
 import Breadcrumb from "@/components/Breadcrumb";
 import { nameInput, onlyDigits } from "@/lib/inputRules";
 
@@ -118,6 +120,9 @@ type PayoutAccount = { bank_code: string; last_digits: string; account_name: str
 
 // Where sales money (and refunds) are transferred. The full number is sent to Opn, not stored here.
 function PayoutSection() {
+  const { user } = useUser();
+  const { request: kyc } = useVerified(user?.id);
+  const kycName = kyc && kyc.status !== "rejected" ? kyc.fullName : "";
   const [account, setAccount] = useState<PayoutAccount | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -140,16 +145,19 @@ function PayoutSection() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Sellers who verified their identity get paid only into an account in that name.
+    if (kycName && namesMatch(kycName, accountName) === false)
+      return setStatus({ tone: "error", text: `ชื่อบัญชีต้องตรงกับชื่อที่ยืนยันตัวตนไว้ (${kycName})` });
     setBusy(true);
     setStatus(null);
     const res = await fetch("/api/payout-account", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bankCode, accountNumber, accountName }),
-    });
-    const data = await res.json().catch(() => ({}));
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
-    if (!res.ok) {
+    if (!res?.ok) {
       setStatus({ tone: "error", text: data.error ?? "บันทึกไม่สำเร็จ" });
       return;
     }
@@ -200,7 +208,7 @@ function PayoutSection() {
             />
           </label>
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium">ชื่อบัญชี (ตรงกับสมุดบัญชี)</span>
+            <span className="text-sm font-medium">ชื่อบัญชี (ตรงกับสมุดบัญชี{kycName ? ` และชื่อที่ยืนยันตัวตน: ${kycName}` : ""})</span>
             <input className="field" autoComplete="name" value={accountName} onChange={(e) => setAccountName(nameInput(e.target.value))} maxLength={100} required />
           </label>
           <p className="text-sm text-fg-muted">เราเก็บแค่ธนาคารและเลข 4 หลักท้าย เลขบัญชีเต็มส่งให้ Opn ผู้ให้บริการชำระเงินเท่านั้น</p>

@@ -43,6 +43,8 @@ connected), `lib/data.ts` (listings, profiles).
 - `payout_accounts`: extra columns (email, names, nationality, SWIFT, address); the form already sends them.
 - Storage for seller cover photos (today kept in the owner's browser only).
 - Support tickets still live in the browser.
+- Identity check (`revalue/IDENTITY.md`): server-side payout name check, ThaiD endpoints (frontend
+  card hidden behind `NEXT_PUBLIC_THAID_ENABLED`), phone OTP, age rule, deleting ID photos after review.
 
 **Waiting on the user:**
 - Section 2 of the design-system spec was never sent.

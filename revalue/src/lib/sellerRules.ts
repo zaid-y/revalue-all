@@ -114,6 +114,21 @@ export const maskThaiId = (input: string) => `x-xxxx-xxxxx-${digits(input).slice
 
 export type KycInput = { fullName: string; idNumber: string; idPhoto: string | null; selfie: string | null; consent: boolean };
 
+// Does the payout account belong to the person who verified their identity?
+// Titles (นาย, นางสาว, Mr …), extra spaces and letter case are ignored.
+// Returns null when the two can't be compared: one is missing, or one is in Thai and the other
+// in English (banks often print English names). The server makes the final check.
+const NAME_TITLE = /^(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|mrs\.?|mr\.?|ms\.?|miss)\s*/i;
+const normName = (s: string) => s.normalize("NFC").trim().toLowerCase().replace(NAME_TITLE, "").replace(/\s+/g, " ").trim();
+export function namesMatch(verifiedName: string, accountName: string): boolean | null {
+  const a = normName(verifiedName);
+  const b = normName(accountName);
+  if (!a || !b) return null;
+  const thai = (x: string) => /[฀-๿]/.test(x);
+  if (thai(a) !== thai(b)) return null;
+  return a === b;
+}
+
 // One Thai message per problem field; an empty object means the form can be sent.
 export function checkKyc(k: KycInput): Partial<Record<keyof KycInput, string>> {
   const e: Partial<Record<keyof KycInput, string>> = {};

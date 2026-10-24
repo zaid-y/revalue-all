@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useUser } from "@/lib/data";
-import { BANK_SWIFT, checkPayoutInfo, digits, type PayoutInfo } from "@/lib/sellerRules";
+import { BANK_SWIFT, checkPayoutInfo, digits, namesMatch, type PayoutInfo } from "@/lib/sellerRules";
+import { useVerified } from "@/lib/community";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import { nameInput, onlyDigits, swiftInput } from "@/lib/inputRules";
@@ -36,6 +37,16 @@ export default function PayoutInfoForm() {
   const ref = useRef<HTMLFormElement>(null);
   const id = useId();
   const demo = !getSupabase();
+  // The name from the identity check: the account must be in that person's name.
+  const { request: kyc } = useVerified(user?.id);
+  const kycName = kyc && kyc.status !== "rejected" ? kyc.fullName : "";
+
+  // Start the owner fields from the verified name, so most sellers don't type it twice.
+  useEffect(() => {
+    if (!kycName) return;
+    const [first, ...rest] = kycName.trim().split(/\s+/);
+    queueMicrotask(() => setForm((f) => (f.firstName || f.lastName ? f : { ...f, firstName: first ?? "", lastName: rest.join(" ") })));
+  }, [kycName]);
 
   // The current account, and the signed-in email as a starting value.
   useEffect(() => {
@@ -80,6 +91,8 @@ export default function PayoutInfoForm() {
     e.preventDefault();
     setStatus(null);
     const next = checkPayoutInfo(form);
+    if (!next.firstName && !next.lastName && kycName && namesMatch(kycName, `${form.firstName} ${form.lastName}`) === false)
+      next.firstName = `ชื่อบัญชีต้องตรงกับชื่อที่ยืนยันตัวตนไว้ (${kycName}) ใช้บัญชีของคนอื่นรับเงินไม่ได้`;
     setErrors(next);
     if (Object.keys(next).length) {
       setTimeout(() => ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -129,7 +142,9 @@ export default function PayoutInfoForm() {
         <h2 id={`${id}-t`} className="type-h3 tone-high">
           ข้อมูลทั่วไป
         </h2>
-        <p className="text-sm text-fg-muted">ข้อมูลผู้รับเงิน ต้องตรงกับสมุดบัญชีธนาคาร ใช้โอนเงินจากการขายเข้าบัญชีของคุณ</p>
+        <p className="text-sm text-fg-muted">
+          ข้อมูลผู้รับเงิน ต้องตรงกับสมุดบัญชีธนาคาร{kycName && <> และเป็นบัญชีชื่อ <b className="text-fg">{kycName}</b> ตามที่ยืนยันตัวตนไว้</>}
+        </p>
       </div>
 
       {status && (
