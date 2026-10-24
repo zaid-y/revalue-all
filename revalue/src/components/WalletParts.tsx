@@ -46,6 +46,27 @@ export function StatusLabel({ tx }: { tx: WalletTx }) {
   );
 }
 
+// Shiny gold coin with the balance stamped on its face. Decorative: the number is also
+// written out in text next to it for screen readers.
+export function GoldCoin({ value, size = 152 }: { value: string; size?: number }) {
+  // Shrink the number as it gets longer, so it always fits inside the face.
+  const scale = value.length <= 2 ? 0.42 : value.length <= 3 ? 0.36 : value.length <= 5 ? 0.27 : value.length <= 7 ? 0.21 : 0.16;
+  return (
+    <span aria-hidden="true" className="relative inline-block flex-none" style={{ width: size + 16, height: size + 12 }}>
+      <span className="gold-coin absolute top-0 left-0" style={{ width: size, height: size }}>
+        <span className="gold-coin-face">
+          <span className="gold-coin-value" style={{ fontSize: size * scale }}>
+            {value}
+          </span>
+        </span>
+      </span>
+      <span className="gold-coin-spark" style={{ top: "4%", right: "6%" }} />
+      <span className="gold-coin-spark" style={{ bottom: "14%", left: "-2%", animationDelay: "-0.8s", width: 10, height: 10 }} />
+      <span className="gold-coin-spark" style={{ top: "40%", right: "-4%", animationDelay: "-1.6s", width: 8, height: 8 }} />
+    </span>
+  );
+}
+
 export function CoinIcon({ size = 20, className = "" }: { size?: number; className?: string }) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
