@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PHOTO_BUCKET } from "@/lib/config";
 import { useUser } from "@/lib/data";
 import { formatBaht } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
@@ -101,7 +102,7 @@ function Step({ done, current, title, children }: { done: boolean; current: bool
   );
 }
 
-function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
+function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: string; photoUrl?: string }) {
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [tracking, setTracking] = useState("");
@@ -137,16 +138,35 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
 
   return (
     <section className="flex flex-col gap-6 rounded-2xl border border-line p-6">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-[1_1_200px] flex-col">
-          <span className="text-sm font-medium text-fg-muted">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
-          <span className="type-h3">{order.title}</span>
-          <span className="text-sm text-fg-muted">
-            #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
-            {isBuyer && order.buyer_fee > 0 && ` + ค่าคุ้มครอง ฿${formatBaht(order.buyer_fee)}`}
-          </span>
+      <div className="flex items-start gap-4">
+        {/* The item's photo, so each order is easy to recognise. */}
+        <Link href={`/product/${order.listing_id}`} aria-label={`ดูสินค้า ${order.title}`} className="flex-none">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoUrl} alt="" className="h-20 w-20 rounded-xl bg-surface object-cover sm:h-24 sm:w-24" />
+          ) : (
+            <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-surface text-fg-muted sm:h-24 sm:w-24">
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="1" />
+                <circle cx="9" cy="10" r="1.6" />
+                <path d="M21 16l-5-5-8 8" />
+              </svg>
+            </span>
+          )}
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-[1_1_200px] flex-col">
+            <span className="text-sm font-medium text-fg-muted">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
+            <Link href={`/product/${order.listing_id}`} className="type-h3 hover:underline">
+              {order.title}
+            </Link>
+            <span className="text-sm text-fg-muted">
+              #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
+              {isBuyer && order.buyer_fee > 0 && ` + ค่าคุ้มครอง ฿${formatBaht(order.buyer_fee)}`}
+            </span>
+          </div>
+          <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
         </div>
-        <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
       </div>
 
       {order.status !== "awaiting_payment" && order.status !== "cancelled" && <ChatForOrder order={order} />}
@@ -248,12 +268,23 @@ function OrderCard({ initial, userId }: { initial: Order; userId: string }) {
 export default function OrdersPage() {
   const { user, ready } = useUser();
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const supabase = getSupabase();
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(50);
-    setOrders((data as Order[]) ?? []);
+    const list = (data as Order[]) ?? [];
+    setOrders(list);
+    // Each order's item photo (listings stay readable after a sale).
+    const ids = [...new Set(list.map((o) => o.listing_id))];
+    if (!ids.length) return;
+    const { data: rows } = await supabase.from("listings").select("id, photo_path").in("id", ids);
+    const map: Record<string, string> = {};
+    for (const r of (rows ?? []) as { id: string; photo_path: string | null }[]) {
+      if (r.photo_path) map[r.id] = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(r.photo_path).data.publicUrl;
+    }
+    setPhotos(map);
   }, [supabase, user]);
 
   useEffect(() => {
@@ -284,7 +315,7 @@ export default function OrdersPage() {
       </div>
     );
   } else {
-    body = orders.map((o) => <OrderCard key={o.id} initial={o} userId={user!.id} />);
+    body = orders.map((o) => <OrderCard key={o.id} initial={o} userId={user!.id} photoUrl={photos[o.listing_id]} />);
   }
 
   return (

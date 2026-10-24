@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ratingFor, useActor, useCommunity, useOrders, useVerified } from "@/lib/community";
 import { useListingsByIds, useMyListings } from "@/lib/data";
 import { toResizedDataUrl } from "@/lib/image";
@@ -86,10 +86,22 @@ function Empty({ title, children }: { title: string; children?: React.ReactNode 
   );
 }
 
+// listing id → photo URL, so every order row can show its item.
+const OrderPhotos = createContext<Record<string, string>>({});
+
 function OrderRow({ o, right }: { o: SellerOrder; right: React.ReactNode }) {
+  const photo = useContext(OrderPhotos)[o.listing_id];
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
-      <span className="flex min-w-0 flex-[1_1_220px] flex-col">
+      <Link href={`/product/${o.listing_id}`} aria-label={`ดูสินค้า ${o.title}`} className="flex-none">
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className="h-14 w-14 rounded-xl bg-surface object-cover" />
+        ) : (
+          <span aria-hidden="true" className="block h-14 w-14 rounded-xl bg-surface" />
+        )}
+      </Link>
+      <span className="flex min-w-0 flex-[1_1_180px] flex-col">
         <b className="truncate font-semibold">{o.title}</b>
         <span className="text-sm text-fg-muted">
           #{o.id.slice(0, 8).toUpperCase()} · {day(o.released_at ?? o.shipped_at ?? o.created_at)}
@@ -167,6 +179,9 @@ export default function SellerHub() {
   const coverInput = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("dashboard");
   const [sub, setSub] = useState<Sub>("orders");
+  // Photos of items this account bought (other sellers' listings).
+  const boughtIds = (orders ?? []).filter((o) => actor && o.buyer_id === actor.id).map((o) => o.listing_id);
+  const bought = useListingsByIds(boughtIds);
 
   if (!ready) return <div className="min-h-[70vh]" />;
   if (!actor)
@@ -189,8 +204,11 @@ export default function SellerHub() {
   const unsold = (listings ?? []).filter((l) => (l.status ?? "active") === "active" || l.status === "reserved");
   const mine = reviews.filter((r) => r.sellerId === actor.id);
   const rating = ratingFor(reviews, actor.id);
+  const photos: Record<string, string> = {};
+  for (const l of [...(listings ?? []), ...(bought ?? [])]) if (l.photoUrl) photos[l.id] = l.photoUrl;
 
   return (
+    <OrderPhotos.Provider value={photos}>
     <div className="pb-16">
       {/* Cover */}
       <div
@@ -548,5 +566,6 @@ export default function SellerHub() {
         {actor.demo && <MockNote>ยอดในหน้านี้เป็นคำสั่งซื้อตัวอย่าง เพราะยังไม่ได้เชื่อมต่อฐานข้อมูล</MockNote>}
       </main>
     </div>
+    </OrderPhotos.Provider>
   );
 }

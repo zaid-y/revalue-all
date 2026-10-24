@@ -12,6 +12,7 @@ import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
 import Breadcrumb from "./Breadcrumb";
 import ListingCard from "./ListingCard";
 import ProductGallery from "./ProductGallery";
+import EditListingDialog from "./EditListing";
 import SaveButton from "./SaveButton";
 import { ChatWithSeller, SellerShopLink } from "./ChatWithSeller";
 import ShareButton from "./ShareButton";
@@ -120,6 +121,7 @@ export default function ProductView() {
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<"promptpay" | "coins">("promptpay");
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const wallet = useWallet(); // coin balance for "pay with coins"; an error just means signed out
 
   // The listing loads in the browser, so put its name in the tab title once it arrives.
@@ -305,14 +307,25 @@ export default function ProductView() {
                     )}
                   </fieldset>
                 )}
-                <button
-                  type="button"
-                  className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
-                  onClick={() => buy(method)}
-                  disabled={!canBuy || (method === "coins" && Boolean(user) && wallet.ready && !enoughCoins)}
-                >
-                  {buyLabel}
-                </button>
+                {isMine && !unavailable ? (
+                  // The seller's own listing: edit it instead of a greyed-out buy button.
+                  <button type="button" className="btn-solid min-h-16 w-full gap-2 text-base" onClick={() => setEditing(true)}>
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 20h4L19 9l-4-4L4 16z" />
+                      <path d="M13.5 6.5l4 4" />
+                    </svg>
+                    แก้ไขประกาศ
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
+                    onClick={() => buy(method)}
+                    disabled={!canBuy || (method === "coins" && Boolean(user) && wallet.ready && !enoughCoins)}
+                  >
+                    {buyLabel}
+                  </button>
+                )}
                 <ChatWithSeller listing={listing} className="min-h-16 w-full text-base" />
                 <ShareButton
                   title={listing.title}
@@ -377,6 +390,8 @@ export default function ProductView() {
           </section>
         )}
       </div>
+
+      {editing && <EditListingDialog listing={listing} onClose={() => setEditing(false)} onSaved={reload} />}
 
       {checkout && (
         <PromptPayDialog

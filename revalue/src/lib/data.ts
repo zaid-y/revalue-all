@@ -303,3 +303,67 @@ export async function createListing(input: NewListing, userId: string): Promise<
   if (error || !data) throw new Error("บันทึกประกาศไม่สำเร็จ");
   return data.id as string;
 }
+
+export type ListingEdit = {
+  title: string;
+  description: string;
+  category: Category;
+  condition: string;
+  price: number;
+  // New photo set in order (first = main), as public URLs or data URLs. Leave out to keep the photos.
+  photos?: string[];
+};
+
+// Storage path from a listing photo's public URL (…/listing-photos/<path>).
+function pathFromUrl(url: string | undefined): string | null {
+  const m = url?.match(new RegExp(`/${PHOTO_BUCKET}/([^?]+)`));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+// The seller edits everything on their own listing while it's for sale (RLS allows this only then).
+// New photos are uploaded as a fresh set next to each other (see lib/photos.ts); the old files are then removed.
+export async function editMyListing(listing: Listing, userId: string, edit: ListingEdit) {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล");
+
+  const fields: Record<string, unknown> = {
+    title: edit.title,
+    description: edit.description,
+    category: edit.category,
+    condition: edit.condition,
+    price: edit.price,
+  };
+
+  let oldMain: string | null = null;
+  if (edit.photos) {
+    const photos = edit.photos.slice(0, MAX_PHOTOS);
+    let newMain: string | null = null;
+    if (photos.length) {
+      const blobs = await Promise.all(
+        photos.map(async (src) => {
+          const res = await fetch(src);
+          if (!res.ok) throw new Error("โหลดรูปเดิมไม่สำเร็จ ลองใหม่อีกครั้ง");
+          return res.blob();
+        }),
+      );
+      newMain = `${userId}/${crypto.randomUUID()}.jpg`;
+      for (let i = 0; i < blobs.length; i++) {
+        const path = i === 0 ? newMain : extraPhotoName(newMain, i + 1);
+        if (!path) break;
+        const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blobs[i], { contentType: "image/jpeg", upsert: false });
+        if (error) throw new Error(`อัปโหลดรูปที่ ${i + 1} ไม่สำเร็จ ลองใหม่อีกครั้ง`);
+      }
+    }
+    fields.photo_path = newMain;
+    oldMain = pathFromUrl(listing.photoUrl);
+  }
+
+  const { data, error } = await supabase.from("listings").update(fields).eq("id", listing.id).eq("status", "active").select("id");
+  if (error || !data?.length) throw new Error("แก้ไขไม่ได้ ประกาศนี้อาจมีคนซื้อแล้ว");
+
+  // Best effort: an old file left behind only costs storage.
+  if (oldMain) {
+    const old = [oldMain, ...Array.from({ length: MAX_PHOTOS - 1 }, (_, i) => extraPhotoName(oldMain!, i + 2))].filter(Boolean) as string[];
+    await supabase.storage.from(PHOTO_BUCKET).remove(old).catch(() => {});
+  }
+}

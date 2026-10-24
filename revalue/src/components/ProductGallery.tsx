@@ -12,6 +12,28 @@ function canLoad(src: string): Promise<boolean> {
   });
 }
 
+// A listing's extra photos, found by name (lib/photos.ts): try -2, -3, … and stop at the first that doesn't exist.
+export function useExtraPhotos(photoUrl: string | undefined) {
+  const [found, setFound] = useState<{ for: string; urls: string[] } | null>(null);
+  useEffect(() => {
+    if (!photoUrl) return;
+    let live = true;
+    (async () => {
+      const urls: string[] = [];
+      for (let n = 2; n <= MAX_PHOTOS; n++) {
+        const url = extraPhotoName(photoUrl, n);
+        if (!url || !(await canLoad(url)) || !live) break;
+        urls.push(url);
+        setFound({ for: photoUrl, urls: [...urls] });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [photoUrl]);
+  return found && found.for === photoUrl ? found.urls : [];
+}
+
 function PhotoPlaceholder({ size }: { size: number }) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
@@ -42,26 +64,9 @@ function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) 
 // Main photo plus the seller's extra angles. Thumbnails sit on the left on desktop and under the photo on phones.
 // Mount with key={listing.id} so it starts fresh for each listing.
 export default function ProductGallery({ photoUrl, title }: { photoUrl?: string; title: string }) {
-  const [extras, setExtras] = useState<string[]>([]);
+  const extras = useExtraPhotos(photoUrl);
   const [index, setIndex] = useState(0);
 
-  // Extra photos are found by name (lib/photos.ts): try -2, -3, … and stop at the first that doesn't exist.
-  useEffect(() => {
-    if (!photoUrl) return;
-    let live = true;
-    (async () => {
-      const found: string[] = [];
-      for (let n = 2; n <= MAX_PHOTOS; n++) {
-        const url = extraPhotoName(photoUrl, n);
-        if (!url || !(await canLoad(url)) || !live) break;
-        found.push(url);
-        setExtras([...found]);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [photoUrl]);
 
   if (!photoUrl) {
     return (

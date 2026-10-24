@@ -6,6 +6,7 @@ import { updateMyListing, useMyListings, useUser } from "@/lib/data";
 import { formatBaht, priceBadge, type Listing } from "@/lib/listings";
 import { getSupabase } from "@/lib/supabase/client";
 import Breadcrumb from "@/components/Breadcrumb";
+import EditListingDialog from "@/components/EditListing";
 
 const STATUS_LABEL: Record<NonNullable<Listing["status"]>, { label: string; tone: string }> = {
   active: { label: "กำลังขาย", tone: "fair" },
@@ -16,18 +17,16 @@ const STATUS_LABEL: Record<NonNullable<Listing["status"]>, { label: string; tone
 
 function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
-  const [price, setPrice] = useState(String(listing.price));
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const status = STATUS_LABEL[listing.status ?? "active"];
   const badge = priceBadge(listing.price, listing.marketLow, listing.marketHigh);
   const active = listing.status === "active";
 
-  const run = async (fields: { price?: number; status?: "removed" }) => {
+  const run = async (fields: { status: "removed" }) => {
     setError(null);
     try {
       await updateMyListing(listing.id, fields);
-      setEditing(false);
       onChanged();
     } catch (e) {
       setError((e as Error).message);
@@ -57,42 +56,18 @@ function MyListingRow({ listing, onChanged }: { listing: Listing; onChanged: () 
         {error && <p className="tone-warn text-sm">{error}</p>}
       </div>
 
-      {active && !editing && !confirmRemove && (
+      {active && !confirmRemove && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setEditing(true)}>
-            แก้ราคา
+          <button type="button" className="btn-solid min-h-11 px-6 text-sm" onClick={() => setEditing(true)}>
+            แก้ไข
           </button>
-          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setConfirmRemove(true)}>
+          <button type="button" className="btn-outline min-h-11 px-4 text-sm" onClick={() => setConfirmRemove(true)}>
             ลบประกาศ
           </button>
         </div>
       )}
 
-      {editing && (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = Math.round(Number(price));
-            if (!Number.isFinite(n) || n < 20 || n > 200000) return setError("ราคาต้องอยู่ระหว่าง 20–200,000 บาท");
-            run({ price: n });
-          }}
-        >
-          <label htmlFor={`price-${listing.id}`} className="sr-only">
-            ราคาใหม่
-          </label>
-          <input id={`price-${listing.id}`} className="field w-32" type="number" inputMode="numeric" min={20} max={200000} value={price} onChange={(e) => setPrice(e.target.value)} />
-          <span className="text-sm text-fg-muted">
-            ตลาด ฿{formatBaht(listing.marketLow)}–฿{formatBaht(listing.marketHigh)}
-          </span>
-          <button type="submit" className="btn-solid min-h-10 px-4 text-sm">
-            บันทึก
-          </button>
-          <button type="button" className="btn-outline min-h-10 px-4 text-sm" onClick={() => setEditing(false)}>
-            ยกเลิก
-          </button>
-        </form>
-      )}
+      {editing && <EditListingDialog listing={listing} onClose={() => setEditing(false)} onSaved={onChanged} />}
 
       {confirmRemove && (
         <div className="flex flex-wrap items-center gap-2">
