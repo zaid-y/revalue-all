@@ -50,6 +50,12 @@ export default function AccountButton() {
         <Link href="/seller" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           ร้านของฉัน
         </Link>
+        {/* Staff are verified automatically, so they don't need the request form. */}
+        {!isAdmin && (
+          <Link href="/seller/verify" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
+            ยืนยันตัวตนผู้ขาย
+          </Link>
+        )}
         <Link href="/chat" className="flex min-h-12 items-center rounded-xl px-4 py-2 text-fg hover:bg-surface">
           แชต
         </Link>
