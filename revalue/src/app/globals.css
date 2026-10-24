@@ -49,26 +49,27 @@
 /* The ReValue theme: warm cream, black type and an orange accent (PULSE-style), with a Nike-style layout. */
 :root {
   color-scheme: light;
-  --page: #f4efe6;
-  --header-bg: #f4efe6;
+  /* Team colour #fff4e5 (warm peach cream) as the page, with cards a step deeper. */
+  --page: #fff4e5;
+  --header-bg: #fff4e5;
   --fg: #111111;
   /* Contrast (WCAG 2.1 AA), checked on page, surface, surface-strong and field backgrounds:
-     fg-muted >= 4.7:1, tone-* >= 4.8:1 on page/surface, line-strong and field-border >= 3.2:1.
+     fg >= 13.9:1, fg-muted >= 5.4:1, tone-* >= 4.58:1, line-strong and field-border >= 3.08:1.
      --line is for decorative dividers only, so it can stay light. */
-  --fg-muted: #625a4f;
-  --line: #e0d7c8;
-  --line-strong: #877c6b;
-  --surface: #ebe4d7;
-  --surface-strong: #e0d6c4;
+  --fg-muted: #5f5548;
+  --line: #f0dfc8;
+  --line-strong: #8a7a64;
+  --surface: #f7e8d3;
+  --surface-strong: #eedbc1;
   --inverse: #111111;
-  --on-inverse: #f4efe6;
+  --on-inverse: #fff4e5;
   --accent: #ff5a1f;
   --tone-fair: #00703f;
-  --tone-high: #ad3608;
-  --tone-warn: #c8000a;
+  --tone-high: #a8340a;
+  --tone-warn: #c4000a;
   --focus: #111111;
-  --field-bg: #fffdf8;
-  --field-border: #877c6b;
+  --field-bg: #fffaf2;
+  --field-border: #8a7a64;
 }
 
 /* Night theme: warm near-black with cream type, the same orange. Used when the person picks it,
@@ -80,19 +81,19 @@
     color-scheme: dark;
     --page: #15130f;
     --header-bg: #15130f;
-    --fg: #f4efe6;
+    --fg: #fff4e5;
     --fg-muted: #b3a999;
     --line: #322d26;
     --line-strong: #857a6b;
     --surface: #201d18;
     --surface-strong: #2b2720;
-    --inverse: #f4efe6;
+    --inverse: #fff4e5;
     --on-inverse: #15130f;
     --accent: #ff6a33;
     --tone-fair: #4cc48a;
     --tone-high: #ff9d5c;
     --tone-warn: #ff7a7a;
-    --focus: #f4efe6;
+    --focus: #fff4e5;
     --field-bg: #1b1915;
     --field-border: #857a6b;
   }
@@ -101,19 +102,19 @@
   color-scheme: dark;
   --page: #15130f;
   --header-bg: #15130f;
-  --fg: #f4efe6;
+  --fg: #fff4e5;
   --fg-muted: #b3a999;
   --line: #322d26;
   --line-strong: #857a6b;
   --surface: #201d18;
   --surface-strong: #2b2720;
-  --inverse: #f4efe6;
+  --inverse: #fff4e5;
   --on-inverse: #15130f;
   --accent: #ff6a33;
   --tone-fair: #4cc48a;
   --tone-high: #ff9d5c;
   --tone-warn: #ff7a7a;
-  --focus: #f4efe6;
+  --focus: #fff4e5;
   --field-bg: #1b1915;
   --field-border: #857a6b;
 }
