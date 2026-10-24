@@ -514,7 +514,7 @@ body {
   }
 }
 
-/* Home hero chat box (Gemini-style): a dark bar with a light that runs around its border.
+/* Home hero chat box (Gemini-style): a bar with a light that runs around its border.
    The rim is a spinning conic gradient showing through a 1.5px padding; a blurred copy glows behind. */
 @layer components {
   .hero-chat {
@@ -539,9 +539,11 @@ body {
   .hero-chat:focus-within::before {
     opacity: 0.85;
   }
+  /* Follows the theme like Gemini's box: near-white in light mode, dark at night. */
   .hero-chat-inner {
     border-radius: inherit;
-    background: rgba(7, 19, 14, 0.96);
+    background: var(--field-bg);
+    color: var(--fg);
   }
 }
 
