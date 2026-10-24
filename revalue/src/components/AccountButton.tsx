@@ -75,7 +75,7 @@ export default function AccountButton() {
           ตั้งค่า
         </Link>
         {isAdmin && (
-          <Link href="/admin/products" className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-fg hover:bg-surface">
+          <Link href="/admin" className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-fg hover:bg-surface">
             ผู้ดูแลระบบ
           </Link>
         )}

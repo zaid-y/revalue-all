@@ -279,7 +279,7 @@ function MobileMenu() {
                   ["/saved", "ที่บันทึกไว้"],
                   ["/my-listings", "ประกาศของฉัน"],
                   ["/settings", "ตั้งค่า"],
-                  ...(isAdmin ? [["/admin/products", "ผู้ดูแลระบบ"]] : []),
+                  ...(isAdmin ? [["/admin", "ผู้ดูแลระบบ"]] : []),
                   ["/terms", "ข้อตกลงและการคืนเงิน"],
                 ].map(([href, label]) => (
                   <li key={href}>
