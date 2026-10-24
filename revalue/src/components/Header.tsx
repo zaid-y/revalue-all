@@ -124,7 +124,7 @@ function MainNav() {
       onBlur={(e) => {
         if (!nav.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
-      className="hidden basis-full justify-center self-stretch lg:order-last lg:flex"
+      className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
     >
       {CATEGORY_GROUPS.map((g) => (
         <div key={g.name} className="flex" onPointerEnter={(e) => hover(e, g.name)} onFocus={() => show(g.name)}>
@@ -398,7 +398,7 @@ export default function Header() {
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
           The outer div is the anchor for the full-width menu panels. */}
       <div className="relative">
-        <div className="page-width flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0 lg:h-auto lg:flex-wrap lg:py-2">
+        <div className="page-width relative flex flex-wrap items-center gap-x-4 gap-y-2 py-2 md:h-16 md:flex-nowrap md:py-0">
           <Link href="/" className="flex min-h-11 flex-none items-center gap-2" aria-label="ReValue หน้าแรก">
             <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
               <circle cx="16" cy="16" r="15" className="fill-fg" />
@@ -409,7 +409,7 @@ export default function Header() {
 
           <MainNav />
 
-          <div className="order-last flex min-w-0 basis-full md:order-none md:ml-auto md:w-[clamp(200px,22vw,280px)] md:basis-auto lg:ml-auto lg:w-[190px] xl:w-[clamp(200px,16vw,260px)]">
+          <div className="order-last flex min-w-0 basis-full md:order-none md:ml-auto md:w-[clamp(200px,22vw,280px)] md:basis-auto lg:ml-0 lg:w-[190px] xl:ml-auto xl:w-[clamp(168px,13vw,200px)]">
             <Suspense fallback={<div className="h-11 flex-1 rounded-full bg-surface" />}>
               <SearchForm />
             </Suspense>
