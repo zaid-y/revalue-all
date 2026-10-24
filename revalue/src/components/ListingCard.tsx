@@ -7,9 +7,10 @@ import SaveButton from "./SaveButton";
 export default function ListingCard({ listing }: { listing: Listing; index?: number }) {
   const badge = priceBadge(listing.price, listing.marketLow, listing.marketHigh);
   return (
-    <div className="group lift card reveal relative h-full overflow-hidden rounded-2xl">
+    // A thin line under each item separates the rows (grid items stretch, so the lines line up).
+    <div className="group lift reveal relative border-b border-line-strong/40 pb-6">
       {!listing.sample && <SaveButton listingId={listing.id} className="absolute top-3 right-3 z-10" />}
-      <Link href={`/product/${listing.id}`} className="flex h-full flex-col">
+      <Link href={`/product/${listing.id}`} className="flex flex-col">
         <div className="aspect-square w-full overflow-hidden bg-surface">
           {listing.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -29,13 +30,13 @@ export default function ListingCard({ listing }: { listing: Listing; index?: num
             </div>
           )}
         </div>
-        <div className="flex flex-1 flex-col p-4 text-base leading-[1.55]">
+        <div className="flex flex-col pt-4 text-base leading-[1.55]">
           <span className={`tone-${badge.tone} font-semibold`}>{badge.label}</span>
           <span className="line-clamp-2 font-semibold text-fg group-hover:underline">{listing.title}</span>
           <span className="text-fg-muted">
             {listing.category} · {listing.condition}
           </span>
-          <span className="mt-auto pt-2 font-semibold text-fg">฿{formatBaht(listing.price)}</span>
+          <span className="mt-2 font-medium text-fg">฿{formatBaht(listing.price)}</span>
         </div>
       </Link>
     </div>
@@ -45,10 +46,10 @@ export default function ListingCard({ listing }: { listing: Listing; index?: num
 // Placeholder shown while listings load: the card's shape with a soft shimmer.
 export function ListingCardSkeleton() {
   return (
-    <div aria-hidden="true" className="card flex flex-col gap-2 overflow-hidden rounded-2xl pb-4">
+    <div aria-hidden="true" className="flex flex-col gap-2">
       <div className="shimmer aspect-square" />
-      <div className="shimmer mx-4 mt-2 h-4 w-3/4 rounded" />
-      <div className="shimmer mx-4 h-4 w-1/3 rounded" />
+      <div className="shimmer mt-1 h-4 w-3/4 rounded" />
+      <div className="shimmer h-4 w-1/3 rounded" />
     </div>
   );
 }
