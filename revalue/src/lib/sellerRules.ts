@@ -134,3 +134,48 @@ export const SUPPORT_TOPICS = {
   buyer: ["ยังไม่ได้รับของ", "ของไม่ตรงประกาศ", "ผู้ขายไม่ตอบ", "อื่นๆ"],
   seller: ["ผู้ซื้อไม่กดรับของ", "ปัญหาการจัดส่ง", "ผู้ซื้อไม่ตอบ", "อื่นๆ"],
 } as const;
+
+// ─── Payout info (seller hub › ตัวเลือกการรับเงิน) ──────────────────────────
+
+// SWIFT codes of the main Thai banks, to fill the field in for the seller.
+export const BANK_SWIFT: Record<string, string> = {
+  KBANK: "KASITHBK",
+  SCB: "SICOTHBK",
+  KTB: "KRTHTHBK",
+  BBL: "BKKBTHBK",
+  BAY: "AYUDTHBK",
+  TTB: "TMBKTHBK",
+  GSB: "GSBATHBK",
+};
+
+export type PayoutInfo = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  bankCode: string;
+  accountNumber: string;
+  nationality: string;
+  swift: string;
+  street: string;
+  city: string;
+  province: string;
+  postCode: string;
+};
+
+// One Thai message per problem field; an empty object means the form can be saved.
+export function checkPayoutInfo(p: PayoutInfo): Partial<Record<keyof PayoutInfo, string>> {
+  const e: Partial<Record<keyof PayoutInfo, string>> = {};
+  const name = (v: string) => v.trim().length >= 1 && !/\d/.test(v);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) e.email = "ใส่อีเมลให้ถูกต้อง";
+  if (!name(p.firstName)) e.firstName = "ใส่ชื่อจริงตามสมุดบัญชี";
+  if (!name(p.lastName)) e.lastName = "ใส่นามสกุลตามสมุดบัญชี";
+  if (!p.bankCode) e.bankCode = "เลือกธนาคาร";
+  if (!/^\d{10,15}$/.test(digits(p.accountNumber))) e.accountNumber = "เลขบัญชีต้องเป็นตัวเลข 10–15 หลัก";
+  if (!p.nationality.trim()) e.nationality = "เลือกสัญชาติ";
+  if (!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(p.swift.trim().toUpperCase())) e.swift = "รหัส SWIFT มี 8 หรือ 11 ตัว เช่น KASITHBK";
+  if (p.street.trim().length < 5) e.street = "ใส่บ้านเลขที่ ถนน และตำบล";
+  if (!p.city.trim()) e.city = "ใส่อำเภอหรือเขต";
+  if (!p.province.trim()) e.province = "ใส่จังหวัด";
+  if (!/^\d{5}$/.test(p.postCode.trim())) e.postCode = "รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก";
+  return e;
+}

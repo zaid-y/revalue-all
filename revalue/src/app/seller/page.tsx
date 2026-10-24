@@ -9,6 +9,7 @@ import { formatBaht } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
 import { PAYOUT_LABEL, PENDING, sellerLevel, sellerSummary, type SellerOrder } from "@/lib/sellerRules";
 import { Avatar, MockNote, Stars, VerifiedBadge, day } from "@/components/CommunityParts";
+import PayoutInfoForm from "@/components/PayoutInfoForm";
 
 type Tab = "dashboard" | "listings" | "payout" | "purchases" | "saved" | "reviews";
 type Sub = "orders" | "sold" | "payouts";
@@ -432,22 +433,19 @@ export default function SellerHub() {
         {/* ── Payout options ── */}
         {tab === "payout" && (
           <section aria-label="ตัวเลือกการรับเงิน" className="grid-12 items-start gap-y-4">
-            <div className="col-span-full flex flex-col gap-4 rounded-2xl bg-surface p-6 lg:col-span-8">
-              <h2 className="type-h3">รับเงินเข้าบัญชีธนาคาร</h2>
-              <ol className="list-decimal space-y-1 pl-6 text-sm">
-                <li>ผู้ซื้อจ่าย เงินถูกกักไว้ในระบบ</li>
-                <li>คุณส่งของพร้อมรูปพัสดุในแชต</li>
-                <li>ผู้ซื้อยืนยันรับ หรือครบเวลาโดยไม่มีเคส</li>
-                <li>ระบบโอนเข้าบัญชีของคุณ ภายใน 1–2 วันทำการ</li>
-              </ol>
-              <Link href="/settings#payout" className="btn-solid self-start">
-                ตั้งค่าบัญชีรับเงิน
-              </Link>
+            <div className="col-span-full lg:col-span-8">
+              <PayoutInfoForm />
             </div>
             <div className="col-span-full flex flex-col gap-2 rounded-2xl border border-line p-6 text-sm lg:col-span-4">
               <p className="text-fg-muted">รอโอนเข้าบัญชีตอนนี้</p>
               <p className="tone-high text-3xl font-bold tabular-nums">{baht(s.transferring)}</p>
               <p className="text-fg-muted">โอนแล้วทั้งหมด {baht(s.paidOut)}</p>
+              <ol className="mt-2 list-decimal space-y-1 border-t border-line pt-4 pl-6">
+                <li>ผู้ซื้อจ่าย เงินถูกกักไว้ในระบบ</li>
+                <li>คุณส่งของพร้อมรูปพัสดุในแชต</li>
+                <li>ผู้ซื้อยืนยันรับ หรือครบเวลาโดยไม่มีเคส</li>
+                <li>ระบบโอนเข้าบัญชีนี้ ภายใน 1–2 วันทำการ</li>
+              </ol>
             </div>
           </section>
         )}

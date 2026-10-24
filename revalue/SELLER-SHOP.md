@@ -130,6 +130,30 @@ Tickets: the sender reads their own.
 | `submitKyc` | `POST /api/kyc` (photos to private bucket `kyc`) |
 | `decideKyc` | `POST /api/admin/kyc/[userId]`: approve sets `profiles.verified = true` |
 
+## Payout details (seller hub › ตัวเลือกการรับเงิน)
+
+`src/components/PayoutInfoForm.tsx` collects every field below (all required, checked by
+`checkPayoutInfo` in `sellerRules.ts`) and posts them to `POST /api/payout-account`. The API saves
+only bank, last digits and account name today; the rest are sent but dropped. Please add:
+
+```sql
+alter table public.payout_accounts
+  add column if not exists email text,
+  add column if not exists first_name text,
+  add column if not exists last_name text,
+  add column if not exists nationality text,
+  add column if not exists swift_code text,
+  add column if not exists street text,
+  add column if not exists city text,
+  add column if not exists province text,
+  add column if not exists post_code text check (post_code ~ '^[0-9]{5}$');
+```
+
+Request body: `{ bankCode, accountNumber, accountName, email, firstName, lastName, nationality,
+swift, address: { street, city, province, postCode } }`. `GET` should return the same fields
+(never the full account number) so the form can show them. This is personal data under PDPA:
+owner and staff only.
+
 ## Before going live
 
 - **PDPA:** ID photos and numbers are sensitive personal data. Encrypt at rest, restrict to staff,

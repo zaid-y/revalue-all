@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkKyc, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
+import { BANK_SWIFT, checkKyc, checkPayoutInfo, formatThaiId, maskThaiId, needsAction, ratingSummary, sellerLevel, sellerSummary, thaiIdValid, type SellerOrder } from "./sellerRules.ts";
 
 const order = (id: string, fields: Partial<SellerOrder>): SellerOrder => ({
   id,
@@ -86,4 +86,24 @@ test("seller level grows with completed sales", () => {
   assert.equal(sellerLevel(1), "บรอนซ์");
   assert.equal(sellerLevel(5), "ซิลเวอร์");
   assert.equal(sellerLevel(20), "โกลด์");
+});
+
+test("payout info: every field is required and checked", () => {
+  const ok = {
+    email: "seller@example.com",
+    firstName: "สมชาย",
+    lastName: "ใจดี",
+    bankCode: "KBANK",
+    accountNumber: "123-4-56789-0",
+    nationality: "ไทย",
+    swift: BANK_SWIFT.KBANK,
+    street: "99 ถนนตัวอย่าง ตำบลตัวอย่าง",
+    city: "เมือง",
+    province: "ชลบุรี",
+    postCode: "20000",
+  };
+  assert.deepEqual(checkPayoutInfo(ok), {});
+  const bad = checkPayoutInfo({ ...ok, email: "x", firstName: "a1", accountNumber: "123", swift: "KBANK", postCode: "2000", street: "", city: "", province: "", nationality: "", lastName: "", bankCode: "" });
+  assert.equal(Object.keys(bad).length, 11);
+  assert.deepEqual(checkPayoutInfo({ ...ok, swift: "kasithbkxxx" }), {});
 });
