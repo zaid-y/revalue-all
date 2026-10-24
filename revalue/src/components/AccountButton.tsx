@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
-import { useIsAdmin, useUser } from "@/lib/data";
+import { useStaff, useUser } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import { useNotifications } from "@/lib/community";
 import { NotifyDot } from "./CommunityParts";
 
 export default function AccountButton() {
   const { user, ready } = useUser();
-  const isAdmin = useIsAdmin();
+  const { admin: isAdmin, head: isHead } = useStaff();
   const notes = useNotifications();
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -77,6 +77,11 @@ export default function AccountButton() {
         {isAdmin && (
           <Link href="/admin" className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-fg hover:bg-surface">
             ผู้ดูแลระบบ
+          </Link>
+        )}
+        {isHead && (
+          <Link href="/admin/customers" className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-fg hover:bg-surface">
+            จัดการลูกค้า
           </Link>
         )}
         <button

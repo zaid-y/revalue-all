@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useCommunity } from "@/lib/community";
-import { useIsAdmin, useUser } from "@/lib/data";
+import { useStaff, useUser } from "@/lib/data";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
 
@@ -12,7 +12,7 @@ type Counts = { withdrawals: number; slips: number; disputes: number; kyc: numbe
 // Admin home: what is waiting, one card per kind of work, each with the one button that handles it.
 export default function AdminHome() {
   const { user, ready } = useUser();
-  const isAdmin = useIsAdmin();
+  const { admin: isAdmin, head: isHead } = useStaff();
   const { tickets } = useCommunity(); // support tickets still live in this browser
   const [counts, setCounts] = useState<Counts | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +83,16 @@ export default function AdminHome() {
               </li>
             ))}
           </ul>
+        )}
+        {isHead && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line p-6">
+            <p>
+              <b>หัวหน้าแอดมิน:</b> ปรับคอยน์ แก้ข้อมูล บล็อกบัญชี หรือเพิ่มทีมงาน ได้โดยไม่ต้องเปิด Supabase
+            </p>
+            <Link href="/admin/customers" className="btn-solid">
+              จัดการลูกค้า
+            </Link>
+          </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface p-6">
           <p>

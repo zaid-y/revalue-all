@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useStaff } from "@/lib/data";
 
 // Staff pages in four groups, so the top row stays short; the open group's pages show as a second row.
-const GROUPS = [
+const GROUPS: { label: string; head?: boolean; pages: { href: string; label: string }[] }[] = [
   { label: "งานที่ต้องทำ", pages: [{ href: "/admin", label: "งานที่ต้องทำ" }] },
   {
     label: "เงิน",
@@ -16,10 +19,10 @@ const GROUPS = [
       { href: "/admin/products", label: "สินค้าทั้งหมด" },
       { href: "/admin/verify", label: "ยืนยันตัวตน" },
       { href: "/admin/support", label: "ทีมซัพพอร์ต" },
-      // Last, because the group tab opens its first page and this one is for head admins only.
-      { href: "/admin/customers", label: "ลูกค้า (หัวหน้าแอดมิน)" },
     ],
   },
+  // Head admins only: hidden from everyone else below.
+  { label: "ลูกค้า", head: true, pages: [{ href: "/admin/customers", label: "ลูกค้า" }] },
   {
     label: "ผู้ช่วย AI",
     pages: [
@@ -31,11 +34,13 @@ const GROUPS = [
 
 // Tabs between the staff pages; `current` is the page being shown.
 export default function AdminNav({ current }: { current: string }) {
+  const { head } = useStaff();
+  const groups = GROUPS.filter((g) => !g.head || head);
   const open = GROUPS.find((g) => g.pages.some((p) => p.href === current));
   return (
     <nav aria-label="หน้าผู้ดูแล" className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        {GROUPS.map((g) =>
+        {groups.map((g) =>
           g === open ? (
             <span key={g.label} aria-current={g.pages.length === 1 ? "page" : "true"} className="btn-solid min-h-11 px-5">
               {g.label}
