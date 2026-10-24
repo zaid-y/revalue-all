@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { CoinIcon, GoldCoin, TestModeNote, TxRow, WalletRules } from "@/components/WalletParts";
+import { CoinIcon, TestModeNote, TxRow, WalletRules } from "@/components/WalletParts";
 import { useWallet } from "@/lib/wallet";
 import { COIN, COINS_PER_BAHT, formatCoins, formatMoney, WITHDRAW } from "@/lib/walletRules";
 
@@ -44,21 +44,18 @@ export default function WalletPage() {
         <div className="col-span-full flex min-w-0 flex-col gap-8 lg:col-span-8">
           {/* Balance */}
           <section aria-labelledby="balance-title" className="flex flex-col gap-6 rounded-3xl bg-inverse p-6 text-on-inverse sm:p-8">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <GoldCoin value={ready ? formatCoins(balance.available) : "–"} />
-              <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-2">
-                <h2 id="balance-title" className="flex items-center gap-2 text-base font-medium text-on-inverse/80">
-                  <CoinIcon className="text-accent" />
-                  {COIN}ที่ใช้ได้
-                </h2>
-                <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-live="polite">
-                  <span className="text-3xl font-bold tabular-nums">{ready ? formatCoins(balance.available) : "–"}</span>
-                  <span className="text-xl font-semibold">{COIN}</span>
-                </p>
-                <p className="text-sm text-on-inverse/80">
-                  ≈ ฿{ready ? formatMoney(balance.available / COINS_PER_BAHT) : "–"} · 1 บาท = 1 {COIN}
-                </p>
-              </div>
+            <div className="flex flex-col gap-2">
+              <h2 id="balance-title" className="flex items-center gap-2 text-base font-medium text-on-inverse/80">
+                <CoinIcon className="text-accent" />
+                {COIN}ที่ใช้ได้
+              </h2>
+              <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" aria-live="polite">
+                <span className="gold-text font-anton text-6xl leading-tight tabular-nums md:text-[80px]">{ready ? formatCoins(balance.available) : "–"}</span>
+                <span className="text-xl font-semibold">{COIN}</span>
+              </p>
+              <p className="text-sm text-on-inverse/80">
+                ≈ ฿{ready ? formatMoney(balance.available / COINS_PER_BAHT) : "–"} · 1 บาท = 1 {COIN}
+              </p>
             </div>
 
             {ready && (balance.pendingIn > 0 || balance.pendingOut > 0) && (
