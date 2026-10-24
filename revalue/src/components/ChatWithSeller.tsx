@@ -19,10 +19,10 @@ export function ChatWithSeller({ listing, className = "" }: { listing: Listing; 
       <button
         type="button"
         className={`btn-outline ${className}`}
-        onClick={() => {
+        onClick={async () => {
           if (!actor) return router.push(`/login?next=/product/${listing.id}`);
           try {
-            router.push(`/chat/${openThread(listing, actor)}`);
+            router.push(`/chat/${await openThread(listing, actor)}`);
           } catch (e) {
             setError((e as Error).message);
           }
@@ -69,11 +69,29 @@ export function SellerShopLink({ listing }: { listing: Listing }) {
 export function ChatForOrder({ order }: { order: SellerOrder }) {
   const { actor } = useActor();
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
   if (!actor) return null;
   const selling = actor.id === order.seller_id;
   return (
-    <button type="button" className="btn-outline min-h-11 self-start px-4 text-sm" onClick={() => router.push(`/chat/${openThreadForOrder(order, actor)}`)}>
-      แชตกับ{selling ? "ผู้ซื้อ" : "ผู้ขาย"}
-    </button>
+    <>
+      <button
+        type="button"
+        className="btn-outline min-h-11 self-start px-4 text-sm"
+        onClick={async () => {
+          try {
+            router.push(`/chat/${await openThreadForOrder(order, actor)}`);
+          } catch (e) {
+            setError((e as Error).message);
+          }
+        }}
+      >
+        แชตกับ{selling ? "ผู้ซื้อ" : "ผู้ขาย"}
+      </button>
+      {error && (
+        <p role="alert" className="tone-warn text-sm">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

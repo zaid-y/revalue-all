@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { decideKyc, useCommunity, type Kyc } from "@/lib/community";
+import { decideKyc, useKycQueue, type Kyc } from "@/lib/community";
 import { useIsAdmin } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import AdminNav from "@/components/AdminNav";
@@ -10,13 +10,14 @@ import { MockNote, when } from "@/components/CommunityParts";
 
 const REASONS = ["รูปบัตรไม่ชัด อ่านไม่ออก", "หน้าในเซลฟี่ไม่ตรงกับบัตร", "ชื่อไม่ตรงกับบัตร", "บัตรหมดอายุ"];
 
-function Card({ k }: { k: Kyc }) {
+function Card({ k, onDecided }: { k: Kyc; onDecided: () => Promise<void> }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
   const [error, setError] = useState<string | null>(null);
-  const decide = (status: "approved" | "rejected") => {
+  const decide = async (status: "approved" | "rejected") => {
     try {
-      decideKyc(k.userId, status, status === "rejected" ? reason : undefined);
+      await decideKyc(k.userId, status, status === "rejected" ? reason : undefined);
+      await onDecided();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -41,8 +42,12 @@ function Card({ k }: { k: Kyc }) {
           { src: k.selfie, alt: `เซลฟี่คู่บัตรของ ${k.fullName}`, label: "เซลฟี่คู่บัตร" },
         ].map((p) => (
           <figure key={p.label} className="flex flex-col gap-1">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.src} alt={p.alt} className="aspect-[4/3] w-full rounded-xl border border-line object-cover" />
+            {p.src ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.src} alt={p.alt} className="aspect-[4/3] w-full rounded-xl border border-line object-cover" />
+            ) : (
+              <p className="flex aspect-[4/3] items-center justify-center rounded-xl border border-line p-4 text-center text-sm text-fg-muted">ลบรูปแล้วหลังตัดสิน</p>
+            )}
             <figcaption className="text-sm text-fg-muted">{p.label}</figcaption>
           </figure>
         ))}
@@ -93,7 +98,7 @@ function Card({ k }: { k: Kyc }) {
 
 export default function AdminVerifyPage() {
   const isAdmin = useIsAdmin();
-  const { kyc, ready } = useCommunity();
+  const { kyc, ready, error: loadError, reload } = useKycQueue();
   const [show, setShow] = useState<"pending" | "done">("pending");
   const allowed = isAdmin || !getSupabase(); // demo mode has no accounts
   const list = kyc.filter((k) => (show === "pending" ? k.status === "pending" : k.status !== "pending"));
@@ -117,10 +122,15 @@ export default function AdminVerifyPage() {
                 </button>
               ))}
             </div>
+            {loadError && (
+              <p role="alert" className="tone-warn">
+                {loadError}
+              </p>
+            )}
             {!ready ? null : list.length ? (
               <ul className="flex flex-col gap-4">
                 {list.map((k) => (
-                  <Card key={k.userId} k={k} />
+                  <Card key={k.userId} k={k} onDecided={reload} />
                 ))}
               </ul>
             ) : (

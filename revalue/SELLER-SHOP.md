@@ -1,5 +1,10 @@
 # Chat, seller shops, reviews, identity checks, support: backend handoff
 
+> **Update 2026-10-24:** chat (live, with photos), reviews and identity checks are now real:
+> `supabase/migrations/2026-10-24-chat-reviews-kyc.sql`, staff routes `/api/admin/kyc` and
+> `/api/admin/kyc/[userId]` (approving sets `profiles.verified`, ID photos are deleted after every
+> decision). Only **support tickets** still live in the browser. The draft below is kept for reference.
+
 The screens are built. Orders are already real; chat, reviews, identity checks and support tickets
 still live in the browser (`localStorage`) as demo data. This file lists what the backend needs so the
 frontend can switch over by changing one file: `src/lib/community.ts`.

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { toResizedDataUrl } from "@/lib/image";
+import { getSupabase } from "@/lib/supabase/client";
 
 export const when = (iso: string) => new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
 export const day = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { dateStyle: "medium" });
@@ -180,6 +181,14 @@ export function PhotoPicker({
 
 // Said once per page: what is real and what is demo data in this browser.
 export function MockNote({ children }: { children?: React.ReactNode }) {
+  // Connected: chat, reviews and identity checks are real; only support tickets are still local.
+  if (getSupabase())
+    return (
+      <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
+        <p className="font-semibold">ระยะทดสอบ</p>
+        <p className="text-fg-muted">เรื่องที่แจ้งทีมซัพพอร์ตยังเก็บในเบราว์เซอร์นี้เท่านั้น ส่วนแชต รีวิว และการยืนยันตัวตนบันทึกในระบบจริงแล้ว</p>
+      </div>
+    );
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
       <p className="font-semibold">ระยะทดสอบ</p>

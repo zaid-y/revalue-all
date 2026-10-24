@@ -95,12 +95,15 @@ function Composer({ thread, me }: { thread: Thread; me: string }) {
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const id = useId();
-  const send = () => {
+  const send = async () => {
     if (!text.trim()) return;
+    const sent = text;
+    setText(""); // clear at once so a double press doesn't send twice
+    setError(null);
     try {
-      sendText(thread.id, me, text);
-      setText("");
+      await sendText(thread.id, me, sent);
     } catch (e) {
+      setText(sent);
       setError((e as Error).message);
     }
   };
@@ -153,7 +156,7 @@ function Composer({ thread, me }: { thread: Thread; me: string }) {
           e.target.value = "";
           if (!f) return;
           try {
-            sendImage(thread.id, me, await toResizedDataUrl(f, 900));
+            await sendImage(thread.id, me, await toResizedDataUrl(f, 900));
           } catch (err) {
             setError((err as Error).message || "ส่งรูปไม่สำเร็จ");
           }
@@ -194,7 +197,7 @@ function ShipForm({ actor, order, thread, done }: { actor: Actor; order: SellerO
         setBusy(true);
         try {
           await orderAction(actor, order, { action: "ship", trackingNumber: t });
-          postShipped(thread.id, actor.id, t, photo!);
+          await postShipped(thread.id, actor.id, t, photo!);
           done();
         } catch (err) {
           setErrors({ form: (err as Error).message });
@@ -264,7 +267,7 @@ function ReceiveButton({ actor, order, thread, done }: { actor: Actor; order: Se
             setBusy(true);
             try {
               await orderAction(actor, order, { action: "confirm" });
-              postReceived(thread.id, actor.id);
+              await postReceived(thread.id, actor.id);
               done();
             } catch (err) {
               setError((err as Error).message);
@@ -388,10 +391,10 @@ function ReviewForm({ actor, order, thread }: { actor: Actor; order: SellerOrder
   return (
     <form
       className="flex flex-col gap-4 rounded-xl bg-page p-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         try {
-          addReview({ sellerId: thread.sellerId, orderId: order.id, buyerId: actor.id, buyerName: actor.name, listingTitle: thread.listingTitle, rating, text });
+          await addReview({ sellerId: thread.sellerId, orderId: order.id, buyerId: actor.id, buyerName: actor.name, listingTitle: thread.listingTitle, rating, text });
         } catch (err) {
           setError((err as Error).message);
         }

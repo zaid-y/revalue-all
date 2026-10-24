@@ -2,12 +2,14 @@
 
 // Chat, support tickets, reviews and seller identity checks.
 //
-// The database has no tables for these yet, so they live in this browser (localStorage) as
-// demo data. Orders are real when Supabase is connected: shipping and receiving in the chat
-// call the same /api/orders endpoint as the orders page. SELLER-SHOP.md lists the tables and
-// routes the backend needs; this file is the only place to swap.
+// With Supabase connected, chat, reviews and identity checks live in the database
+// (supabase/migrations/2026-10-24-chat-reviews-kyc.sql) and chat updates arrive live.
+// Support tickets, and everything when no database is connected, stay in this browser
+// (localStorage) as demo data. Shipping and receiving call the real /api/orders endpoint.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { PHOTO_BUCKET } from "./config";
 import { useUser } from "./data";
 import type { Listing } from "./listings";
 import { ratingSummary, type SellerOrder } from "./sellerRules";
@@ -234,7 +236,151 @@ const noop = () => () => {};
 export function useCommunity(): Store & { ready: boolean } {
   const store = useSyncExternalStore(subscribe, read, () => EMPTY);
   const ready = useSyncExternalStore(noop, () => true, () => false);
-  return { ...store, ready };
+  const db = useSyncExternalStore(subscribeLive, () => live, () => LIVE_EMPTY);
+  if (!getSupabase()) return { ...store, ready };
+  return { ...store, threads: db.threads, reviews: db.reviews, kyc: db.kyc, demoOrders: [], ready: db.ready };
+}
+
+// ─── The database (when Supabase is connected) ──────────────────────────────
+
+type Live = { threads: Thread[]; reviews: Review[]; kyc: Kyc[]; ready: boolean };
+const LIVE_EMPTY: Live = { threads: [], reviews: [], kyc: [], ready: false };
+let live: Live = LIVE_EMPTY;
+let started = false;
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+const liveListeners = new Set<() => void>();
+const setLive = (next: Live) => {
+  live = next;
+  liveListeners.forEach((l) => l());
+};
+
+function subscribeLive(cb: () => void) {
+  liveListeners.add(cb);
+  const sb = getSupabase();
+  if (sb && !started) {
+    started = true;
+    refresh();
+    sb.auth.onAuthStateChange(() => refresh());
+    // New messages and chats, for both people in a chat (row security still applies).
+    sb.channel("community")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => refresh())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_threads" }, () => refresh())
+      .subscribe();
+  }
+  return () => {
+    liveListeners.delete(cb);
+  };
+}
+
+// Reloads everything, batching bursts of changes into one round of queries.
+// shortcut: refetches the newest 100 chats and 500 reviews on every change; page them when traffic grows.
+function refresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const {
+      data: { session },
+    } = await sb.auth.getSession();
+    const me = session?.user.id;
+    const [threads, reviews, kyc] = await Promise.all([me ? loadThreads(sb, me) : [], loadReviews(sb), me ? loadOwnKyc(sb, me) : []]);
+    setLive({ threads, reviews, kyc, ready: true });
+  }, 150);
+}
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the client has no generated types
+
+async function loadThreads(sb: SupabaseClient, me: string): Promise<Thread[]> {
+  const { data: rows } = await sb
+    .from("chat_threads")
+    .select(
+      "id, listing_id, buyer_id, seller_id, created_at, listing:listings(title, price, photo_path), buyer:profiles!chat_threads_buyer_id_fkey(display_name), seller:profiles!chat_threads_seller_id_fkey(display_name)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const ts = (rows ?? []) as Row[];
+  if (!ts.length) return [];
+  const ids = ts.map((t) => t.id);
+  const [{ data: msgs }, { data: reads }] = await Promise.all([
+    sb.from("chat_messages").select("*").in("thread_id", ids).order("created_at").limit(3000),
+    sb.from("chat_reads").select("thread_id, read_at").eq("user_id", me),
+  ]);
+  // Chat photos are private: show them through short-lived signed links.
+  const paths = [...new Set(((msgs ?? []) as Row[]).map((m) => m.image_path).filter(Boolean))] as string[];
+  const { data: signed } = paths.length ? await sb.storage.from("chat-images").createSignedUrls(paths, 3600) : { data: [] };
+  const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const readBy = new Map(((reads ?? []) as Row[]).map((r) => [r.thread_id, r.read_at as string]));
+  return ts.map((t) => ({
+    id: t.id,
+    listingId: t.listing_id,
+    listingTitle: t.listing?.title ?? "สินค้า",
+    listingPrice: t.listing?.price ?? 0,
+    photoUrl: t.listing?.photo_path ? sb.storage.from(PHOTO_BUCKET).getPublicUrl(t.listing.photo_path).data.publicUrl : undefined,
+    sellerId: t.seller_id,
+    sellerName: t.seller?.display_name ?? "ผู้ขาย",
+    buyerId: t.buyer_id,
+    buyerName: t.buyer?.display_name ?? "ผู้ซื้อ",
+    createdAt: t.created_at,
+    readAt: readBy.has(t.id) ? { [me]: readBy.get(t.id)! } : {},
+    messages: ((msgs ?? []) as Row[])
+      .filter((m) => m.thread_id === t.id)
+      .map((m) => ({
+        id: m.id,
+        from: m.sender_id,
+        kind: m.kind,
+        text: m.body ?? undefined,
+        image: m.image_path ? (urlByPath.get(m.image_path) ?? undefined) : undefined,
+        tracking: m.tracking ?? undefined,
+        at: m.created_at,
+      })),
+  }));
+}
+
+async function loadReviews(sb: SupabaseClient): Promise<Review[]> {
+  const { data } = await sb
+    .from("reviews")
+    .select("id, order_id, seller_id, buyer_id, listing_title, rating, body, created_at, buyer:profiles!reviews_buyer_id_fkey(display_name)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: r.id,
+    sellerId: r.seller_id,
+    orderId: r.order_id,
+    buyerId: r.buyer_id,
+    buyerName: r.buyer?.display_name ?? "ผู้ซื้อ",
+    listingTitle: r.listing_title,
+    rating: r.rating,
+    text: r.body,
+    createdAt: r.created_at,
+  }));
+}
+
+// The person's own request; staff see everyone's through useKycQueue.
+async function loadOwnKyc(sb: SupabaseClient, me: string): Promise<Kyc[]> {
+  const { data: r } = await sb.from("kyc_requests").select("*").eq("user_id", me).maybeSingle();
+  return r ? [kycFromRow(r as Row, "")] : [];
+}
+
+const kycFromRow = (r: Row, displayName: string): Kyc => ({
+  userId: r.user_id,
+  displayName,
+  fullName: r.full_name,
+  idMasked: r.id_masked,
+  idPhoto: "",
+  selfie: "",
+  status: r.status,
+  reason: r.reason ?? undefined,
+  createdAt: r.created_at,
+  decidedAt: r.decided_at ?? undefined,
+});
+
+// A data: URL (from toResizedDataUrl) uploaded to a private bucket; returns its path.
+async function upload(sb: SupabaseClient, bucket: string, folder: string, dataUrl: string) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${folder}/${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type || "image/jpeg" });
+  if (error) throw new Error("อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
+  return path;
 }
 
 const uid = () => crypto.randomUUID();
@@ -326,8 +472,28 @@ export const threadsFor = (threads: Thread[], userId: string) =>
 export const unread = (t: Thread, userId: string) =>
   t.messages.some((m) => m.from !== userId && m.at > (t.readAt[userId] ?? ""));
 
+// The chat for (listing, buyer), creating it on first contact.
+async function dbThread(sb: SupabaseClient, row: { listing_id: string; buyer_id: string; seller_id: string }) {
+  const find = () => sb.from("chat_threads").select("id").eq("listing_id", row.listing_id).eq("buyer_id", row.buyer_id).maybeSingle();
+  const found = (await find()).data;
+  if (found) return found.id as string;
+  const { data, error } = await sb.from("chat_threads").insert(row).select("id").single();
+  if (data) {
+    refresh();
+    return data.id as string;
+  }
+  const again = (await find()).data; // the other side opened it at the same moment
+  if (again) return again.id as string;
+  throw new Error(error?.code === "42501" ? "เปิดแชตกับสินค้านี้ไม่ได้" : "เปิดแชตไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+
 // Open the chat about a listing, creating it on first contact. Returns its id.
-export function openThread(listing: Listing, buyer: Actor): string {
+export async function openThread(listing: Listing, buyer: Actor): Promise<string> {
+  const sb = getSupabase();
+  if (sb) {
+    if (!listing.sellerId) throw new Error("สินค้าตัวอย่างยังแชตไม่ได้");
+    return dbThread(sb, { listing_id: listing.id, buyer_id: buyer.id, seller_id: listing.sellerId });
+  }
   const s = read();
   const existing = s.threads.find((t) => t.listingId === listing.id && t.buyerId === buyer.id);
   if (existing) return existing.id;
@@ -350,7 +516,9 @@ export function openThread(listing: Listing, buyer: Actor): string {
 }
 
 // Open the chat for an order (bought without chatting first). Names fill in from either side later.
-export function openThreadForOrder(o: SellerOrder, me: Actor): string {
+export async function openThreadForOrder(o: SellerOrder, me: Actor): Promise<string> {
+  const sb = getSupabase();
+  if (sb) return dbThread(sb, { listing_id: o.listing_id, buyer_id: o.buyer_id, seller_id: o.seller_id });
   const s = read();
   const existing = s.threads.find((t) => t.listingId === o.listing_id && t.buyerId === o.buyer_id);
   if (existing) return existing.id;
@@ -372,7 +540,18 @@ export function openThreadForOrder(o: SellerOrder, me: Actor): string {
   return t.id;
 }
 
-function addMessage(threadId: string, m: Omit<Message, "id" | "at">) {
+async function addMessage(threadId: string, m: Omit<Message, "id" | "at">) {
+  const sb = getSupabase();
+  if (sb) {
+    const image_path = m.image ? await upload(sb, "chat-images", threadId, m.image) : null;
+    const { error } = await sb
+      .from("chat_messages")
+      .insert({ thread_id: threadId, sender_id: m.from, kind: m.kind, body: m.text ?? null, tracking: m.tracking ?? null, image_path });
+    if (error) throw new Error("ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง");
+    await sb.from("chat_reads").upsert({ thread_id: threadId, user_id: m.from, read_at: now() });
+    refresh();
+    return;
+  }
   const s = read();
   const msg: Message = { ...m, id: uid(), at: now() };
   write({
@@ -388,10 +567,18 @@ export const postShipped = (threadId: string, from: string, tracking: string, im
 export const postReceived = (threadId: string, from: string) => addMessage(threadId, { from, kind: "received" });
 
 export function markRead(threadId: string, userId: string) {
-  const s = read();
+  const sb = getSupabase();
+  const s = sb ? live : read();
   const t = s.threads.find((x) => x.id === threadId);
   if (!t || !t.messages.some((m) => m.from !== userId && m.at > (t.readAt[userId] ?? ""))) return;
-  write({ ...s, threads: s.threads.map((x) => (x.id === threadId ? { ...x, readAt: { ...x.readAt, [userId]: now() } } : x)) });
+  if (sb) {
+    const at = now();
+    setLive({ ...live, threads: live.threads.map((x) => (x.id === threadId ? { ...x, readAt: { [userId]: at } } : x)) });
+    void sb.from("chat_reads").upsert({ thread_id: threadId, user_id: userId, read_at: at });
+    return;
+  }
+  const local = read();
+  write({ ...local, threads: local.threads.map((x) => (x.id === threadId ? { ...x, readAt: { ...x.readAt, [userId]: now() } } : x)) });
 }
 
 // ─── Support ────────────────────────────────────────────────────────────────
@@ -417,7 +604,16 @@ export function resolveTicket(id: string, reply: string) {
 
 // ─── Reviews ────────────────────────────────────────────────────────────────
 
-export function addReview(r: Omit<Review, "id" | "createdAt">) {
+export async function addReview(r: Omit<Review, "id" | "createdAt">) {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb
+      .from("reviews")
+      .insert({ order_id: r.orderId, seller_id: r.sellerId, buyer_id: r.buyerId, rating: Math.min(5, Math.max(1, Math.round(r.rating))), body: r.text.trim().slice(0, 500) });
+    if (error) throw new Error(error.code === "23505" ? "รีวิวคำสั่งซื้อนี้ไปแล้ว" : "รีวิวได้หลังยืนยันรับของแล้วเท่านั้น");
+    refresh();
+    return;
+  }
   const s = read();
   if (s.reviews.some((x) => x.orderId === r.orderId)) throw new Error("รีวิวคำสั่งซื้อนี้ไปแล้ว");
   write({ ...s, reviews: [{ ...r, rating: Math.min(5, Math.max(1, Math.round(r.rating))), text: r.text.trim().slice(0, 500), id: uid(), createdAt: now() }, ...s.reviews] });
@@ -427,16 +623,61 @@ export const ratingFor = (reviews: Review[], sellerId: string) => ratingSummary(
 
 // ─── Identity check ─────────────────────────────────────────────────────────
 
-export function submitKyc(k: Omit<Kyc, "status" | "createdAt">) {
+export async function submitKyc(k: Omit<Kyc, "status" | "createdAt">) {
+  const sb = getSupabase();
+  if (sb) {
+    // ID photos go to a private bucket only staff can read; the request row keeps just the paths.
+    const [id_photo_path, selfie_path] = await Promise.all([upload(sb, "kyc", k.userId, k.idPhoto), upload(sb, "kyc", k.userId, k.selfie)]);
+    const { error } = await sb.from("kyc_requests").upsert({
+      user_id: k.userId,
+      full_name: k.fullName,
+      id_masked: k.idMasked,
+      id_photo_path,
+      selfie_path,
+      status: "pending",
+      reason: null,
+      decided_at: null,
+      decided_by: null,
+      created_at: now(),
+    });
+    if (error) throw new Error(error.code === "42501" ? "ส่งเอกสารไปแล้ว รอเจ้าหน้าที่ตรวจ" : "ส่งเอกสารไม่สำเร็จ ลองใหม่อีกครั้ง");
+    refresh();
+    return;
+  }
   const s = read();
   write({ ...s, kyc: [{ ...k, status: "pending", createdAt: now() }, ...s.kyc.filter((x) => x.userId !== k.userId)] });
 }
 
-export function decideKyc(userId: string, status: "approved" | "rejected", reason?: string) {
+export async function decideKyc(userId: string, status: "approved" | "rejected", reason?: string) {
+  if (getSupabase()) {
+    const res = await fetch(`/api/admin/kyc/${userId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, reason }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "บันทึกไม่สำเร็จ");
+    return;
+  }
   const s = read();
   const k = s.kyc.find((x) => x.userId === userId);
   if (!k || k.status !== "pending") throw new Error("คำขอนี้ตัดสินไปแล้ว");
   write({ ...s, kyc: s.kyc.map((x) => (x.userId === userId ? { ...x, status, reason, decidedAt: now() } : x)) });
+}
+
+// Every identity request, for the staff page: from the server when connected (with photo links).
+export function useKycQueue() {
+  const demo = useCommunity();
+  const [rows, setRows] = useState<Kyc[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const reload = useCallback(async () => {
+    if (!getSupabase()) return;
+    const res = await fetch("/api/admin/kyc");
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) setRows(data.kyc);
+    else setError(data.error ?? "โหลดคำขอไม่สำเร็จ");
+  }, []);
+  useEffect(() => {
+    queueMicrotask(reload);
+  }, [reload]);
+  if (!getSupabase()) return { kyc: demo.kyc, ready: demo.ready, error: null, reload };
+  return { kyc: rows ?? [], ready: rows !== null || error !== null, error, reload };
 }
 
 // Verified = the database says so (set by staff), or the demo approval in this browser.

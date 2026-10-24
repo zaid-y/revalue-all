@@ -67,7 +67,7 @@ export default function VerifyPage() {
         ref={ref}
         noValidate
         className="flex flex-col gap-8"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const next = checkKyc(form);
           setErrors(next);
@@ -76,7 +76,7 @@ export default function VerifyPage() {
             return;
           }
           try {
-            submitKyc({
+            await submitKyc({
               userId: actor.id,
               displayName: actor.name,
               fullName: form.fullName.trim(),
