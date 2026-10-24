@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { fromBox2d } from "./box";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
 
@@ -46,12 +47,22 @@ export type DetectedItem = z.infer<typeof DetectedItemSchema>;
 
 const AnalyzeSchema = z.object({ items: z.array(DetectedItemSchema) });
 
+// Gemini places boxes far better in the format it was trained on; converted with fromBox2d.
+const GeminiAnalyzeSchema = z.object({
+  items: z.array(
+    DetectedItemSchema.omit({ box: true }).extend({
+      box_2d: z.array(z.number()).length(4).describe("กรอบรอบสิ่งของ [ymin, xmin, ymax, xmax] สเกล 0-1000"),
+    }),
+  ),
+});
+
 const ANALYZE_PROMPT = `คุณคือผู้ช่วยตั้งราคาของมือสองในตลาดประเทศไทย สำหรับนักศึกษาที่อยากขายของที่ไม่ได้ใช้แล้ว
 ดูรูปนี้ แล้วแยกสิ่งของทุกชิ้นที่ขายต่อได้ (ไม่เกิน 12 ชิ้น) ข้ามสิ่งที่เป็นเฟอร์นิเจอร์ติดห้องหรือมองไม่ชัด
 สำหรับแต่ละชิ้น ประเมินราคามือสองเป็นเงินบาท ตามราคาที่น่าจะขายได้จริงในไทย (ไม่ใช่ราคาตั้งขาย) โดยให้ priceFast <= priceMid <= priceHigh
 ถ้าไม่แน่ใจรุ่นหรือสภาพ ให้ confidence เป็น low และอย่าเดาราคาสูงเกินจริง
 เขียน title และ description เป็นภาษาไทยที่เป็นธรรมชาติ บอกตำหนิที่เห็นตามจริง และอย่าอ้างสิ่งที่ดูจากรูปไม่ได้ เช่น "ใช้งานได้ปกติ" หรือ "แบตดี" ถ้าจำเป็นให้เขียนว่า "ผู้ขายควรระบุสภาพการใช้งาน"
 ถ้าอ่านยี่ห้อ รุ่น หรือชื่อหนังสือจากรูปได้ ให้ใส่ในชื่อประกาศ เพราะช่วยให้ผู้ซื้อค้นเจอ
+ห้ามเขียนคำที่ผสมไทยกับอังกฤษในคำเดียว เช่น ให้เขียน "เก้าอี้เกมมิ่ง" ไม่ใช่ "เก้าอี้เกมing" ส่วนชื่อยี่ห้อและรุ่นเขียนเป็นภาษาอังกฤษได้
 ใส่ box เป็นกรอบที่ครอบสิ่งของชิ้นนั้นให้พอดี เพื่อใช้ตัดเป็นรูปประกาศของชิ้นนั้น ถ้ารูปมีของชิ้นเดียว ให้กรอบครอบของชิ้นนั้นทั้งชิ้น
 
 ${CATEGORY_GUIDE}`;
@@ -210,10 +221,14 @@ export function analyzePhoto(base64: string, mediaType: "image/jpeg" | "image/pn
     () => claudeAnalyze(base64, mediaType),
     async () =>
       (
-        await geminiJson([GEMINI_MODEL, GEMINI_LITE_MODEL], AnalyzeSchema, [
-          { role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] },
-        ])
-      ).items,
+        await geminiJson(
+          [GEMINI_MODEL, GEMINI_LITE_MODEL],
+          GeminiAnalyzeSchema,
+          [{ role: "user", parts: [{ inlineData: { mimeType: mediaType, data: base64 } }, { text: ANALYZE_PROMPT }] }],
+          undefined,
+          ThinkingLevel.LOW, // default thinking took 1–3 minutes per photo
+        )
+      ).items.map(({ box_2d, ...item }) => ({ ...item, box: fromBox2d(box_2d) })),
   );
 }
 
