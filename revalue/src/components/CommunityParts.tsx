@@ -191,14 +191,9 @@ export function NotifyDot({ label, className = "-top-0.5 -right-0.5" }: { label:
 }
 
 export function MockNote({ children }: { children?: React.ReactNode }) {
-  // Connected: chat, reviews and identity checks are real; only support tickets are still local.
-  if (getSupabase())
-    return (
-      <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
-        <p className="font-semibold">ระยะทดสอบ</p>
-        <p className="text-fg-muted">เรื่องที่แจ้งทีมซัพพอร์ตยังเก็บในเบราว์เซอร์นี้เท่านั้น ส่วนแชต รีวิว และการยืนยันตัวตนบันทึกในระบบจริงแล้ว</p>
-      </div>
-    );
+  // Connected to the database: no notice (the live site shouldn't show a test banner).
+  // Demo mode only: say the data is sample data kept in this browser.
+  if (getSupabase()) return null;
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
       <p className="font-semibold">ระยะทดสอบ</p>
