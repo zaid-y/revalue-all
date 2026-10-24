@@ -350,7 +350,9 @@ export function assistantTurn(messages: AssistantMessage[]): Promise<AssistantTu
 
 // ─── Voice ──────────────────────────────────────────────────────────────────
 // Natural Thai speech for the assistant; the browser's built-in Thai voices sound robotic.
-const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+// Each has its own small free daily quota (Flash-Lite: 10), so more models mean fewer replies in the
+// browser's fallback voice. All speak as Aoede, a female voice.
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
 
 export async function speakThai(text: string): Promise<{ audio: Buffer; mimeType: string }> {
   if (!process.env.GEMINI_API_KEY) throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");

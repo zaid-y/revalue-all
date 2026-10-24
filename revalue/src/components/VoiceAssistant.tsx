@@ -26,6 +26,9 @@ function stopSpeaking() {
   window.speechSynthesis?.cancel();
 }
 
+// Thai system voices known to be male (Windows: Pattara; Edge: Niwat).
+const MALE_VOICE = /pattara|niwat/i;
+
 // Natural Gemini voice from /api/tts; the browser's own Thai voice if that fails.
 async function speak(text: string) {
   stopSpeaking();
@@ -42,9 +45,12 @@ async function speak(text: string) {
     if (id !== speakId || !window.speechSynthesis) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "th-TH";
-    // Prefer the neural voices Chrome and Edge ship ("Google", "Natural") over the robotic default.
+    // The assistant speaks as a woman: prefer female Thai voices (Edge's Premwadee/Achara, Google's Thai),
+    // neural ones first. Windows' only built-in Thai voice, Pattara, is male, so lift its pitch instead.
     const th = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("th"));
-    u.voice = th.find((v) => /natural|online|google/i.test(v.name)) ?? th[0] ?? null;
+    const female = th.filter((v) => !MALE_VOICE.test(v.name));
+    u.voice = female.find((v) => /natural|online/i.test(v.name)) ?? female[0] ?? th[0] ?? null;
+    if (!u.voice || MALE_VOICE.test(u.voice.name)) u.pitch = 1.6;
     speechSynthesis.speak(u);
   }
 }
