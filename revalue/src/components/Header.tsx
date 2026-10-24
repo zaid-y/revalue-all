@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useIsAdmin } from "@/lib/data";
 import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
@@ -89,12 +89,6 @@ const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
 function MainNav() {
   const [open, setOpen] = useState<string | null>(null);
   const nav = useRef<HTMLElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const show = (name: string | null) => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setOpen(name);
-  };
 
   useEffect(() => {
     if (!open) return;
@@ -104,40 +98,44 @@ function MainNav() {
       // Back to the group link, so keyboard users don't lose their place.
       nav.current?.querySelector<HTMLElement>(`[data-group="${open}"]`)?.focus();
     };
+    const onDown = (e: PointerEvent) => {
+      if (!nav.current?.contains(e.target as Node)) setOpen(null);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
   }, [open]);
-
-  // Hover only for a real mouse; on touch screens the group link just opens the group page.
-  const hover = (e: ReactPointerEvent, name: string | null) => {
-    if (e.pointerType === "mouse") show(name);
-  };
 
   return (
     <nav
       ref={nav}
       aria-label="เมนูหลัก"
-      onPointerLeave={(e) => {
-        if (e.pointerType === "mouse") closeTimer.current = setTimeout(() => setOpen(null), 150);
-      }}
       onBlur={(e) => {
         if (!nav.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
       className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
     >
       {CATEGORY_GROUPS.map((g) => (
-        <div key={g.name} className="flex" onPointerEnter={(e) => hover(e, g.name)} onFocus={() => show(g.name)}>
-          <Link
-            href={`/?group=${encodeURIComponent(g.name)}#listings`}
+        <div key={g.name} className="flex">
+          {/* Click to open the list; the panel's own link goes to the group page. */}
+          <button
+            type="button"
             data-group={g.name}
-            onClick={() => setOpen(null)}
-            className={`${NAV_LINK} ${open === g.name ? "underline" : ""}`}
+            aria-expanded={open === g.name}
+            onClick={() => setOpen(open === g.name ? null : g.name)}
+            className={`${NAV_LINK} cursor-pointer ${open === g.name ? "underline" : ""}`}
           >
             {g.name}
-          </Link>
+          </button>
           {open === g.name && (
-            <div className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)]">
+            <div className="absolute inset-x-0 top-full z-30 border-t border-line bg-page shadow-[0_16px_32px_rgba(0,0,0,0.08)] xl:left-1/2 xl:right-auto xl:w-screen xl:-translate-x-1/2">
               <div className="page-width flex flex-wrap justify-center gap-x-16 gap-y-8 pt-8 pb-12">
+                <Link href={`/?group=${encodeURIComponent(g.name)}#listings`} onClick={() => setOpen(null)} className="basis-full text-center text-base font-semibold underline underline-offset-2">
+                  ดูทั้งหมดใน{g.name}
+                </Link>
                 {g.categories.map((c) => (
                   <div key={c} className="min-w-[150px]">
                     <Link href={categoryHref(c)} onClick={() => setOpen(null)} className="font-semibold hover:underline">
