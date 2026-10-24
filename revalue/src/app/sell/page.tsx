@@ -8,6 +8,7 @@ import { HOLD_HOURS } from "@/lib/config";
 import { createListing, useUser } from "@/lib/data";
 import { cropDataUrl, toResizedDataUrl } from "@/lib/image";
 import { CATEGORIES, formatBaht, type Category } from "@/lib/listings";
+import { MAX_PHOTOS } from "@/lib/photos";
 import { getSupabase } from "@/lib/supabase/client";
 import { useVerified } from "@/lib/community";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -38,6 +39,7 @@ type Draft = {
   condition: string;
   price: string;
   photo: string | null; // cropped (or seller-chosen) photo as a data URL
+  extras?: string[]; // more angles, as data URLs (up to MAX_PHOTOS - 1)
   postedId?: string;
 };
 
@@ -206,6 +208,28 @@ export default function SellPage() {
     }
   };
 
+  const extras = cur?.extras ?? [];
+  const roomLeft = MAX_PHOTOS - 1 - extras.length;
+
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setError(null);
+    const picked = Array.from(files).slice(0, roomLeft);
+    try {
+      const urls = await Promise.all(picked.map((f) => toResizedDataUrl(f, 1200)));
+      update({ extras: [...extras, ...urls].slice(0, MAX_PHOTOS - 1) });
+      if (files.length > picked.length) setError(`ใส่ได้สูงสุด ${MAX_PHOTOS} รูปต่อชิ้น`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const removeExtra = (i: number) => update({ extras: extras.filter((_, j) => j !== i) });
+  // Swap an extra photo with the main one (the main photo is the one shown on cards).
+  const makeMain = (i: number) => {
+    if (!cur?.photo) return update({ photo: extras[i], extras: extras.filter((_, j) => j !== i) });
+    update({ photo: extras[i], extras: extras.map((u, j) => (j === i ? cur.photo! : u)) });
+  };
+
   const post = async () => {
     if (!cur || !priceValid) return;
     if (!user) {
@@ -221,6 +245,7 @@ export default function SellPage() {
     setError(null);
     try {
       const photo = cur.photo ? await (await fetch(cur.photo)).blob() : null;
+      const extraPhotos = photo ? await Promise.all((cur.extras ?? []).map(async (u) => (await fetch(u)).blob())) : [];
       const id = await createListing(
         {
           title: cur.title.trim(),
@@ -231,6 +256,7 @@ export default function SellPage() {
           marketLow: cur.item.priceFast,
           marketHigh: cur.item.priceHigh,
           photo,
+          extraPhotos,
         },
         user.id,
       );
@@ -463,6 +489,64 @@ export default function SellPage() {
                     </div>
                   </div>
                 </div>
+
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-medium">
+                    รูปเพิ่มเติม{" "}
+                    <span className="font-normal text-fg-muted">
+                      ({1 + extras.length}/{MAX_PHOTOS} รูป · ถ่ายหลายมุม ด้านหลัง ป้ายยี่ห้อ และตำหนิ ผู้ซื้อจะมั่นใจขึ้น)
+                    </span>
+                  </legend>
+                  <ul className="flex flex-wrap gap-4">
+                    {extras.map((u, i) => (
+                      <li key={i} className="relative">
+                        <button
+                          type="button"
+                          onClick={() => makeMain(i)}
+                          title="ใช้เป็นรูปหลัก"
+                          aria-label={`รูปที่ ${i + 2}: กดเพื่อใช้เป็นรูปหลัก`}
+                          className="block overflow-hidden rounded-xl border border-line hover:border-fg"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={u} alt="" className="h-20 w-20 bg-surface object-cover" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeExtra(i)}
+                          aria-label={`ลบรูปที่ ${i + 2}`}
+                          className="absolute -top-3 -right-3 flex h-11 w-11 items-center justify-center"
+                        >
+                          <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-inverse text-on-inverse">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                              <path d="M6 6l12 12M18 6L6 18" />
+                            </svg>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                    {roomLeft > 0 && (
+                      <li>
+                        <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line-strong text-xs font-medium text-fg-muted hover:border-fg hover:text-fg has-[:focus-visible]:outline-2">
+                          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                            <path d="M12 5v14M5 12h14" />
+                          </svg>
+                          เพิ่มรูป
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                            multiple
+                            className="sr-only"
+                            onChange={(e) => {
+                              addPhotos(e.target.files);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </li>
+                    )}
+                  </ul>
+                  {extras.length > 0 && <p className="text-xs text-fg-muted">กดที่รูปเพื่อใช้เป็นรูปหลัก (รูปที่โชว์ในหน้าแรก)</p>}
+                </fieldset>
 
                 <label className="flex flex-col gap-2">
                   <span className="text-sm font-medium">

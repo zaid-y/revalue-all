@@ -11,6 +11,7 @@ import { useListing, useListings, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, formatBaht, priceBadge } from "@/lib/listings";
 import Breadcrumb from "./Breadcrumb";
 import ListingCard from "./ListingCard";
+import ProductGallery from "./ProductGallery";
 import SaveButton from "./SaveButton";
 import { ChatWithSeller, SellerShopLink } from "./ChatWithSeller";
 import ShareButton from "./ShareButton";
@@ -106,16 +107,6 @@ function Accordion({ title, defaultOpen = false, children }: { title: string; de
       </summary>
       <div className="pb-6 text-base">{children}</div>
     </details>
-  );
-}
-
-function PhotoPlaceholder({ size }: { size: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="14" rx="1" />
-      <circle cx="9" cy="10" r="1.6" />
-      <path d="M21 16l-5-5-8 8" />
-    </svg>
   );
 }
 
@@ -232,14 +223,7 @@ export default function ProductView() {
             </div>
 
             <section aria-label="รูปสินค้า" className="col-span-full lg:sticky lg:top-6 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
-              {listing.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={listing.photoUrl} alt={listing.title} className="aspect-square w-full rounded-lg bg-surface object-cover" />
-              ) : (
-                <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-surface text-fg-muted/50">
-                  <PhotoPlaceholder size={72} />
-                </div>
-              )}
+              <ProductGallery key={listing.id} photoUrl={listing.photoUrl} title={listing.title} />
             </section>
 
             <div className="col-span-full flex flex-col gap-6 lg:col-span-5 lg:col-start-8 lg:row-start-2">

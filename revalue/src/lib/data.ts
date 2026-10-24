@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { PHOTO_BUCKET } from "./config";
 import { SAMPLE_LISTINGS, type Category, type Listing } from "./listings";
+import { MAX_PHOTOS, extraPhotoName } from "./photos";
 import { getSupabase } from "./supabase/client";
 
 // Name the seller link: favorites also connects listings to profiles, which makes plain "profiles(...)" ambiguous.
@@ -259,6 +260,7 @@ export type NewListing = {
   marketLow: number;
   marketHigh: number;
   photo: Blob | null;
+  extraPhotos?: Blob[]; // more angles; stored next to the main photo (see lib/photos.ts)
 };
 
 export async function createListing(input: NewListing, userId: string): Promise<string> {
@@ -272,6 +274,16 @@ export async function createListing(input: NewListing, userId: string): Promise<
       .from(PHOTO_BUCKET)
       .upload(photoPath, input.photo, { contentType: "image/jpeg", upsert: false });
     if (error) throw new Error("อัปโหลดรูปไม่สำเร็จ");
+    // One by one, so a failure never leaves a gap (the product page stops at the first missing number).
+    const extras = (input.extraPhotos ?? []).slice(0, MAX_PHOTOS - 1);
+    for (let i = 0; i < extras.length; i++) {
+      const path = extraPhotoName(photoPath, i + 2);
+      if (!path) break;
+      const { error: extraError } = await supabase.storage
+        .from(PHOTO_BUCKET)
+        .upload(path, extras[i], { contentType: "image/jpeg", upsert: false });
+      if (extraError) throw new Error(`อัปโหลดรูปที่ ${i + 2} ไม่สำเร็จ ลองใหม่อีกครั้ง`);
+    }
   }
 
   const { data, error } = await supabase

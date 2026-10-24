@@ -172,6 +172,18 @@ swift, address: { street, city, province, postCode } }`. `GET` should return the
 (never the full account number) so the form can show them. This is personal data under PDPA:
 owner and staff only.
 
+## Several photos per listing
+
+The sell page now lets sellers add up to 6 photos. Without a schema change, extra photos are saved in
+the `listing-photos` bucket next to the main one: `<user>/<id>.jpg` (in `photo_path`), then
+`<user>/<id>-2.jpg` … `<user>/<id>-6.jpg`. The product page finds them by trying those names in order
+(`src/lib/photos.ts`). Existing storage policies already allow this (own folder).
+
+Nice to have later (backend):
+- A `photo_paths text[]` column on `listings`, so the page can read the list instead of trying names.
+- When a listing is removed, delete its `-2…-6` files too.
+- `api/admin/listings` and `api/admin/disputes` show only the main photo; staff may want all of them.
+
 ## Before going live
 
 - **PDPA:** ID photos and numbers are sensitive personal data. Encrypt at rest, restrict to staff,
