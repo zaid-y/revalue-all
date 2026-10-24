@@ -131,7 +131,19 @@ export default function MyListingsPage() {
       </div>
     );
   } else if (listings === null) {
-    body = <div className="min-h-40" />;
+    body = (
+      <ul aria-busy="true" className="flex flex-col gap-4">
+        {Array.from({ length: 3 }, (_, i) => (
+          <li key={i} aria-hidden="true" className="flex items-center gap-4">
+            <div className="shimmer h-20 w-20 flex-none rounded-lg" />
+            <div className="flex flex-1 flex-col gap-2">
+              <div className="shimmer h-4 w-2/3 rounded" />
+              <div className="shimmer h-4 w-1/4 rounded" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
   } else if (!listings.length) {
     body = (
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">

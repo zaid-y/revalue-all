@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Anton, Inter, Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import BottomNav from "@/components/BottomNav";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import Header from "@/components/Header";
@@ -45,7 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <Header />
-        {children}
+        {/* Pages cross-fade on navigation; the header, footer and tab bar stay put. */}
+        <ViewTransition>{children}</ViewTransition>
         <footer className="border-t border-line">
           <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
             <span>© 2026 ReValue</span>

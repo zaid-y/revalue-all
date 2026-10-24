@@ -235,7 +235,8 @@ body {
     transition:
       background-color 0.15s,
       border-color 0.15s,
-      opacity 0.15s;
+      opacity 0.15s,
+      transform 0.1s;
   }
   .btn-solid {
     background: var(--inverse);
@@ -555,5 +556,92 @@ body {
   .gold-text {
     animation: none;
     background-position: 140% 0, 0 0;
+  }
+}
+
+/* Site motion: scroll reveal, page cross-fade, card and button feedback, heart pop, loading shimmer.
+   Everything here switches off for people who ask for reduced motion (block at the end). */
+
+/* Scroll reveal: fades and lifts in as it enters the screen. Pure CSS, tied to scroll position; in browsers
+   without scroll-driven animations the content simply shows, with nothing hidden. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Page changes cross-fade (React <ViewTransition> around each page in the root layout). */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+
+/* Cards lift a little under the mouse. */
+.lift {
+  transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* Buttons press in when tapped. */
+.btn-solid:active,
+.btn-outline:active {
+  transform: scale(0.97);
+}
+
+/* The heart pops when an item is saved. */
+@keyframes heart-pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.heart-pop {
+  animation: heart-pop 0.35s ease-out;
+}
+
+/* Loading placeholders: a soft light sweep across the surface colour. */
+.shimmer {
+  background: linear-gradient(90deg, var(--surface) 30%, var(--surface-strong) 50%, var(--surface) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .heart-pop,
+  .shimmer {
+    animation: none;
+  }
+  .shimmer {
+    background: var(--surface);
+  }
+  .lift:hover,
+  .btn-solid:active,
+  .btn-outline:active {
+    transform: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

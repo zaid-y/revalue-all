@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import ListingCard from "@/components/ListingCard";
+import ListingCard, { ListingCardSkeleton } from "@/components/ListingCard";
 import { useListingsByIds, useUser } from "@/lib/data";
 import { useSavedIds } from "@/lib/saved";
 import { getSupabase } from "@/lib/supabase/client";
@@ -27,7 +27,13 @@ export default function SavedPage() {
       </div>
     );
   } else if (listings === null) {
-    body = <div className="min-h-40" />;
+    body = (
+      <div aria-busy="true" className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-y-12 lg:grid-cols-4 lg:gap-x-6">
+        {Array.from({ length: 4 }, (_, i) => (
+          <ListingCardSkeleton key={i} />
+        ))}
+      </div>
+    );
   } else if (!shown.length) {
     body = (
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-line px-6 py-12 text-center">

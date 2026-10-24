@@ -7,7 +7,7 @@ import SaveButton from "./SaveButton";
 export default function ListingCard({ listing }: { listing: Listing; index?: number }) {
   const badge = priceBadge(listing.price, listing.marketLow, listing.marketHigh);
   return (
-    <div className="group relative">
+    <div className="group lift reveal relative">
       {!listing.sample && <SaveButton listingId={listing.id} className="absolute top-3 right-3 z-10" />}
       <Link href={`/product/${listing.id}`} className="flex flex-col">
         <div className="aspect-square w-full overflow-hidden bg-surface">
@@ -38,6 +38,17 @@ export default function ListingCard({ listing }: { listing: Listing; index?: num
           <span className="mt-2 font-medium text-fg">฿{formatBaht(listing.price)}</span>
         </div>
       </Link>
+    </div>
+  );
+}
+
+// Placeholder shown while listings load: the card's shape with a soft shimmer.
+export function ListingCardSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-2">
+      <div className="shimmer aspect-square" />
+      <div className="shimmer mt-1 h-4 w-3/4 rounded" />
+      <div className="shimmer h-4 w-1/3 rounded" />
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function HomeContent() {
           </h2>
           <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
             {STEPS.map(([n, title, text]) => (
-              <li key={n} className="border-t-2 border-fg pt-4">
+              <li key={n} className="reveal border-t-2 border-fg pt-4">
                 <span className="text-sm font-medium text-fg-muted">{n}</span>
                 <p className="mt-1 type-h3">{title}</p>
                 <p className="text-base text-fg-muted">{text}</p>

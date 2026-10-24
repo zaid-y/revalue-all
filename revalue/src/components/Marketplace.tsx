@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Breadcrumb, { type Crumb } from "./Breadcrumb";
-import ListingCard from "./ListingCard";
+import ListingCard, { ListingCardSkeleton } from "./ListingCard";
 import { useListings } from "@/lib/data";
 import { CATEGORIES, CATEGORY_GROUPS, fairness, formatBaht, matches, type Category, type Filters, type Listing } from "@/lib/listings";
 
@@ -232,11 +232,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
           {loading && !shown.length ? (
             <div aria-hidden="true" className={GRID}>
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="flex animate-pulse flex-col gap-2 motion-reduce:animate-none">
-                  <div className="aspect-square bg-surface" />
-                  <div className="mt-1 h-4 w-3/4 bg-surface" />
-                  <div className="h-4 w-1/3 bg-surface" />
-                </div>
+                <ListingCardSkeleton key={i} />
               ))}
             </div>
           ) : shown.length ? (
