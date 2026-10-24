@@ -16,6 +16,8 @@ const GROUPS = [
       { href: "/admin/products", label: "สินค้าทั้งหมด" },
       { href: "/admin/verify", label: "ยืนยันตัวตน" },
       { href: "/admin/support", label: "ทีมซัพพอร์ต" },
+      // Last, because the group tab opens its first page and this one is for head admins only.
+      { href: "/admin/customers", label: "ลูกค้า (หัวหน้าแอดมิน)" },
     ],
   },
   {

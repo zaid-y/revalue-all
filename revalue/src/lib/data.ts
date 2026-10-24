@@ -69,11 +69,13 @@ export function useUser() {
   return { user, ready };
 }
 
-// Whether the signed-in user is staff (shows the admin link). Asked once per user per page load.
-const adminCache = new Map<string, Promise<boolean>>();
-export function useIsAdmin() {
+// Whether the signed-in user is staff, and head admin. Asked once per user per page load.
+type Staff = { admin: boolean; head: boolean };
+const NOT_STAFF: Staff = { admin: false, head: false };
+const adminCache = new Map<string, Promise<Staff>>();
+export function useStaff(): Staff & { ready: boolean } {
   const { user } = useUser();
-  const [admin, setAdmin] = useState(false);
+  const [staff, setStaff] = useState<{ id: string; s: Staff } | null>(null);
   useEffect(() => {
     if (!user) return;
     if (!adminCache.has(user.id)) {
@@ -81,18 +83,22 @@ export function useIsAdmin() {
         user.id,
         fetch("/api/admin/me")
           .then((r) => r.json())
-          .then((d) => Boolean(d.admin))
-          .catch(() => false),
+          .then((d) => ({ admin: Boolean(d.admin), head: Boolean(d.head) }))
+          .catch(() => NOT_STAFF),
       );
     }
     let live = true;
-    adminCache.get(user.id)!.then((a) => live && setAdmin(a));
+    adminCache.get(user.id)!.then((s) => live && setStaff({ id: user.id, s }));
     return () => {
       live = false;
     };
   }, [user]);
-  return Boolean(user) && admin;
+  const mine = user && staff?.id === user.id ? staff.s : NOT_STAFF;
+  return { ...mine, ready: !user || staff?.id === user.id };
 }
+
+// Whether the signed-in user is staff (shows the admin link).
+export const useIsAdmin = () => useStaff().admin;
 
 // Live listings from the database, or the built-in samples in demo mode.
 export function useListings() {

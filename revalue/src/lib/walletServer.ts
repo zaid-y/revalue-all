@@ -30,7 +30,7 @@ export type WalletRow = {
 
 export const SLIP_BUCKET = "wallet-slips";
 
-export function newRef(prefix: "TP" | "WD" | "PU") {
+export function newRef(prefix: "TP" | "WD" | "PU" | "AD") {
   return `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
