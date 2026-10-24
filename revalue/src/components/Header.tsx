@@ -92,7 +92,9 @@ function IconLink({ href, label, dot, children }: { href: string; label: string;
 // Wider padding only from 1440px: below that the centred menu would run into the search box.
 const NAV_LINK = "flex items-center px-2 text-base font-medium whitespace-nowrap decoration-2 underline-offset-[10px] hover:underline min-[1440px]:px-4";
 
-const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
+// The main menu opens its own page for each group, category and example item.
+const categoryHref = (c: Category) => `/browse?cat=${encodeURIComponent(c)}`;
+const groupHref = (g: string) => `/browse?group=${encodeURIComponent(g)}`;
 
 // Centred under its tab, but nudged sideways if that would push the card past a screen edge (16px margin).
 function keepOnScreen(el: HTMLDivElement | null) {
@@ -171,7 +173,7 @@ function MainNav() {
                         {categoryExamples(c).map((ex) => (
                           <li key={ex}>
                             <Link
-                              href={`/?q=${encodeURIComponent(ex)}#listings`}
+                              href={`/browse?q=${encodeURIComponent(ex)}`}
                               onClick={() => setOpen(null)}
                               className="inline-flex min-h-8 items-center text-sm text-fg-muted hover:text-fg"
                             >
@@ -184,7 +186,7 @@ function MainNav() {
                   ))}
                 </div>
                 <Link
-                  href={`/?group=${encodeURIComponent(g.name)}#listings`}
+                  href={groupHref(g.name)}
                   onClick={() => setOpen(null)}
                   className="flex min-h-11 items-center gap-2 border-t border-line pt-4 text-sm font-semibold hover:underline"
                 >
@@ -283,7 +285,7 @@ function MobileMenu() {
                       </summary>
                       <ul className="flex flex-col pb-4 pl-4">
                         <li>
-                          <Link href={`/?group=${encodeURIComponent(g.name)}#listings`} onClick={close} className={`${MENU_SUBROW} font-semibold`}>
+                          <Link href={groupHref(g.name)} onClick={close} className={`${MENU_SUBROW} font-semibold`}>
                             ทั้งหมดใน{g.name}
                           </Link>
                         </li>

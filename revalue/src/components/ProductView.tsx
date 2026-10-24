@@ -196,8 +196,8 @@ export default function ProductView() {
         <div>
           <Breadcrumb
             items={[
-              ...(group ? [{ label: group.name, href: `/?group=${encodeURIComponent(group.name)}#listings` }] : []),
-              { label: listing.category, href: `/?cat=${encodeURIComponent(listing.category)}#listings` },
+              ...(group ? [{ label: group.name, href: `/browse?group=${encodeURIComponent(group.name)}` }] : []),
+              { label: listing.category, href: `/browse?cat=${encodeURIComponent(listing.category)}` },
               { label: listing.title },
             ]}
           />

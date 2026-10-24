@@ -203,7 +203,7 @@ export default function ShopView() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {cats.map((c) => (
-                <Link key={c} href={`/?cat=${encodeURIComponent(c)}#listings`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-page px-4 text-sm hover:border-fg">
+                <Link key={c} href={`/browse?cat=${encodeURIComponent(c)}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-page px-4 text-sm hover:border-fg">
                   {c}
                 </Link>
               ))}

@@ -158,6 +158,13 @@ body {
   }
 }
 
+/* Dropdown lists drawn by the browser follow the theme too (not light text on a white list). */
+select option,
+select optgroup {
+  background-color: var(--page);
+  color: var(--fg);
+}
+
 @utility page-width {
   width: 100%;
   max-width: calc(var(--content-max) + 2 * var(--gutter));

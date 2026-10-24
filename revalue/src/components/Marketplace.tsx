@@ -28,9 +28,13 @@ type Props = {
   group: string | null;
   // Sort order from the URL, so menu links like "ราคาคุ้ม" can set it.
   sort: string | null;
+  base?: string;
 };
 
-export default function Marketplace({ q, category, group, sort: sortParam }: Props) {
+// base: the page this list lives on. "/" is the home page (anchored to #listings);
+// "/browse" is the category page opened from the main menu, where the list is the main content.
+export default function Marketplace({ q, category, group, sort: sortParam, base = "/" }: Props) {
+  const standalone = base !== "/";
   const router = useRouter();
   const { listings, error, demo } = useListings();
   const all = listings ?? [];
@@ -69,7 +73,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
   const sorted = SORTS[sort].apply([...shown]);
 
   // Builds a home URL that keeps the search and sort, with a new category or group.
-  const homeUrl = (next: { cat?: string; group?: string; sort?: SortKey }, hash = "#listings") => {
+  const homeUrl = (next: { cat?: string; group?: string; sort?: SortKey }, hash = standalone ? "" : "#listings") => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (next.cat) params.set("cat", next.cat);
@@ -77,7 +81,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
     const s = next.sort ?? sort;
     if (s !== "newest") params.set("sort", s);
     const query = params.toString();
-    return `/${query ? `?${query}` : ""}${hash}`;
+    return `${base}${query ? `?${query}` : ""}${hash}`;
   };
 
   const setSort = (s: SortKey) =>
@@ -94,7 +98,7 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
   const allActive = !category && !groupInfo;
   const title = q
     ? `ผลการค้นหา “${q}”`
-    : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"));
+    : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : standalone ? "สินค้าทั้งหมด" : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"));
 
   // Where you are when the list is filtered (none on the plain home page).
   const categoryGroup = category ? CATEGORY_GROUPS.find((g) => g.categories.includes(category as Category)) : undefined;
@@ -109,14 +113,14 @@ export default function Marketplace({ q, category, group, sort: sortParam }: Pro
           : [];
 
   // Search results hide the hero, so the list title becomes the page's main heading.
-  const Heading = q ? "h1" : "h2";
+  const Heading = q || standalone ? "h1" : "h2";
 
   return (
     <section aria-labelledby="listings-title" className="flex flex-col gap-6">
       {crumbs.length > 0 && <Breadcrumb items={crumbs} className="-mb-4" />}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <Heading id="listings-title" className="type-h2">
+          <Heading id="listings-title" className={standalone ? "type-h1" : "type-h2"}>
             {title}
             {listings && <span className="ml-2 font-normal text-fg-muted">({shown.length})</span>}
           </Heading>
