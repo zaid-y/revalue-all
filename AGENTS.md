@@ -1,6 +1,7 @@
 # ReValue: rules for coding agents (Codex, Claude Code, etc.)
 
 The Next.js app lives in `revalue/`. Its own `revalue/AGENTS.md` has the Next.js notes; read both.
+Where the work stands and what's next: `HANDOFF.md`.
 
 ## Who does what
 

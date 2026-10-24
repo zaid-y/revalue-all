@@ -5,3 +5,4 @@ push straight to main, never force-push, checks before push, design rules). Foll
 
 @AGENTS.md
 @revalue/AGENTS.md
+@HANDOFF.md
