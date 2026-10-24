@@ -139,12 +139,15 @@ export default function VoiceAssistant() {
 
   return (
     <>
+      {/* Siri-style glow around the screen while the mic is on. */}
+      {voice.listening && <div aria-hidden="true" className="siri-edge" />}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="คุยกับผู้ช่วย AI"
-          className="fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-inverse text-on-inverse shadow-lg transition-opacity hover:opacity-80 md:bottom-6"
+          title="คุยกับผู้ช่วย AI"
+          className="siri-orb fixed bottom-[calc(96px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 items-center justify-center text-white transition-transform hover:scale-105 md:bottom-6"
         >
           <MicIcon />
         </button>
@@ -152,10 +155,31 @@ export default function VoiceAssistant() {
       {open && (
         <section
           aria-label="ผู้ช่วย AI"
-          className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-line bg-[var(--header-bg)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+          className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-line bg-[color-mix(in_srgb,var(--page)_88%,transparent)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-[420px] md:-translate-x-1/2"
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-            <h2 className="flex-1 font-semibold">ผู้ช่วย AI</h2>
+            <span aria-hidden="true" className="siri-orb h-8 w-8 flex-none" data-listening={voice.listening} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h2 className="font-semibold leading-tight">ReValue AI</h2>
+              <p aria-live="polite" className="flex items-center gap-2 text-xs text-fg-muted">
+                {voice.listening ? (
+                  <>
+                    <span aria-hidden="true" className="siri-bars flex h-4 items-center gap-[3px] text-accent">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    กำลังฟังอยู่… พูดได้เลย
+                  </>
+                ) : busy ? (
+                  "กำลังคิด…"
+                ) : (
+                  "พูดหรือพิมพ์ เพื่อหาของหรือลงขาย"
+                )}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setMuted(!muted)}
@@ -225,7 +249,8 @@ export default function VoiceAssistant() {
               disabled={busy}
               aria-label={voice.listening ? "หยุดฟัง" : "พูด"}
               aria-pressed={voice.listening}
-              className={`flex h-12 w-12 flex-none items-center justify-center rounded-full bg-inverse text-on-inverse ${voice.listening ? "animate-pulse" : ""}`}
+              data-listening={voice.listening}
+              className="siri-orb flex h-12 w-12 flex-none items-center justify-center text-white disabled:opacity-50"
             >
               <MicIcon />
             </button>
