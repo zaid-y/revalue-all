@@ -82,7 +82,8 @@ function IconLink({ href, label, dot, children }: { href: string; label: string;
   );
 }
 
-const NAV_LINK = "flex items-center px-2 text-base font-medium whitespace-nowrap decoration-2 underline-offset-[10px] hover:underline xl:px-4";
+// Wider padding only from 1440px: below that the centred menu would run into the search box.
+const NAV_LINK = "flex items-center px-2 text-base font-medium whitespace-nowrap decoration-2 underline-offset-[10px] hover:underline min-[1440px]:px-4";
 
 const categoryHref = (c: Category) => `/?cat=${encodeURIComponent(c)}#listings`;
 
@@ -119,7 +120,8 @@ function MainNav() {
       onBlur={(e) => {
         if (!nav.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
       }}
-      className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
+      // 50vw, not 50%: on Windows the scrollbar takes ~15px, so 50% of the bar sits left of the window's centre.
+      className="hidden flex-1 justify-center self-stretch lg:flex xl:absolute xl:inset-y-0 xl:left-[50vw] xl:flex-none xl:-translate-x-1/2"
     >
       {CATEGORY_GROUPS.map((g, gi) => {
         // A dropdown card under its own tab: one column per category (up to 3), groups on the
