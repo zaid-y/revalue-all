@@ -126,7 +126,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
           </Heading>
           <p className="text-sm text-fg-muted">ป้ายราคาเทียบกับช่วงราคาตลาด (AI ประมาณการ)</p>
         </div>
-        <label className="relative flex items-center gap-1 text-base whitespace-nowrap">
+        <label data-tour="sort" className="relative flex items-center gap-1 text-base whitespace-nowrap">
           <span className="text-fg-muted">เรียงตาม</span>
           <select
             className="cursor-pointer appearance-none bg-transparent py-2 pr-6 pl-1 font-medium text-fg"
@@ -146,7 +146,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
       </div>
 
       {/* Phones and tablets: categories as a scrolling row of pills. */}
-      <nav aria-label="หมวดสินค้า" className="lg:hidden">
+      <nav aria-label="หมวดสินค้า" data-tour="categories" className="lg:hidden">
         <ul className="no-scrollbar bleed-x flex gap-2 overflow-x-auto">
           {CATEGORY_ITEMS.map((c) => {
             const active = c ? c === category : allActive;
@@ -170,7 +170,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
       <div className="flex gap-12">
         {/* Desktop: categories in a left sidebar, grouped like the main menu (Nike's product pages).
             It scrolls on its own when taller than the screen. */}
-        <nav aria-label="หมวดสินค้า" className="hidden w-[220px] flex-none lg:block">
+        <nav aria-label="หมวดสินค้า" data-tour="categories" className="hidden w-[220px] flex-none lg:block">
           <ul className="no-scrollbar sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto pb-4">
             <li>
               <Link

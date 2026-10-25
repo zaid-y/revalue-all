@@ -125,7 +125,7 @@ function StatusRight({ o }: { o: SellerOrder }) {
 // Underlined tabs that scroll sideways on phones.
 function TabBar<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="no-scrollbar -mb-px flex gap-2 overflow-x-auto">
+    <div role="tablist" aria-label={label} data-tour="seller-tabs" className="no-scrollbar -mb-px flex gap-2 overflow-x-auto">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -325,7 +325,7 @@ export default function SellerHub() {
               </p>
             </div>
 
-            <section aria-labelledby="overview" className="flex flex-col gap-2">
+            <section aria-labelledby="overview" data-tour="seller-overview" className="flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2 id="overview" className="type-h3">
                   ภาพรวม

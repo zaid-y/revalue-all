@@ -322,7 +322,7 @@ export default function SellPage() {
               ถ่ายของชิ้นเดียว หรือทั้งตู้ AI แยกทุกชิ้น ตัดรูปให้แต่ละชิ้น ประเมินราคา และเขียนประกาศให้ ลองสแกนได้เลยไม่ต้องสมัคร
             </p>
           </div>
-          <ol aria-label="ขั้นตอน" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <ol aria-label="ขั้นตอน" data-tour="sell-steps" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {FLOW.map((label, i) => {
               const n = i + 1;
               const state = n < step ? "done" : n === step ? "current" : "todo";
@@ -343,7 +343,7 @@ export default function SellPage() {
         </div>
 
         <div className="grid-12 items-start gap-y-8">
-          <section aria-label="รูปที่สแกน" className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-5">
+          <section aria-label="รูปที่สแกน" data-tour="sell-photo" className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-5">
             <input
               ref={fileRef}
               type="file"
@@ -444,7 +444,7 @@ export default function SellPage() {
             )}
           </section>
 
-          <section aria-label="ตรวจประกาศ" className="col-span-full flex min-w-0 flex-col gap-6 lg:col-span-7">
+          <section aria-label="ตรวจประกาศ" data-tour="sell-review" className="col-span-full flex min-w-0 flex-col gap-6 lg:col-span-7">
             {!cur ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-2xl border border-line p-8 text-center">
                 <span className="type-h3">{loading ? "AI กำลังทำงาน…" : "ประกาศจะขึ้นตรงนี้"}</span>

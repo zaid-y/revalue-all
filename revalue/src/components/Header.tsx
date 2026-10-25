@@ -40,6 +40,7 @@ function SearchForm() {
         e.preventDefault();
         go(q);
       }}
+      data-tour="search"
       className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-surface pr-1 pl-1 transition-colors focus-within:bg-surface-strong hover:bg-surface-strong"
     >
       <label htmlFor="q" className="sr-only">
@@ -374,7 +375,7 @@ export default function Header() {
 
           <div className="ml-auto flex flex-none items-center gap-1 md:ml-0">
             {/* The one main action; phones have it as the + in the bottom bar. */}
-            <Link href="/sell" className="btn-solid mr-1 hidden min-h-10 px-4 text-sm md:inline-flex">
+            <Link href="/sell" data-tour="sell" className="btn-solid mr-1 hidden min-h-10 px-4 text-sm md:inline-flex">
               ลงขาย
             </Link>
             <IconLink href="/chat" label="แชต" dot={notes.chat ? "มีข้อความใหม่" : undefined}>

@@ -304,6 +304,7 @@ export default function VoiceAssistant() {
         <button
           type="button"
           onClick={() => setOpen(true)}
+          data-tour="voice"
           className="ai-pill fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 pr-5 pl-2 transition-transform hover:scale-[1.03] md:bottom-6"
         >
           <AiRing size={40} />

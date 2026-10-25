@@ -38,6 +38,7 @@ export default function BottomNav() {
               key={item.href}
               href={item.href}
               aria-label={item.label}
+              data-tour="sell"
               aria-current={active ? "page" : undefined}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-inverse text-on-inverse"
             >

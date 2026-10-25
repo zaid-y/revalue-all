@@ -9,6 +9,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import { useVerified } from "@/lib/community";
 import { namesMatch } from "@/lib/sellerRules";
+import { resetTours } from "@/lib/tours";
 import Breadcrumb from "@/components/Breadcrumb";
 import { nameInput, onlyDigits } from "@/lib/inputRules";
 
@@ -39,6 +40,32 @@ function Section({
       </div>
       <div className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-8">{children}</div>
     </section>
+  );
+}
+
+// The first-visit guides (components/PageTour.tsx) can be shown again from here.
+function TourResetField() {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <span>
+        <b className="font-semibold">วิธีใช้งาน</b>
+        <br />
+        <span aria-live="polite" className="text-sm text-fg-muted">
+          {done ? "เปิดหน้าใดก็ได้ คำแนะนำจะขึ้นอีกครั้ง" : "คำแนะนำที่ขึ้นตอนเปิดหน้าครั้งแรก"}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="btn-outline min-h-11 px-4 text-sm"
+        onClick={() => {
+          resetTours();
+          setDone(true);
+        }}
+      >
+        ดูคำแนะนำอีกครั้ง
+      </button>
+    </div>
   );
 }
 
@@ -373,6 +400,7 @@ function DisplaySection() {
           <span className={`absolute top-[3px] h-6 w-6 rounded-full transition-all ${reduce3D ? "left-7 bg-page" : "left-[3px] bg-fg-muted"}`} />
         </button>
       </div>
+      <TourResetField />
     </Section>
   );
 }

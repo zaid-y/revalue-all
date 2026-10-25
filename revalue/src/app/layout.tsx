@@ -5,6 +5,7 @@ import { Suspense, ViewTransition } from "react";
 import BottomNav from "@/components/BottomNav";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import Header from "@/components/Header";
+import PageTour from "@/components/PageTour";
 import Translator from "@/components/Translator";
 import { THEME_BOOT } from "@/lib/themeBoot";
 import "./globals.css";
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <BottomNav />
           <VoiceAssistant />
+          <PageTour />
         </Suspense>
         <Translator />
       </body>

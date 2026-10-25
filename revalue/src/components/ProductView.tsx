@@ -222,7 +222,7 @@ export default function ProductView() {
               </p>
             </div>
 
-            <section aria-label="รูปสินค้า" className="col-span-full lg:sticky lg:top-6 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+            <section aria-label="รูปสินค้า" data-tour="gallery" className="col-span-full lg:sticky lg:top-6 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
               <ProductGallery key={listing.id} photoUrl={listing.photoUrl} title={listing.title} />
             </section>
 
@@ -303,7 +303,7 @@ export default function ProductView() {
                 )}
                 {isMine && !unavailable ? (
                   // The seller's own listing: edit it instead of a greyed-out buy button.
-                  <button type="button" className="btn-solid min-h-16 w-full gap-2 text-base" onClick={() => setEditing(true)}>
+                  <button type="button" data-tour="buy" className="btn-solid min-h-16 w-full gap-2 text-base" onClick={() => setEditing(true)}>
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 20h4L19 9l-4-4L4 16z" />
                       <path d="M13.5 6.5l4 4" />
@@ -313,6 +313,7 @@ export default function ProductView() {
                 ) : (
                   <button
                     type="button"
+                    data-tour="buy"
                     className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
                     onClick={() => buy(method)}
                     disabled={!canBuy || (method === "coins" && Boolean(user) && wallet.ready && !enoughCoins)}

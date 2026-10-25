@@ -43,7 +43,7 @@ export default function WalletPage() {
       <div className={`grid-12 items-start gap-y-8 ${error ? "hidden" : ""}`}>
         <div className="col-span-full flex min-w-0 flex-col gap-8 lg:col-span-8">
           {/* Balance */}
-          <section aria-labelledby="balance-title" className="flex flex-col gap-6 rounded-3xl bg-inverse p-6 text-on-inverse sm:p-8">
+          <section aria-labelledby="balance-title" data-tour="wallet-balance" className="flex flex-col gap-6 rounded-3xl bg-inverse p-6 text-on-inverse sm:p-8">
             <div className="flex flex-col gap-2">
               <h2 id="balance-title" className="flex items-center gap-2 text-base font-medium text-on-inverse/80">
                 <CoinIcon className="text-accent" />
@@ -79,7 +79,7 @@ export default function WalletPage() {
               </ul>
             )}
 
-            <div className="flex flex-wrap gap-4">
+            <div data-tour="wallet-actions" className="flex flex-wrap gap-4">
               <Link
                 href="/wallet/topup"
                 className="inline-flex min-h-12 flex-[1_1_160px] items-center justify-center gap-2 rounded-full bg-page px-6 font-semibold text-fg hover:opacity-80"
@@ -101,7 +101,7 @@ export default function WalletPage() {
           </section>
 
           {/* History */}
-          <section aria-labelledby="history-title" className="flex flex-col gap-4">
+          <section aria-labelledby="history-title" data-tour="wallet-history" className="flex flex-col gap-4">
             <h2 id="history-title" className="type-h2">
               ประวัติรายการ
             </h2>

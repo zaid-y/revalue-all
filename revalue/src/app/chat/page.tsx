@@ -31,7 +31,7 @@ export default function ChatInbox() {
   return (
     <main className="page-width pt-6 pb-16">
       <div className="grid-12 items-stretch gap-y-6 lg:h-[calc(100vh-11rem)] lg:min-h-[560px]">
-        <aside className="col-span-full flex min-h-[60vh] min-w-0 lg:col-span-3 lg:min-h-0">
+        <aside data-tour="chat-list" className="col-span-full flex min-h-[60vh] min-w-0 lg:col-span-3 lg:min-h-0">
           <ChatSidebar actor={actor} threads={store.threads} />
         </aside>
 
@@ -48,7 +48,7 @@ export default function ChatInbox() {
           </Link>
         </section>
 
-        <aside className="hidden min-w-0 flex-col gap-4 lg:col-span-3 lg:flex">
+        <aside data-tour="chat-tips" className="hidden min-w-0 flex-col gap-4 lg:col-span-3 lg:flex">
           <div className="flex flex-col gap-2 rounded-2xl bg-surface p-6 text-sm">
             <h2 className="type-h3">คุยในแชตเท่านั้น</h2>
             <ul className="list-disc space-y-1 pl-6">
