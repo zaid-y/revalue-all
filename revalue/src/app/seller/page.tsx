@@ -8,7 +8,7 @@ import { toResizedDataUrl } from "@/lib/image";
 import { formatBaht } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
 import { PAYOUT_LABEL, PENDING, sellerLevel, sellerSummary, type SellerOrder } from "@/lib/sellerRules";
-import { Avatar, MockNote, Stars, VerifiedBadge, day } from "@/components/CommunityParts";
+import { Avatar, Stars, VerifiedBadge, day } from "@/components/CommunityParts";
 import PayoutInfoForm from "@/components/PayoutInfoForm";
 
 type Tab = "dashboard" | "listings" | "payout" | "purchases" | "saved" | "reviews";
@@ -563,7 +563,6 @@ export default function SellerHub() {
           </section>
         )}
 
-        {actor.demo && <MockNote>ยอดในหน้านี้เป็นคำสั่งซื้อตัวอย่าง เพราะยังไม่ได้เชื่อมต่อฐานข้อมูล</MockNote>}
       </main>
     </div>
     </OrderPhotos.Provider>

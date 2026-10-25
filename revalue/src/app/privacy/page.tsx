@@ -10,7 +10,6 @@ export default function PrivacyPage() {
           <Breadcrumb items={[{ label: "นโยบายความเป็นส่วนตัว" }]} />
           <h1 className="type-h1">นโยบายความเป็นส่วนตัว</h1>
         </div>
-        <p className="rounded-lg bg-surface p-4 text-sm">ฉบับร่างสำหรับระยะทดสอบ ต้องให้ผู้เชี่ยวชาญด้านกฎหมาย (PDPA) ตรวจก่อนเปิดใช้งานจริง</p>
         <div className="flex flex-col gap-6 text-base leading-[1.7]">
           <section className="flex flex-col gap-2 border-t border-line pt-6">
             <h2 className="type-h2">ข้อมูลที่เราเก็บ</h2>
@@ -32,7 +31,7 @@ export default function PrivacyPage() {
           <section className="flex flex-col gap-2 border-t border-line pt-6">
             <h2 className="type-h2">สิทธิของคุณ</h2>
             <p>
-              คุณขอดู แก้ไข ลบ หรือขอสำเนาข้อมูลของคุณได้ เราจะตอบภายใน 30 วัน ติดต่อเจ้าหน้าที่คุ้มครองข้อมูลส่วนบุคคลได้ที่ [อีเมลทีม]
+              คุณขอดู แก้ไข ลบ หรือขอสำเนาข้อมูลของคุณได้ เราจะตอบภายใน 30 วัน
             </p>
           </section>
         </div>

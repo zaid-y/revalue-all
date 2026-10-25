@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, WalletRules } from "@/components/WalletParts";
+import { Field, focusFirstInvalid, StepHeading, Steps, WalletRules } from "@/components/WalletParts";
 import { lastAccount, requestWithdraw, useWallet } from "@/lib/wallet";
 import {
   BANKS,
@@ -314,7 +314,6 @@ export default function WithdrawPage() {
             )}
           </div>
           <WalletRules />
-          <TestModeNote />
         </aside>
       </div>
     </main>

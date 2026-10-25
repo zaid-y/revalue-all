@@ -129,7 +129,7 @@ function DisputeCard({ d }: { d: Dispute }) {
       ) : pending ? (
         <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
           <p className="font-semibold">{DECISION[pending].confirm}?</p>
-          <p className="text-sm text-fg-muted">ตัดสินแล้วเปลี่ยนไม่ได้ ระยะทดสอบยังไม่มีการโอนเงินจริง</p>
+          <p className="text-sm text-fg-muted">ตัดสินแล้วเปลี่ยนไม่ได้</p>
           <div className="flex flex-wrap gap-4">
             <button type="button" className="btn-solid" disabled={busy} onClick={() => decide(pending)}>
               {busy ? "กำลังบันทึก…" : "ยืนยัน"}
@@ -207,7 +207,6 @@ export default function AdminDisputesPage() {
             <li>ติดต่อทั้งสองฝ่ายทางอีเมลเพื่อขอหลักฐานก่อนตัดสิน</li>
             <li>ฝ่ายที่ผิดเป็นคนจ่ายค่าส่งคืน</li>
           </ul>
-          <p className="text-xs text-fg-muted">ระยะทดสอบ: การตัดสินเปลี่ยนสถานะคำสั่งซื้อเท่านั้น ยังไม่มีการโอนหรือคืนเงินจริง</p>
         </aside>
       </div>
     </main>

@@ -6,7 +6,7 @@ import { useIsAdmin } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
-import { MockNote, day, when } from "@/components/CommunityParts";
+import { day, when } from "@/components/CommunityParts";
 import { ageOn, formatLaserId } from "@/lib/sellerRules";
 
 const REASONS = ["รูปบัตรไม่ชัด อ่านไม่ออก", "หน้าในเซลฟี่ไม่ตรงกับบัตร", "ชื่อไม่ตรงกับบัตร", "บัตรหมดอายุ", "รหัสหลังบัตรตรวจไม่ผ่าน", "ชื่อบัญชีรับเงินไม่ตรงกับบัตร", "เอกสารบริษัทไม่ครบหรือไม่ชัด"];
@@ -164,9 +164,6 @@ export default function AdminVerifyPage() {
               <p className="rounded-2xl border border-line px-6 py-12 text-center type-h3">ไม่มีคำขอ{show === "pending" ? "ที่รอตรวจ" : ""}</p>
             )}
           </div>
-          <aside className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-4">
-            <MockNote>ระบบจริง: อนุมัติแล้วตั้ง profiles.verified = true ฝั่งเซิร์ฟเวอร์ และลบรูปบัตรหลังตรวจ</MockNote>
-          </aside>
         </div>
       )}
     </main>

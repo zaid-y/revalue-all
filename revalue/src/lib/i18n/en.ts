@@ -1,6 +1,8 @@
 // English for every Thai text on the site, keyed by the Thai text itself. {} stands for a value filled in at runtime.
 // Generated from the source; a Thai text missing here simply stays Thai. Add new texts as they appear.
 export const EN: Record<string, string> = {
+  "สินค้าล่าสุด": "Latest items",
+  "ชื่อมหาวิทยาลัยของคุณ": "Your university",
   "รอคุณชำระเงิน": "Waiting for your payment",
   "ต้องส่งของ แล้วใส่เลขพัสดุ": "Ship it, then add the tracking number",
   "ได้ของแล้ว? ตรวจและยืนยันรับของ": "Got it? Check it and confirm receipt",

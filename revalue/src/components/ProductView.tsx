@@ -79,7 +79,6 @@ function PromptPayDialog({ checkout, onClose }: { checkout: Checkout; onClose: (
           {status === "awaiting_payment" && "รอการชำระเงิน… หน้านี้จะไปต่อเองเมื่อจ่ายแล้ว"}
           {status === "cancelled" && "การชำระเงินหมดเวลาหรือไม่สำเร็จ สินค้ากลับไปขายตามปกติ"}
         </p>
-        <p className="text-xs text-fg-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง กด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
         {closeError && (
           <p role="alert" className="tone-warn text-sm">
             {closeError}

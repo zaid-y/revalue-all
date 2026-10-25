@@ -190,17 +190,3 @@ export function NotifyDot({ label, className = "-top-0.5 -right-0.5" }: { label:
   );
 }
 
-export function MockNote({ children }: { children?: React.ReactNode }) {
-  // Connected to the database: no notice (the live site shouldn't show a test banner).
-  // Demo mode only: say the data is sample data kept in this browser.
-  if (getSupabase()) return null;
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
-      <p className="font-semibold">ระยะทดสอบ</p>
-      <p className="text-fg-muted">
-        แชต รีวิว การยืนยันตัวตน และเรื่องที่แจ้งทีมซัพพอร์ต ยังเก็บในเบราว์เซอร์นี้เท่านั้น อีกฝ่ายยังไม่เห็นจนกว่าระบบหลังบ้านจะเชื่อมต่อ ข้อมูลที่ขึ้นว่า “ตัวอย่าง” ไม่ใช่ข้อมูลจริง
-      </p>
-      {children}
-    </div>
-  );
-}

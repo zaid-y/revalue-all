@@ -25,7 +25,7 @@ import { formatBaht } from "@/lib/listings";
 import { SUPPORT_TOPICS, type SellerOrder } from "@/lib/sellerRules";
 import { toResizedDataUrl } from "@/lib/image";
 import ChatSidebar from "@/components/ChatSidebar";
-import { Avatar, MockNote, PhotoPicker, StarInput, when } from "@/components/CommunityParts";
+import { Avatar, PhotoPicker, StarInput, when } from "@/components/CommunityParts";
 import { trackingInput } from "@/lib/inputRules";
 
 const ORDER_LABEL: Record<SellerOrder["status"], { text: string; tone: string }> = {
@@ -611,7 +611,6 @@ export default function ChatThread() {
             </Link>
           </section>
           <OrderPanel actor={actor} thread={thread} order={order} reload={reload} />
-          <MockNote />
         </aside>
       </div>
     </main>

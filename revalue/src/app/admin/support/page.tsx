@@ -6,7 +6,7 @@ import { useIsAdmin } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import AdminNav from "@/components/AdminNav";
 import Breadcrumb from "@/components/Breadcrumb";
-import { MockNote, when } from "@/components/CommunityParts";
+import { when } from "@/components/CommunityParts";
 
 function Transcript({ thread }: { thread: Thread }) {
   const name = (from: string) => (from === thread.sellerId ? `ผู้ขาย (${thread.sellerName})` : `ผู้ซื้อ (${thread.buyerName})`);
@@ -132,7 +132,6 @@ export default function AdminSupportPage() {
                 <li>ตอบภายใน 24 ชั่วโมง เรียงจากเรื่องเก่าสุด</li>
               </ul>
             </div>
-            <MockNote />
           </aside>
         </div>
       )}

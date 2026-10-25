@@ -56,7 +56,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <span className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ข้อตกลงและนโยบายคืนเงิน</Link>
               <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ความเป็นส่วนตัว</Link>
-              <span className="inline-flex min-h-11 items-center md:min-h-6">ติดต่อ [อีเมลทีม]</span>
             </span>
           </div>
           {/* Phones: room for the fixed tab bar, so it never covers the footer. */}

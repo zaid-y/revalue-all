@@ -8,7 +8,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { ageOn, checkKyc, digits, formatLaserId, formatThaiId, laserDigits, maskThaiId, type KycInput } from "@/lib/sellerRules";
 import { BANKS, bankName } from "@/lib/walletRules";
 import Breadcrumb from "@/components/Breadcrumb";
-import { MockNote, PhotoPicker, day } from "@/components/CommunityParts";
+import { PhotoPicker, day } from "@/components/CommunityParts";
 import { nameInput, onlyDigits } from "@/lib/inputRules";
 
 type Errors = ReturnType<typeof checkKyc>;
@@ -669,7 +669,6 @@ export default function VerifyPage() {
             <h2 className="type-h3">ข้อมูลของคุณ</h2>
             <p className="text-fg-muted">ใช้ยืนยันตัวตนเท่านั้น เฉพาะเจ้าหน้าที่ที่ตรวจเห็นรูปและรหัสหลังบัตร ผู้ซื้อเห็นแค่ชื่อร้านและป้ายยืนยันตัวตน</p>
           </div>
-          <MockNote>ระยะทดสอบ: รูปบัตรเก็บในเบราว์เซอร์นี้เท่านั้น ระบบจริงต้องเก็บแบบเข้ารหัส และลบเมื่อตรวจเสร็จ</MockNote>
         </aside>
       </div>
     </main>

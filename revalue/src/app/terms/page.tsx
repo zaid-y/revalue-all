@@ -11,7 +11,6 @@ export default function TermsPage() {
           <Breadcrumb items={[{ label: "ข้อตกลงการใช้งาน" }]} />
           <h1 className="type-h1">ข้อตกลงการใช้งาน</h1>
         </div>
-        <p className="rounded-lg bg-surface p-4 text-sm">ฉบับร่างสำหรับระยะทดสอบ ต้องให้ผู้เชี่ยวชาญด้านกฎหมายตรวจก่อนเปิดใช้งานจริง</p>
         <div className="flex flex-col gap-6 text-base leading-[1.7]">
           <section className="flex flex-col gap-2 border-t border-line pt-6">
             <h2 className="type-h2">การซื้อขาย</h2>

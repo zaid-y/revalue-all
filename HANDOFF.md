@@ -28,8 +28,7 @@ via the GitHub Action in `.github/workflows/vercel-deploy.yml`, owned by zaid-y)
 | First-visit guides | `components/PageTour.tsx`, `lib/tours.ts` | Steps point at `data-tour="…"` elements; skippable; seen list in localStorage; reset in Settings |
 | Settings | `app/settings/page.tsx` | Theme choice first (follow device / light / night) |
 
-Shared pieces: `components/CommunityParts.tsx` (stars, avatar, photo picker, `MockNote` — hidden when
-the database is connected), `lib/community.ts` (chat, reviews, KYC, support; real when Supabase is
+Shared pieces: `components/CommunityParts.tsx` (stars, avatar, photo picker), `lib/community.ts` (chat, reviews, KYC, support; real when Supabase is
 connected), `lib/data.ts` (listings, profiles).
 
 ## Open items

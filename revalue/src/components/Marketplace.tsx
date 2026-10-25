@@ -98,7 +98,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
   const allActive = !category && !groupInfo;
   const title = q
     ? `ผลการค้นหา “${q}”`
-    : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : standalone ? "สินค้าทั้งหมด" : "ใกล้คุณใน [ชื่อมหาวิทยาลัย]"));
+    : (category ?? groupInfo?.name ?? (sort === "fair" ? "ราคาคุ้ม" : standalone ? "สินค้าทั้งหมด" : "สินค้าล่าสุด"));
 
   // Where you are when the list is filtered (none on the plain home page).
   const categoryGroup = category ? CATEGORY_GROUPS.find((g) => g.categories.includes(category as Category)) : undefined;

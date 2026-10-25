@@ -444,7 +444,6 @@ export default function OrdersPage() {
             <li>คุ้มครองกรณีของไม่ตรงคำอธิบายอย่างชัดเจน</li>
             <li>ฝ่ายที่ผิดเป็นคนจ่ายค่าส่งคืน</li>
           </ul>
-          <p className="text-xs text-fg-muted">ระยะทดสอบ: ใช้ Opn โหมดทดสอบ ไม่มีการตัดเงินจริง</p>
         </aside>
       </div>
     </main>

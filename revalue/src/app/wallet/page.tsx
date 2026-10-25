@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { CoinIcon, TestModeNote, TxRow, WalletRules } from "@/components/WalletParts";
+import { CoinIcon, TxRow, WalletRules } from "@/components/WalletParts";
 import { useWallet } from "@/lib/wallet";
 import { COIN, COINS_PER_BAHT, formatCoins, formatMoney, WITHDRAW } from "@/lib/walletRules";
 
@@ -148,7 +148,6 @@ export default function WalletPage() {
 
         <aside className="col-span-full flex min-w-0 lg:col-span-4 flex-col gap-4">
           <WalletRules />
-          <TestModeNote />
         </aside>
       </div>
     </main>

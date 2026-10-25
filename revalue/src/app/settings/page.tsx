@@ -129,7 +129,7 @@ function ProfileSection({ userId }: { userId: string }) {
             onChange={(e) => setUniversity(e.target.value)}
             disabled={!loaded}
             maxLength={80}
-            placeholder="เช่น [ชื่อมหาวิทยาลัย]"
+            placeholder="ชื่อมหาวิทยาลัยของคุณ"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">

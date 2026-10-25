@@ -10,7 +10,7 @@ import { ratingSummary } from "@/lib/sellerRules";
 import Breadcrumb from "@/components/Breadcrumb";
 import ListingCard from "@/components/ListingCard";
 import { ShopClosed } from "@/components/VerifyGate";
-import { Avatar, MockNote, Stars, day } from "@/components/CommunityParts";
+import { Avatar, Stars, day } from "@/components/CommunityParts";
 
 const SAMPLE_PROFILES: Record<string, PublicProfile> = {
   [SAMPLE_SELLER]: { displayName: "[ร้านตัวอย่าง]", university: "[ชื่อมหาวิทยาลัย]", verified: true, salesCount: 12, joined: "2026-06-01T00:00:00Z" },
@@ -374,7 +374,6 @@ export default function ShopView() {
         )}
       </section>
 
-      <MockNote />
     </main>
   );
 }

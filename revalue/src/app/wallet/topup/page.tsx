@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import Breadcrumb from "@/components/Breadcrumb";
-import { CoinIcon, Field, focusFirstInvalid, StepHeading, Steps, TestModeNote, WalletRules } from "@/components/WalletParts";
+import { CoinIcon, Field, focusFirstInvalid, StepHeading, Steps, WalletRules } from "@/components/WalletParts";
 import { toResizedDataUrl } from "@/lib/image";
 import { pollTopup, submitSlip, topUpCard, topUpPromptPay, useWallet } from "@/lib/wallet";
 import {
@@ -106,7 +106,6 @@ function PromptPayStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) =
           รอการชำระเงิน…
         </p>
       )}
-      <p className="text-xs text-fg-muted">โหมดทดสอบ: ไม่มีการตัดเงินจริง ทีมงานกด “Mark as paid” ใน Opn Dashboard เพื่อจำลองการจ่าย</p>
     </div>
   );
 }
@@ -156,10 +155,6 @@ function CardStep({ baht, onPaid }: { baht: number; onPaid: (tx: TopupTx) => voi
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-2xl border border-line p-6">
-      <p className="rounded-xl bg-surface p-4 text-sm">
-        ใช้บัตรทดสอบของ Opn เท่านั้น: <span className="font-semibold tabular-nums">4242 4242 4242 4242</span> ผ่าน ·{" "}
-        <span className="font-semibold tabular-nums">4111 1111 1114 0011</span> ถูกปฏิเสธ · วันหมดอายุเป็นอนาคตและ CVC อะไรก็ได้
-      </p>
       <Field label="เลขบัตร" error={errors.number}>
         {({ id, describedBy }) => (
           <input
@@ -291,9 +286,6 @@ function SlipStep({ baht, onSent }: { baht: number; onSent: (tx: TopupTx) => voi
           ทีมงานตรวจ{SLIP_REVIEW} แล้ว{COIN}จะเข้ากระเป๋า
         </li>
       </ol>
-      <p className="rounded-xl bg-surface p-4 text-sm">
-        บัญชีรับเงินจะแสดงที่นี่เมื่อเปิดระบบจริง · โหมดทดสอบไม่ต้องโอนจริง แนบรูปอะไรก็ได้ ทีมงานอนุมัติในหน้าผู้ดูแล
-      </p>
 
       <input
         id={inputId}
@@ -581,7 +573,6 @@ export default function TopupPage() {
             </Link>
           </div>
           <WalletRules />
-          <TestModeNote />
         </aside>
       </div>
     </main>

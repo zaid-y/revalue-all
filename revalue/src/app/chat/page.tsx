@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { markInboxSeen, useActor, useCommunity } from "@/lib/community";
 import ChatSidebar from "@/components/ChatSidebar";
-import { MockNote } from "@/components/CommunityParts";
 
 // Chat home: recent chats on the left; pick one to open it in the middle.
 export default function ChatInbox() {
@@ -58,7 +57,6 @@ export default function ChatInbox() {
               <li>อย่าโอนเงินนอกระบบ ระบบคุ้มครองเฉพาะการจ่ายในเว็บ</li>
             </ul>
           </div>
-          <MockNote />
         </aside>
       </div>
     </main>
