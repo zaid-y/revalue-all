@@ -167,9 +167,10 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
         </ul>
       </nav>
 
-      <div className="flex gap-12">
+      <div className="flex gap-12 lg:min-h-[calc(100vh-5rem)]">
         {/* Desktop: categories in a left sidebar, grouped like the main menu (Nike's product pages).
-            It scrolls on its own when taller than the screen. */}
+            It scrolls on its own when taller than the screen. The row is at least a screen tall, so the
+            sidebar stays pinned under the header even when only a few items match (as on the home page). */}
         <nav aria-label="หมวดสินค้า" data-tour="categories" className="hidden w-[220px] flex-none lg:block">
           <ul className="no-scrollbar sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col overflow-y-auto pb-4">
             <li>
