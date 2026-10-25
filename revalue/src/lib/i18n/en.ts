@@ -650,6 +650,8 @@ export const EN: Record<string, string> = {
   "ตั้งค่าเฉพาะเครื่องนี้": "Settings for this device only",
   "ลดเอฟเฟกต์ 3D และการเคลื่อนไหว": "Reduce 3D effects and motion",
   "ช่วยให้เครื่องที่ช้าลื่นขึ้น และสบายตาขึ้น": "Makes slower devices smoother and is easier on the eyes",
+  "เสียงแจ้งเตือนแชต": "Chat sound",
+  "มีเสียงเมื่อมีข้อความใหม่เข้ามา": "Play a sound when a new message arrives",
   "ออกจากระบบทุกอุปกรณ์": "Sign out of all devices",
   "ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือคิดว่ามีคนอื่นใช้บัญชีของคุณ": "Use this if you forgot to sign out on another device, or think someone else is using your account",
   "ยืนยัน ออกจากระบบทุกเครื่อง": "Yes, sign out everywhere",

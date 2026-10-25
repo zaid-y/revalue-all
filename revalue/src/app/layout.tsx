@@ -5,6 +5,7 @@ import { Suspense, ViewTransition } from "react";
 import BackToTop from "@/components/BackToTop";
 import BottomNav from "@/components/BottomNav";
 import VoiceAssistant from "@/components/VoiceAssistant";
+import ChatSound from "@/components/ChatSound";
 import Header from "@/components/Header";
 import PageTour from "@/components/PageTour";
 import Translator from "@/components/Translator";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <VoiceAssistant />
           <PageTour />
           <BackToTop />
+          <ChatSound />
         </Suspense>
         <Translator />
       </body>

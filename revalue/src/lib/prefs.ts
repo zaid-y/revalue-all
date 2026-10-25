@@ -90,6 +90,30 @@ export function useIsDark(): boolean {
   );
 }
 
+// ─── Chat sound: on unless the person turns it off ──────────────────────────
+
+const CHAT_SOUND_KEY = "revalue.chatSound";
+
+export function chatSoundOn(): boolean {
+  try {
+    return window.localStorage.getItem(CHAT_SOUND_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function useChatSound(): boolean {
+  return useSyncExternalStore(subscribe, chatSoundOn, () => true);
+}
+
+export function setChatSound(on: boolean) {
+  try {
+    if (on) window.localStorage.removeItem(CHAT_SOUND_KEY);
+    else window.localStorage.setItem(CHAT_SOUND_KEY, "off");
+  } catch {}
+  window.dispatchEvent(new Event(EVENT));
+}
+
 // ─── Language: Thai (the site's own text) or English ───────────────────────
 
 export type Lang = "th" | "en";

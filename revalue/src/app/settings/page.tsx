@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
-import { setLang, setReduce3D, setThemeChoice, useLang, useReduce3D, useThemeChoice, type Lang, type ThemeChoice } from "@/lib/prefs";
+import { setChatSound, setLang, setReduce3D, setThemeChoice, useChatSound, useLang, useReduce3D, useThemeChoice, type Lang, type ThemeChoice } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import { useVerified } from "@/lib/community";
@@ -376,30 +376,44 @@ function LanguageField() {
   );
 }
 
+// A labelled on/off switch. Off: dark knob on a light track. On: light knob on a black track.
+// Both keep 3:1 contrast.
+function SwitchField({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span>
+        <b className="font-semibold">{label}</b>
+        <br />
+        <span className="text-sm text-fg-muted">{hint}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        onClick={() => onChange(!on)}
+        className={`relative h-8 w-14 flex-none rounded-full border transition ${on ? "border-inverse bg-inverse" : "border-line-strong bg-page"}`}
+      >
+        <span className={`absolute top-[3px] h-6 w-6 rounded-full transition-all ${on ? "left-7 bg-page" : "left-[3px] bg-fg-muted"}`} />
+      </button>
+    </div>
+  );
+}
+
 function DisplaySection() {
   const reduce3D = useReduce3D();
+  const chatSound = useChatSound();
   return (
     <Section id="display" title="การแสดงผล" description="ตั้งค่าเฉพาะเครื่องนี้">
       <LanguageField />
       <ThemeChoiceField />
-      <div className="flex items-center justify-between gap-4">
-        <span>
-          <b className="font-semibold">ลดเอฟเฟกต์ 3D และการเคลื่อนไหว</b>
-          <br />
-          <span className="text-sm text-fg-muted">ช่วยให้เครื่องที่ช้าลื่นขึ้น และสบายตาขึ้น</span>
-        </span>
-        {/* Off: dark knob on a light track. On: light knob on a black track. Both keep 3:1 contrast. */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={reduce3D}
-          aria-label="ลดเอฟเฟกต์ 3D และการเคลื่อนไหว"
-          onClick={() => setReduce3D(!reduce3D)}
-          className={`relative h-8 w-14 flex-none rounded-full border transition ${reduce3D ? "border-inverse bg-inverse" : "border-line-strong bg-page"}`}
-        >
-          <span className={`absolute top-[3px] h-6 w-6 rounded-full transition-all ${reduce3D ? "left-7 bg-page" : "left-[3px] bg-fg-muted"}`} />
-        </button>
-      </div>
+      <SwitchField
+        label="ลดเอฟเฟกต์ 3D และการเคลื่อนไหว"
+        hint="ช่วยให้เครื่องที่ช้าลื่นขึ้น และสบายตาขึ้น"
+        on={reduce3D}
+        onChange={setReduce3D}
+      />
+      <SwitchField label="เสียงแจ้งเตือนแชต" hint="มีเสียงเมื่อมีข้อความใหม่เข้ามา" on={chatSound} onChange={setChatSound} />
       <TourResetField />
     </Section>
   );
