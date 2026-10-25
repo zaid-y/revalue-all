@@ -137,7 +137,7 @@ export default function ShopView() {
           <div className="col-span-full flex flex-col gap-4 lg:col-span-6">
             <div className="flex items-center gap-4">
               <span className="relative flex-none">
-                <Avatar name={profile.displayName} size={88} />
+                <Avatar name={profile.displayName} size={88} userId={id} />
                 <span
                   className="absolute right-1 bottom-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface bg-[var(--tone-fair)] text-page"
                   title="ยืนยันตัวตนแล้ว"

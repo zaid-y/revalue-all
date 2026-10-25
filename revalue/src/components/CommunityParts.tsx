@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useAvatarUrl } from "@/lib/avatar";
 import { toResizedDataUrl } from "@/lib/image";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -72,8 +73,16 @@ export function VerifiedBadge({ verified, className = "" }: { verified: boolean;
   );
 }
 
-export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+// The person's profile picture when they have one (pass userId), else the first letter of their name.
+export function Avatar({ name, size = 48, userId }: { name: string; size?: number; userId?: string }) {
+  const url = useAvatarUrl(userId);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const letter = name.replace(/[[\]()]/g, "").trim().charAt(0) || "ร";
+  if (url && failedUrl !== url)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={url} alt="" aria-hidden="true" onError={() => setFailedUrl(url)} style={{ width: size, height: size }} className="flex-none rounded-full bg-surface object-cover" />
+    );
   return (
     <span
       aria-hidden="true"

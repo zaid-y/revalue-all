@@ -1,6 +1,14 @@
 // English for every Thai text on the site, keyed by the Thai text itself. {} stands for a value filled in at runtime.
 // Generated from the source; a Thai text missing here simply stays Thai. Add new texts as they appear.
 export const EN: Record<string, string> = {
+  "เปลี่ยนรูปโปรไฟล์": "Change profile picture",
+  "เพิ่มรูปโปรไฟล์": "Add profile picture",
+  "กำลังอัปโหลด…": "Uploading…",
+  "เปลี่ยนรูปโปรไฟล์แล้ว": "Profile picture updated",
+  "ลบรูปโปรไฟล์แล้ว": "Profile picture removed",
+  "อัปโหลดรูปโปรไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't upload the profile picture. Please try again",
+  "ลบรูปโปรไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't remove the profile picture. Please try again",
+  "รูปใหญ่เกินที่เบราว์เซอร์นี้เก็บได้ ลองรูปอื่น": "This picture is too big for this browser to keep. Try another one",
   "ค้นหาของมือสอง เช่น หูฟังไร้สาย งบไม่เกิน 1,000": "Search second-hand items, e.g. wireless earbuds under 1,000",
   "คำค้นยอดนิยม": "Popular searches",
   "เสียง AI ฟรีหมดโควต้าแล้ว ตอนนี้ตอบเป็นข้อความแทน": "The free AI voice is used up for now, so replies are text only",

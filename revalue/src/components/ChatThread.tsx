@@ -559,7 +559,7 @@ export default function ChatThread() {
                 <path d="M15 6l-6 6 6 6" />
               </svg>
             </Link>
-            <Avatar name={other} size={40} />
+            <Avatar name={other} size={40} userId={selling ? thread.buyerId : thread.sellerId} />
             <div className="flex min-w-0 flex-1 flex-col">
               <h1 className="truncate font-semibold">{other}</h1>
               <p className="truncate text-xs text-fg-muted">

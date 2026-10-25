@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ratingFor, useActor, useCommunity, useOrders, useVerified } from "@/lib/community";
 import { useListingsByIds, useMyListings } from "@/lib/data";
 import { toResizedDataUrl } from "@/lib/image";
+import { removeAvatar, saveAvatar, useAvatarUrl } from "@/lib/avatar";
 import { formatBaht } from "@/lib/listings";
 import { useSavedIds } from "@/lib/saved";
 import { PAYOUT_LABEL, PENDING, sellerLevel, sellerSummary, type SellerOrder } from "@/lib/sellerRules";
@@ -177,6 +178,22 @@ export default function SellerHub() {
   const saved = useListingsByIds([...savedIds]);
   const [cover, setCover] = useCover(actor?.id);
   const coverInput = useRef<HTMLInputElement>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarNote, setAvatarNote] = useState<{ tone: "fair" | "warn"; text: string } | null>(null);
+  const hasAvatar = Boolean(useAvatarUrl(actor?.id));
+  const changeAvatar = async (f: File) => {
+    if (!actor) return;
+    setAvatarBusy(true);
+    setAvatarNote(null);
+    try {
+      await saveAvatar(actor.id, await toResizedDataUrl(f, 400));
+      setAvatarNote({ tone: "fair", text: "เปลี่ยนรูปโปรไฟล์แล้ว" });
+    } catch (err) {
+      setAvatarNote({ tone: "warn", text: (err as Error).message });
+    }
+    setAvatarBusy(false);
+  };
   const [tab, setTab] = useState<Tab>("dashboard");
   const [sub, setSub] = useState<Sub>("orders");
   // Photos of items this account bought (other sellers' listings).
@@ -244,11 +261,59 @@ export default function SellerHub() {
         {/* Profile card + tabs */}
         <section aria-label="โปรไฟล์ร้าน" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.12)]">
           <div className="flex flex-wrap items-start gap-6 p-6">
-            <span className="rounded-full bg-[linear-gradient(135deg,var(--accent),#ffb36b,var(--fg))] p-[3px]">
-              <span className="block rounded-full bg-surface p-1">
-                <Avatar name={actor.name} size={80} />
+            <div className="flex flex-col items-center gap-2">
+              <span className="relative rounded-full bg-[linear-gradient(135deg,var(--accent),#ffb36b,var(--fg))] p-[3px]">
+                <span className="block rounded-full bg-surface p-1">
+                  <Avatar key={String(hasAvatar)} name={actor.name} size={80} userId={actor.id} />
+                </span>
+                <input
+                  ref={avatarInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void changeAvatar(f);
+                  }}
+                />
+                {/* Camera badge on the picture: choose a new profile picture. */}
+                <button
+                  type="button"
+                  onClick={() => avatarInput.current?.click()}
+                  disabled={avatarBusy}
+                  aria-label={hasAvatar ? "เปลี่ยนรูปโปรไฟล์" : "เพิ่มรูปโปรไฟล์"}
+                  title={hasAvatar ? "เปลี่ยนรูปโปรไฟล์" : "เพิ่มรูปโปรไฟล์"}
+                  className="absolute -right-1 -bottom-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-surface bg-inverse text-on-inverse hover:opacity-90 disabled:opacity-60"
+                >
+                  <Icon d={ICON.camera} />
+                </button>
               </span>
-            </span>
+              {avatarBusy && <span className="text-sm text-fg-muted">กำลังอัปโหลด…</span>}
+              {avatarNote && (
+                <span role="status" className={`tone-${avatarNote.tone} max-w-40 text-center text-sm font-medium`}>
+                  {avatarNote.text}
+                </span>
+              )}
+              {hasAvatar && !avatarBusy && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
+                  onClick={async () => {
+                    try {
+                      await removeAvatar(actor.id);
+                      setAvatarNote({ tone: "fair", text: "ลบรูปโปรไฟล์แล้ว" });
+                    } catch (err) {
+                      setAvatarNote({ tone: "warn", text: (err as Error).message });
+                    }
+                  }}
+                >
+                  ลบรูป
+                </button>
+              )}
+            </div>
             <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <h1 className="type-h2">{actor.name}</h1>

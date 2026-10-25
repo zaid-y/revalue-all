@@ -63,7 +63,7 @@ export default function ChatSidebar({ actor, threads, active }: { actor: Actor; 
       </div>
 
       <section aria-label={active ? "โปรไฟล์คู่สนทนา" : "โปรไฟล์ของคุณ"} className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-4 text-center">
-        <Avatar name={otherName} size={64} />
+        <Avatar name={otherName} size={64} userId={active ? (selling ? active.buyerId : active.sellerId) : actor.id} />
         <b className="font-semibold">{otherName}</b>
         {active ? (
           <>
@@ -121,7 +121,7 @@ export default function ChatSidebar({ actor, threads, active }: { actor: Actor; 
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-start gap-2 rounded-2xl border-l-4 p-2 ${isActive ? "border-accent bg-surface" : "border-transparent hover:bg-surface"}`}
               >
-                <Avatar name={other} size={40} />
+                <Avatar name={other} size={40} userId={t.sellerId === actor.id ? t.buyerId : t.sellerId} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center justify-between gap-2">
                     <b className="truncate text-sm font-semibold">{other}</b>
