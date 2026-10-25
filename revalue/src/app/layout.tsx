@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Anton, Inter, Noto_Sans_Thai } from "next/font/google";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
+import BackToTop from "@/components/BackToTop";
 import BottomNav from "@/components/BottomNav";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import Header from "@/components/Header";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <BottomNav />
           <VoiceAssistant />
           <PageTour />
+          <BackToTop />
         </Suspense>
         <Translator />
       </body>
