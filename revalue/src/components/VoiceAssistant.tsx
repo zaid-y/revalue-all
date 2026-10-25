@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatBaht } from "@/lib/listings";
 import { useVoiceInput } from "@/lib/useVoiceInput";
+import { currentLang } from "@/lib/prefs";
 
 type Found = { id: string; title: string; price: number; photoUrl: string | null; badge: { label: string; tone: string } };
 type Msg = { role: "user" | "assistant"; content: string; results?: Found[] };
@@ -101,10 +102,10 @@ async function speakNow(text: string, id: number) {
     if (audio && audio.currentTime > 0) return finish();
     if (id !== speakId || !window.speechSynthesis) return finish();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "th-TH";
+    u.lang = currentLang() === "en" ? "en-US" : "th-TH";
     // The assistant speaks as a woman: prefer female Thai voices (Edge's Premwadee/Achara, Google's Thai),
     // neural ones first. Windows' only built-in Thai voice, Pattara, is male, so lift its pitch instead.
-    const th = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("th"));
+    const th = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith(u.lang.slice(0, 2)));
     const female = th.filter((v) => !MALE_VOICE.test(v.name));
     u.voice = female.find((v) => /natural|online/i.test(v.name)) ?? female[0] ?? th[0] ?? null;
     if (!u.voice || MALE_VOICE.test(u.voice.name)) u.pitch = 1.6;
@@ -176,6 +177,12 @@ export default function VoiceAssistant() {
 
   const say = async (reply: string) => {
     if (mutedRef.current) return;
+    // English mode: the page shows English, so the voice says the same (texts made on this device are Thai).
+    if (currentLang() === "en") {
+      const { EN } = await import("@/lib/i18n/en");
+      const { makeTranslator } = await import("@/lib/i18n/translate");
+      reply = makeTranslator(EN)(reply) ?? reply;
+    }
     const n = ++sayId.current;
     setSpeaking(true);
     await speak(reply);
@@ -195,7 +202,7 @@ export default function VoiceAssistant() {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), lang: currentLang() }),
       });
       const data = await res.json();
       if (!res.ok) reply = data.error ?? reply;

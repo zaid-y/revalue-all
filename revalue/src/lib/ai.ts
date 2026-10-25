@@ -343,14 +343,18 @@ const ASSISTANT_PROMPT = `คุณคือผู้ช่วยเสียง
 
 ${CATEGORY_GUIDE}`;
 
-async function claudeAssistant(messages: AssistantMessage[]): Promise<AssistantTurn> {
+// English mode (Settings → Language): the reply is spoken and shown in English; search words may stay Thai to match listings.
+const ENGLISH_REPLY = `
+ผู้ใช้เลือกภาษาอังกฤษ: เขียน reply เป็นภาษาอังกฤษทั้งหมด ไม่ต้องลงท้ายด้วยค่ะ ส่วน filters.keywords ใส่ทั้งคำไทยและอังกฤษ`;
+
+async function claudeAssistant(messages: AssistantMessage[], system: string): Promise<AssistantTurn> {
   try {
     const response = await getClient().beta.messages.parse({
       model: MODEL,
       max_tokens: 2000,
       ...FALLBACK,
       output_config: { effort: "low", format: betaZodOutputFormat(AssistantTurnSchema) },
-      system: ASSISTANT_PROMPT,
+      system,
       messages,
     });
     if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("AI ไม่สามารถตอบข้อความนี้ได้");
@@ -360,16 +364,17 @@ async function claudeAssistant(messages: AssistantMessage[]): Promise<AssistantT
   }
 }
 
-export function assistantTurn(messages: AssistantMessage[]): Promise<AssistantTurn> {
+export function assistantTurn(messages: AssistantMessage[], lang: "th" | "en" = "th"): Promise<AssistantTurn> {
+  const system = lang === "en" ? ASSISTANT_PROMPT + ENGLISH_REPLY : ASSISTANT_PROMPT;
   return withProviders(
-    () => claudeAssistant(messages),
+    () => claudeAssistant(messages, system),
     // Lite model first: a conversation needs quick answers.
     () =>
       geminiJson(
         [GEMINI_LITE_MODEL, GEMINI_MODEL],
         AssistantTurnSchema,
         messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-        ASSISTANT_PROMPT,
+        system,
         ThinkingLevel.LOW,
       ),
   );

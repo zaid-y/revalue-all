@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { currentLang } from "./prefs";
 
 // Minimal typing for the Web Speech API (Chrome exposes it as webkitSpeechRecognition).
 type Recognition = {
@@ -46,7 +47,7 @@ export function useVoiceInput(onText: (text: string) => void, onError?: (code: s
       return false;
     }
     const r = new Ctor();
-    r.lang = "th-TH";
+    r.lang = currentLang() === "en" ? "en-US" : "th-TH"; // Settings → Language
     r.interimResults = false;
     r.maxAlternatives = 1;
     r.onresult = (e) => {

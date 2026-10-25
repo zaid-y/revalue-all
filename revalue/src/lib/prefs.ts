@@ -89,3 +89,31 @@ export function useIsDark(): boolean {
     () => false,
   );
 }
+
+// ─── Language: Thai (the site's own text) or English ───────────────────────
+
+export type Lang = "th" | "en";
+const LANG_KEY = "revalue.lang";
+
+export function currentLang(): Lang {
+  try {
+    return window.localStorage.getItem(LANG_KEY) === "en" ? "en" : "th";
+  } catch {
+    return "th";
+  }
+}
+
+export function useLang(): Lang {
+  return useSyncExternalStore(subscribe, currentLang, () => "th");
+}
+
+// Reloads so the page comes back in the chosen language from the start (Thai is the source text).
+export function setLang(lang: Lang) {
+  try {
+    if (lang === "en") window.localStorage.setItem(LANG_KEY, "en");
+    else window.localStorage.removeItem(LANG_KEY);
+  } catch {
+    return; // storage blocked: the choice couldn't be kept, so stay as is
+  }
+  window.location.reload();
+}

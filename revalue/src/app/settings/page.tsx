@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUser } from "@/lib/data";
-import { setReduce3D, setThemeChoice, useReduce3D, useThemeChoice, type ThemeChoice } from "@/lib/prefs";
+import { setLang, setReduce3D, setThemeChoice, useLang, useReduce3D, useThemeChoice, type Lang, type ThemeChoice } from "@/lib/prefs";
 import { getSupabase } from "@/lib/supabase/client";
 import { BANKS, bankName } from "@/lib/walletRules";
 import { useVerified } from "@/lib/community";
@@ -321,10 +321,39 @@ function ThemeChoiceField() {
   );
 }
 
+// Shown in both languages, so someone who can't read Thai can still find it.
+const LANGS: { id: Lang; label: string }[] = [
+  { id: "th", label: "ไทย" },
+  { id: "en", label: "English" },
+];
+
+function LanguageField() {
+  const lang = useLang();
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 font-semibold">ภาษา / Language</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {LANGS.map((l) => (
+          <label
+            key={l.id}
+            className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border p-4 font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fg ${
+              lang === l.id ? "border-fg bg-surface" : "border-line-strong"
+            }`}
+          >
+            <input type="radio" name="lang" value={l.id} checked={lang === l.id} onChange={() => setLang(l.id)} className="h-4 w-4 accent-[var(--fg)]" />
+            {l.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function DisplaySection() {
   const reduce3D = useReduce3D();
   return (
     <Section id="display" title="การแสดงผล" description="ตั้งค่าเฉพาะเครื่องนี้">
+      <LanguageField />
       <ThemeChoiceField />
       <div className="flex items-center justify-between gap-4">
         <span>

@@ -61,3 +61,6 @@ connected), `lib/data.ts` (listings, profiles).
   next.config.ts tsconfig.json eslint.config.mjs package.json` to a separate folder and run
   `npx next build` there.
 - Contrast: compute it (WCAG formula) for any new colour pair; text ≥ 4.5:1, UI borders ≥ 3:1.
+- English: Settings → ภาษา / Language. Thai stays the source text; `components/Translator.tsx` swaps it
+  for English from `lib/i18n/en.ts` (keyed by the Thai text, `{}` for filled-in values). **When you add
+  or change Thai text, add its English line there**, or it shows in Thai in English mode.
