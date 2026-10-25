@@ -54,10 +54,12 @@ test("top-up amount limits", () => {
 });
 
 test("withdrawal fee and payout", () => {
+  // 1.5% + 20: 500 → 7.5 rounds up to 8, plus 20.
   const q = withdrawQuote(500);
-  assert.equal(q.fee, WITHDRAW.feeCoins);
-  assert.equal(q.net, 500 - WITHDRAW.feeCoins);
-  assert.equal(q.baht, 500 - WITHDRAW.feeCoins);
+  assert.equal(q.fee, 28);
+  assert.equal(q.net, 472);
+  assert.equal(q.baht, 472);
+  assert.equal(withdrawQuote(1000).fee, 35);
   assert.deepEqual(withdrawQuote(0), { coins: 0, fee: 0, net: 0, baht: 0 });
 });
 

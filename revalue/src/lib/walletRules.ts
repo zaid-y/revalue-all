@@ -16,8 +16,8 @@ export const TOPUP = {
 export const WITHDRAW = {
   minCoins: 100,
   maxCoins: 50_000,
-  feeCoins: 30, // flat fee per withdrawal, whatever the amount
-  feePercent: 0, // extra fee as % of the amount, rounded up
+  feeCoins: 20, // flat part of the fee, per withdrawal
+  feePercent: 1.5, // plus this % of the amount, rounded up
   payoutDays: "1–2 วันทำการ",
 };
 
