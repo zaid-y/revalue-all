@@ -3,6 +3,7 @@
 export const EN: Record<string, string> = {
   "ค้นหาของมือสอง เช่น หูฟังไร้สาย งบไม่เกิน 1,000": "Search second-hand items, e.g. wireless earbuds under 1,000",
   "คำค้นยอดนิยม": "Popular searches",
+  "เสียง AI ฟรีหมดโควต้าแล้ว ตอนนี้ตอบเป็นข้อความแทน": "The free AI voice is used up for now, so replies are text only",
   "สินค้าล่าสุด": "Latest items",
   "ชื่อมหาวิทยาลัยของคุณ": "Your university",
   "รอคุณชำระเงิน": "Waiting for your payment",

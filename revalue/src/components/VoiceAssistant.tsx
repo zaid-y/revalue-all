@@ -24,17 +24,18 @@ export const HERO_AI_EVENT = "revalue.heroAi";
 let audio: AudioContext | null = null;
 let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 let speakId = 0;
-let doneSpeaking: (() => void) | null = null; // resolves the current speak() when it's cut off
+let doneSpeaking: ((spoken: boolean) => void) | null = null; // resolves the current speak() when it's cut off
+// The free AI voice has a small daily quota. Once it says no, stay text-only for a while instead of asking every reply.
+let voiceRestingUntil = 0;
 
 function stopSpeaking() {
   speakId++;
-  doneSpeaking?.();
+  doneSpeaking?.(true);
   doneSpeaking = null;
   void reader?.cancel(); // also tells the server to stop asking Gemini
   reader = null;
   void audio?.close(); // stops every queued piece at once
   audio = null;
-  window.speechSynthesis?.cancel();
 }
 
 // Plays streamed 16-bit mono PCM as it arrives: each piece is queued right after the previous one.
@@ -76,21 +77,20 @@ async function playStream(res: Response, id: number) {
   if (id === speakId) await new Promise((r) => setTimeout(r, Math.max(0, (at - ctx.currentTime) * 1000)));
 }
 
-// Thai system voices known to be male (Windows: Pattara; Edge: Niwat).
-const MALE_VOICE = /pattara|niwat/i;
-
-// Natural Gemini voice from /api/tts; the browser's own Thai voice if that fails.
-// Resolves when the reply has been spoken (or was cut off), so hands-free mode knows when to listen again.
+// Natural Gemini voice from /api/tts. No robotic browser voice as a backup: when the free voice is used up,
+// the reply stays text only. Resolves when done (true) or false when there was no voice, so hands-free knows
+// when to listen again and the panel can say the voice is resting.
 function speak(text: string) {
   stopSpeaking();
-  return new Promise<void>((done) => {
+  return new Promise<boolean>((done) => {
     doneSpeaking = done;
-    speakNow(text, speakId).catch(() => done());
+    speakNow(text, speakId).catch(() => done(false));
   });
 }
 
 async function speakNow(text: string, id: number) {
-  const finish = () => id === speakId && doneSpeaking?.();
+  const finish = (spoken = true) => id === speakId && doneSpeaking?.(spoken);
+  if (Date.now() < voiceRestingUntil) return finish(false);
   try {
     const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
     if (!res.ok || !res.body) throw new Error();
@@ -98,19 +98,10 @@ async function speakNow(text: string, id: number) {
     await playStream(res, id);
     finish();
   } catch {
-    // Some audio already played: don't repeat the reply in the backup voice.
+    // Some audio already played: the reply was (mostly) heard.
     if (audio && audio.currentTime > 0) return finish();
-    if (id !== speakId || !window.speechSynthesis) return finish();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = currentLang() === "en" ? "en-US" : "th-TH";
-    // The assistant speaks as a woman: prefer female Thai voices (Edge's Premwadee/Achara, Google's Thai),
-    // neural ones first. Windows' only built-in Thai voice, Pattara, is male, so lift its pitch instead.
-    const th = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith(u.lang.slice(0, 2)));
-    const female = th.filter((v) => !MALE_VOICE.test(v.name));
-    u.voice = female.find((v) => /natural|online/i.test(v.name)) ?? female[0] ?? th[0] ?? null;
-    if (!u.voice || MALE_VOICE.test(u.voice.name)) u.pitch = 1.6;
-    u.onend = u.onerror = finish;
-    speechSynthesis.speak(u);
+    voiceRestingUntil = Date.now() + 10 * 60_000;
+    finish(false);
   }
 }
 
@@ -164,6 +155,7 @@ export default function VoiceAssistant() {
   const end = useRef<HTMLDivElement>(null);
   const mutedRef = useRef(muted);
   const sayId = useRef(0);
+  const toldResting = useRef(false);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -185,8 +177,12 @@ export default function VoiceAssistant() {
     }
     const n = ++sayId.current;
     setSpeaking(true);
-    await speak(reply);
+    const spoken = await speak(reply);
     if (n === sayId.current) setSpeaking(false);
+    if (!spoken && !toldResting.current) {
+      toldResting.current = true;
+      setMsgs((m) => [...m, { role: "assistant", content: "เสียง AI ฟรีหมดโควต้าแล้ว ตอนนี้ตอบเป็นข้อความแทน" }]);
+    }
   };
 
   const send = async (said: string) => {
