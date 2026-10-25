@@ -6,6 +6,7 @@ import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { fromBox2d } from "./box";
 import { checkPrices } from "./pricing";
 import { quotaWaitMs } from "./quota";
+import { pcmFromWav } from "./wav";
 import { z } from "zod";
 import { CATEGORIES, CATEGORY_INFO } from "./listings";
 import { ASSISTANT_PAGE_KEYS, ASSISTANT_PAGES } from "./assistantPages";
@@ -391,11 +392,26 @@ const ttsSkipUntil = new Map<string, number>();
 
 // Streams the voice as raw 16-bit mono PCM, so playback can start on the first piece (~1s) instead of
 // waiting for the whole clip (3-7s). A busy model fails before any audio arrives, so the next one is tried.
-export async function speakThai(text: string): Promise<{ rate: number; chunks: AsyncGenerator<Buffer> }> {
+type Speech = { rate: number; chunks: AsyncGenerator<Buffer> };
+
+// Gemini's voice first; once its small free quota is used up, Google Cloud Text-to-Speech (when its key is set),
+// so the assistant keeps a natural voice instead of the browser's robotic one.
+export async function speakThai(text: string): Promise<Speech> {
+  const cloud = Boolean(process.env.GOOGLE_TTS_API_KEY);
+  try {
+    return await geminiSpeech(text, cloud);
+  } catch (err) {
+    if (!cloud || !(err instanceof AIBusyError || err instanceof AIUnavailableError)) throw err;
+    return cloudSpeech(text);
+  }
+}
+
+async function geminiSpeech(text: string, hasBackup: boolean): Promise<Speech> {
   if (!process.env.GEMINI_API_KEY) throw new AIUnavailableError("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");
   let last: Error = new AIBusyError("AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
   // Skip models known to be out of quota, so every reply doesn't wait for the same refusal first.
   const ready = TTS_MODELS.filter((m) => (ttsSkipUntil.get(m) ?? 0) <= Date.now());
+  if (!ready.length && hasBackup) throw last; // all used up: go straight to the backup voice
   for (const model of ready.length ? ready : TTS_MODELS) {
     try {
       const stream = await getGemini().models.generateContentStream({
@@ -429,6 +445,29 @@ export async function speakThai(text: string): Promise<{ rate: number; chunks: A
     }
   }
   throw last;
+}
+
+// Google Cloud Text-to-Speech, the same Aoede voice (Chirp 3 HD). Not streamed, but it answers in about a second.
+// Thai text gets the Thai voice; English mode's replies get the English one.
+async function cloudSpeech(text: string): Promise<Speech> {
+  const lang = /[฀-๿]/.test(text) ? "th-TH" : "en-US";
+  // If the Chirp voice isn't offered for the language, let Google pick its default female voice.
+  for (const voice of [{ languageCode: lang, name: `${lang}-Chirp3-HD-Aoede` }, { languageCode: lang, ssmlGender: "FEMALE" }]) {
+    const res = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": process.env.GOOGLE_TTS_API_KEY! },
+      body: JSON.stringify({ input: { text }, voice, audioConfig: { audioEncoding: "LINEAR16", sampleRateHertz: 24000 } }),
+    });
+    if (res.ok) {
+      const pcm = pcmFromWav(Buffer.from(((await res.json()) as { audioContent: string }).audioContent, "base64"));
+      return { rate: 24000, chunks: (async function* () { yield pcm; })() };
+    }
+    const message = (await res.text()).slice(0, 200);
+    console.warn(`Cloud TTS ${voice.name ?? "default"} failed (${res.status}):`, message);
+    if (res.status === 429) throw new AIBusyError("เสียง AI มีคนใช้เยอะ ลองใหม่ในอีกสักครู่");
+    if (res.status !== 400) throw new AIUnavailableError("คีย์ GOOGLE_TTS_API_KEY ใช้ไม่ได้ หรือยังไม่ได้เปิด Text-to-Speech API");
+  }
+  throw new AIUnavailableError("ไม่มีเสียงภาษานี้ใน Google Cloud Text-to-Speech");
 }
 
 
