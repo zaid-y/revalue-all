@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Breadcrumb, { type Crumb } from "./Breadcrumb";
 import ListingCard, { ListingCardSkeleton } from "./ListingCard";
 import { useListings } from "@/lib/data";
@@ -115,10 +115,25 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
   // Search results hide the hero, so the list title becomes the page's main heading.
   const Heading = q || standalone ? "h1" : "h2";
 
+  // Desktop: the title row sticks under the header, and the category sidebar sticks under the title row.
+  // Its height (one or two lines, with or without the count) goes into --list-head for the sidebar's offset.
+  const sectionRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const head = headRef.current;
+    if (!head) return;
+    const ro = new ResizeObserver(() => sectionRef.current?.style.setProperty("--list-head", `${head.offsetHeight}px`));
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <section aria-labelledby="listings-title" className="flex flex-col gap-6">
+    <section ref={sectionRef} aria-labelledby="listings-title" className="flex flex-col gap-6">
       {crumbs.length > 0 && <Breadcrumb items={crumbs} className="-mb-4" />}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div
+        ref={headRef}
+        className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 bg-page lg:sticky lg:top-16 lg:z-20 lg:-my-4 lg:py-4"
+      >
         <div className="min-w-0">
           <Heading id="listings-title" className={standalone ? "type-h1" : "type-h2"}>
             {title}
@@ -172,7 +187,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
             It scrolls on its own when taller than the screen. The row is at least a screen tall, so the
             sidebar stays pinned under the header even when only a few items match (as on the home page). */}
         <nav aria-label="หมวดสินค้า" data-tour="categories" className="hidden w-[220px] flex-none lg:block">
-          <ul className="no-scrollbar sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col overflow-y-auto pb-4">
+          <ul className="no-scrollbar sticky top-[calc(4rem+var(--list-head,0px)+1rem)] flex max-h-[calc(100vh-6rem-var(--list-head,0px))] flex-col overflow-y-auto pb-4">
             <li>
               <Link
                 href={homeUrl({})}
