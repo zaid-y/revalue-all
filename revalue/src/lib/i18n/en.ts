@@ -1,6 +1,19 @@
 // English for every Thai text on the site, keyed by the Thai text itself. {} stands for a value filled in at runtime.
 // Generated from the source; a Thai text missing here simply stays Thai. Add new texts as they appear.
 export const EN: Record<string, string> = {
+  "รอคุณชำระเงิน": "Waiting for your payment",
+  "ต้องส่งของ แล้วใส่เลขพัสดุ": "Ship it, then add the tracking number",
+  "ได้ของแล้ว? ตรวจและยืนยันรับของ": "Got it? Check it and confirm receipt",
+  "เพิ่มบัญชีรับเงิน เพื่อรับเงิน": "Add a payout account to get paid",
+  "ต้องทำ": "To do",
+  "กำลังดำเนินการ": "In progress",
+  "เสร็จแล้ว": "Done",
+  "ย่อ {}": "Collapse {}",
+  "ดูรายละเอียด {}": "Show details for {}",
+  "กรองคำสั่งซื้อ": "Filter orders",
+  "{} ({})": "{} ({})",
+  "ไม่มีคำสั่งซื้อในกลุ่มนี้": "No orders in this group",
+  "ดูเพิ่ม ({})": "Show more ({})",
   "วิธีใช้ · {} / {}": "How to use · {} / {}",
   "ข้าม": "Skip",
   "เริ่มใช้งาน": "Get started",

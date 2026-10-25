@@ -59,6 +59,26 @@ const STATUS: Record<Order["status"], { label: string; tone: string }> = {
 };
 
 const ORDER_OF_STEPS: Order["status"][] = ["awaiting_payment", "held", "shipped", "released"];
+const FINISHED: Order["status"][] = ["released", "refunded", "cancelled"];
+
+// What the reader has to do next on this order, or null when it's the other side's turn (or done).
+function todo(o: Order, userId: string): string | null {
+  const isBuyer = o.buyer_id === userId;
+  if (o.status === "awaiting_payment" && isBuyer) return "รอคุณชำระเงิน";
+  if (o.status === "held" && !isBuyer) return "ต้องส่งของ แล้วใส่เลขพัสดุ";
+  if (o.status === "shipped" && isBuyer) return "ได้ของแล้ว? ตรวจและยืนยันรับของ";
+  if (payoutText(o, isBuyer)?.needsAccount) return "เพิ่มบัญชีรับเงิน เพื่อรับเงิน";
+  return null;
+}
+
+type Filter = "all" | "todo" | "active" | "done";
+const FILTERS: { id: Filter; label: string; test: (o: Order, userId: string) => boolean }[] = [
+  { id: "all", label: "ทั้งหมด", test: () => true },
+  { id: "todo", label: "ต้องทำ", test: (o, u) => todo(o, u) !== null },
+  { id: "active", label: "กำลังดำเนินการ", test: (o) => !FINISHED.includes(o.status) },
+  { id: "done", label: "เสร็จแล้ว", test: (o) => FINISHED.includes(o.status) },
+];
+const PAGE = 10;
 
 function Countdown({ until }: { until: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -103,8 +123,16 @@ function Step({ done, current, title, children }: { done: boolean; current: bool
   );
 }
 
-function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: string; photoUrl?: string }) {
-  const [order, setOrder] = useState(initial);
+// One order as a short row; open it for the steps, chat and actions. Orders waiting on the reader start open.
+function OrderCard({ initial, userId, photoUrl, onChange }: { initial: Order; userId: string; photoUrl?: string; onChange: (o: Order) => void }) {
+  const [order, setOrderState] = useState(initial);
+  const setOrder = (o: Order) => {
+    setOrderState(o);
+    onChange(o);
+  };
+  const [open, setOpen] = useState(() => todo(initial, userId) !== null);
+  const next = todo(order, userId);
+  const detailsId = `order-${order.id}`;
   const [error, setError] = useState<string | null>(null);
   const [tracking, setTracking] = useState("");
   const [reason, setReason] = useState("ของไม่ตรงคำอธิบายอย่างชัดเจน");
@@ -121,8 +149,12 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
     if (!["awaiting_payment", "shipped"].includes(initial.status)) return;
     fetch(`/api/orders/${initial.id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.order && setOrder(d.order));
-  }, [initial.id, initial.status]);
+      .then((d) => {
+        if (!d?.order) return;
+        setOrderState(d.order);
+        onChange(d.order);
+      });
+  }, [initial.id, initial.status, onChange]);
 
   // One request at a time: a double tap must not ship, confirm or open a case twice.
   const act = async (body: Record<string, string>) => {
@@ -145,15 +177,15 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
   };
 
   return (
-    <section className="flex flex-col gap-6 rounded-2xl border border-line p-6">
-      <div className="flex items-start gap-4">
+    <section className={`flex flex-col rounded-2xl border p-4 sm:px-6 ${next ? "border-line-strong" : "border-line"} ${open ? "gap-6 sm:py-6" : "gap-0"}`}>
+      <div className="flex items-center gap-4">
         {/* The item's photo, so each order is easy to recognise. */}
         <Link href={`/product/${order.listing_id}`} aria-label={`ดูสินค้า ${order.title}`} className="flex-none">
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoUrl} alt="" className="h-20 w-20 rounded-xl bg-surface object-cover sm:h-24 sm:w-24" />
+            <img src={photoUrl} alt="" className="h-16 w-16 rounded-xl bg-surface object-cover" />
           ) : (
-            <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-surface text-fg-muted sm:h-24 sm:w-24">
+            <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface text-fg-muted">
               <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="1" />
                 <circle cx="9" cy="10" r="1.6" />
@@ -162,130 +194,144 @@ function OrderCard({ initial, userId, photoUrl }: { initial: Order; userId: stri
             </span>
           )}
         </Link>
-        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-[1_1_200px] flex-col">
-            <span className="text-sm font-medium text-fg-muted">{isBuyer ? "คุณเป็นผู้ซื้อ" : "คุณเป็นผู้ขาย"}</span>
-            <Link href={`/product/${order.listing_id}`} className="type-h3 hover:underline">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex min-w-0 flex-[1_1_220px] flex-col">
+            <Link href={`/product/${order.listing_id}`} className="truncate font-semibold hover:underline">
               {order.title}
             </Link>
             <span className="text-sm text-fg-muted">
-              #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
+              {isBuyer ? "ซื้อ" : "ขาย"} · #{order.id.slice(0, 8).toUpperCase()} · ฿{formatBaht(order.amount)}
               {isBuyer && order.buyer_fee > 0 && ` + ค่าคุ้มครอง ฿${formatBaht(order.buyer_fee)}`}
             </span>
+            {next && <span className="tone-warn text-sm font-semibold">{next}</span>}
           </div>
           <span className={`tone-${status.tone} text-sm font-semibold`}>{status.label}</span>
         </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          aria-label={open ? `ย่อ ${order.title}` : `ดูรายละเอียด ${order.title}`}
+          onClick={() => setOpen(!open)}
+          className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-surface"
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}>
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
       </div>
 
-      {order.status !== "awaiting_payment" && order.status !== "cancelled" && <ChatForOrder order={order} />}
+      <div id={detailsId} hidden={!open} className="flex flex-col gap-6">
+        {order.status !== "awaiting_payment" && order.status !== "cancelled" && <ChatForOrder order={order} />}
 
-      {!["cancelled", "refunded"].includes(order.status) && (
-        <ol className="flex flex-col">
-          <Step done={stepIndex > 0 || order.status === "dispute"} current={order.status === "awaiting_payment"} title="ชำระเงิน">
-            {order.status === "awaiting_payment" ? "รอการชำระผ่าน PromptPay" : "เงินอยู่ในระบบกักเงิน ผู้ขายยังไม่ได้รับ"}
-          </Step>
-          <Step done={stepIndex > 1} current={order.status === "held"} title="ผู้ขายส่งของ">
-            {order.tracking_number ? `เลขพัสดุ ${order.tracking_number}` : isBuyer ? "รอผู้ขายส่งของ" : "แพ็กของ แล้วใส่เลขพัสดุ"}
-          </Step>
-          <Step done={order.status === "released"} current={order.status === "shipped" || order.status === "dispute"} title="ผู้ซื้อตรวจสินค้า">
-            {order.status === "shipped" && order.release_after && (
-              <>
-                ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติใน <Countdown until={order.release_after} />
-              </>
+        {!["cancelled", "refunded"].includes(order.status) && (
+          <ol className="flex flex-col">
+            <Step done={stepIndex > 0 || order.status === "dispute"} current={order.status === "awaiting_payment"} title="ชำระเงิน">
+              {order.status === "awaiting_payment" ? "รอการชำระผ่าน PromptPay" : "เงินอยู่ในระบบกักเงิน ผู้ขายยังไม่ได้รับ"}
+            </Step>
+            <Step done={stepIndex > 1} current={order.status === "held"} title="ผู้ขายส่งของ">
+              {order.tracking_number ? `เลขพัสดุ ${order.tracking_number}` : isBuyer ? "รอผู้ขายส่งของ" : "แพ็กของ แล้วใส่เลขพัสดุ"}
+            </Step>
+            <Step done={order.status === "released"} current={order.status === "shipped" || order.status === "dispute"} title="ผู้ซื้อตรวจสินค้า">
+              {order.status === "shipped" && order.release_after && (
+                <>
+                  ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติใน <Countdown until={order.release_after} />
+                </>
+              )}
+              {order.status === "dispute" && `เคส: ${order.dispute_reason} · ทีมตรวจหลักฐานจากทั้งสองฝ่าย และอุทธรณ์ได้`}
+              {order.status === "released" && "เสร็จสมบูรณ์"}
+            </Step>
+          </ol>
+        )}
+
+        {payout && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface p-4 text-sm">
+            <span className={`tone-${payout.tone} font-semibold`}>{payout.text}</span>
+            {payout.needsAccount && (
+              <Link href="/settings#payout" className="underline underline-offset-2">
+                เพิ่มบัญชีรับเงิน
+              </Link>
             )}
-            {order.status === "dispute" && `เคส: ${order.dispute_reason} · ทีมตรวจหลักฐานจากทั้งสองฝ่าย และอุทธรณ์ได้`}
-            {order.status === "released" && "เสร็จสมบูรณ์"}
-          </Step>
-        </ol>
-      )}
+          </p>
+        )}
 
-      {payout && (
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface p-4 text-sm">
-          <span className={`tone-${payout.tone} font-semibold`}>{payout.text}</span>
-          {payout.needsAccount && (
-            <Link href="/settings#payout" className="underline underline-offset-2">
-              เพิ่มบัญชีรับเงิน
-            </Link>
-          )}
-        </p>
-      )}
+        {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
 
-      {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
-
-      {!isBuyer && order.status === "held" && (
-        <form
-          className="flex flex-wrap gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (tracking.trim().length < 6) return setError("ใส่เลขพัสดุ อย่างน้อย 6 ตัว");
-            act({ action: "ship", trackingNumber: tracking.trim() });
-          }}
-        >
-          <label htmlFor={`trk-${order.id}`} className="sr-only">
-            เลขพัสดุ
-          </label>
-          <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ เช่น TH1234567890A" autoCapitalize="characters" autoComplete="off" value={tracking} onChange={(e) => setTracking(trackingInput(e.target.value))} />
-          <button type="submit" className="btn-solid flex-[1_1_140px]" disabled={busy}>
-            {busy ? "กำลังยืนยัน…" : "ยืนยันส่งของแล้ว"}
-          </button>
-        </form>
-      )}
-
-      {/* Releasing money can't be undone, so ask once more (same as in the chat). */}
-      {isBuyer && order.status === "shipped" && confirming && (
-        <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
-          <p className="font-semibold">ได้รับของครบ และตรงประกาศแล้วใช่ไหม?</p>
-          <p className="text-sm text-fg-muted">เมื่อยืนยัน ระบบปล่อยเงิน ฿{formatBaht(order.amount)} ให้ผู้ขาย และเปิดเคสไม่ได้แล้ว</p>
-          <div className="flex flex-wrap gap-4">
-            <button type="button" className="btn-solid" disabled={busy} onClick={() => act({ action: "confirm" })}>
-              {busy ? "กำลังยืนยัน…" : "ยืนยัน ได้รับของแล้ว"}
+        {!isBuyer && order.status === "held" && (
+          <form
+            className="flex flex-wrap gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (tracking.trim().length < 6) return setError("ใส่เลขพัสดุ อย่างน้อย 6 ตัว");
+              act({ action: "ship", trackingNumber: tracking.trim() });
+            }}
+          >
+            <label htmlFor={`trk-${order.id}`} className="sr-only">
+              เลขพัสดุ
+            </label>
+            <input id={`trk-${order.id}`} className="field flex-[2_1_200px]" placeholder="เลขพัสดุ เช่น TH1234567890A" autoCapitalize="characters" autoComplete="off" value={tracking} onChange={(e) => setTracking(trackingInput(e.target.value))} />
+            <button type="submit" className="btn-solid flex-[1_1_140px]" disabled={busy}>
+              {busy ? "กำลังยืนยัน…" : "ยืนยันส่งของแล้ว"}
             </button>
-            <button type="button" className="btn-outline" disabled={busy} onClick={() => setConfirming(false)}>
-              ยังก่อน
+          </form>
+        )}
+
+        {/* Releasing money can't be undone, so ask once more (same as in the chat). */}
+        {isBuyer && order.status === "shipped" && confirming && (
+          <div className="flex flex-col gap-4 rounded-xl bg-surface p-6">
+            <p className="font-semibold">ได้รับของครบ และตรงประกาศแล้วใช่ไหม?</p>
+            <p className="text-sm text-fg-muted">เมื่อยืนยัน ระบบปล่อยเงิน ฿{formatBaht(order.amount)} ให้ผู้ขาย และเปิดเคสไม่ได้แล้ว</p>
+            <div className="flex flex-wrap gap-4">
+              <button type="button" className="btn-solid" disabled={busy} onClick={() => act({ action: "confirm" })}>
+                {busy ? "กำลังยืนยัน…" : "ยืนยัน ได้รับของแล้ว"}
+              </button>
+              <button type="button" className="btn-outline" disabled={busy} onClick={() => setConfirming(false)}>
+                ยังก่อน
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && !confirming && (
+          <div className="flex flex-wrap gap-4">
+            {order.status === "shipped" && (
+              <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => setConfirming(true)}>
+                ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
+              </button>
+            )}
+            <button type="button" className="btn-outline min-h-14 flex-[1_1_160px]" onClick={() => setDisputing(true)}>
+              มีปัญหา? เปิดเคส
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {isBuyer && ["held", "shipped"].includes(order.status) && !disputing && !confirming && (
-        <div className="flex flex-wrap gap-4">
-          {order.status === "shipped" && (
-            <button type="button" className="btn-solid min-h-14 flex-[2_1_200px]" onClick={() => setConfirming(true)}>
-              ได้รับของแล้ว ปล่อยเงินให้ผู้ขาย
-            </button>
-          )}
-          <button type="button" className="btn-outline min-h-14 flex-[1_1_160px]" onClick={() => setDisputing(true)}>
-            มีปัญหา? เปิดเคส
-          </button>
-        </div>
-      )}
-
-      {disputing && (
-        <form
-          className="flex flex-col gap-4 rounded-xl bg-surface p-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            act({ action: "dispute", reason });
-          }}
-        >
-          <label htmlFor={`reason-${order.id}`} className="font-semibold">
-            ปัญหาคืออะไร
-          </label>
-          <select id={`reason-${order.id}`} className="field" value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option>ของไม่ตรงคำอธิบายอย่างชัดเจน</option>
-            <option>ไม่ได้รับของ</option>
-          </select>
-          <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
-          <div className="flex flex-wrap gap-4">
-            <button type="submit" className="btn-solid" disabled={busy}>
-              {busy ? "กำลังส่ง…" : "ส่งเคส"}
-            </button>
-            <button type="button" className="btn-outline" onClick={() => setDisputing(false)}>
-              ยกเลิก
-            </button>
-          </div>
-        </form>
-      )}
+        {disputing && (
+          <form
+            className="flex flex-col gap-4 rounded-xl bg-surface p-6"
+            onSubmit={(e) => {
+              e.preventDefault();
+              act({ action: "dispute", reason });
+            }}
+          >
+            <label htmlFor={`reason-${order.id}`} className="font-semibold">
+              ปัญหาคืออะไร
+            </label>
+            <select id={`reason-${order.id}`} className="field" value={reason} onChange={(e) => setReason(e.target.value)}>
+              <option>ของไม่ตรงคำอธิบายอย่างชัดเจน</option>
+              <option>ไม่ได้รับของ</option>
+            </select>
+            <p className="text-sm text-fg-muted">ทั้งสองฝ่ายเห็นหลักฐานชุดเดียวกัน เงินยังถูกกักไว้จนกว่าจะตัดสิน</p>
+            <div className="flex flex-wrap gap-4">
+              <button type="submit" className="btn-solid" disabled={busy}>
+                {busy ? "กำลังส่ง…" : "ส่งเคส"}
+              </button>
+              <button type="button" className="btn-outline" onClick={() => setDisputing(false)}>
+                ยกเลิก
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </section>
   );
 }
@@ -294,7 +340,11 @@ export default function OrdersPage() {
   const { user, ready } = useUser();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<Filter>("all");
+  const [shown, setShown] = useState(PAGE);
   const supabase = getSupabase();
+  // A card that changes (shipped, confirmed…) updates the list, so the filter counts stay right.
+  const update = useCallback((o: Order) => setOrders((list) => list?.map((x) => (x.id === o.id ? o : x)) ?? list), []);
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
@@ -340,7 +390,42 @@ export default function OrdersPage() {
       </div>
     );
   } else {
-    body = orders.map((o) => <OrderCard key={o.id} initial={o} userId={user!.id} photoUrl={photos[o.listing_id]} />);
+    const uid = user!.id;
+    const test = FILTERS.find((f) => f.id === filter)!.test;
+    const list = orders.filter((o) => test(o, uid));
+    body = (
+      <>
+        <div role="group" aria-label="กรองคำสั่งซื้อ" className="no-scrollbar bleed-x flex gap-2 overflow-x-auto sm:mx-0 sm:px-0">
+          {FILTERS.map((f) => {
+            const n = orders.filter((o) => f.test(o, uid)).length;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={filter === f.id}
+                onClick={() => {
+                  setFilter(f.id);
+                  setShown(PAGE);
+                }}
+                className={`${filter === f.id ? "btn-solid" : "btn-outline"} min-h-11 flex-none px-4 text-sm`}
+              >
+                {f.label} ({n})
+              </button>
+            );
+          })}
+        </div>
+        {list.length ? (
+          list.slice(0, shown).map((o) => <OrderCard key={o.id} initial={o} userId={uid} photoUrl={photos[o.listing_id]} onChange={update} />)
+        ) : (
+          <p className="rounded-2xl border border-line px-6 py-12 text-center text-fg-muted">ไม่มีคำสั่งซื้อในกลุ่มนี้</p>
+        )}
+        {list.length > shown && (
+          <button type="button" className="btn-outline self-center" onClick={() => setShown(shown + PAGE)}>
+            ดูเพิ่ม ({list.length - shown})
+          </button>
+        )}
+      </>
+    );
   }
 
   return (
