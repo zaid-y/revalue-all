@@ -165,18 +165,6 @@ select optgroup {
   color: var(--fg);
 }
 
-/* The floating search on the home page drops in from the top. */
-@keyframes search-drop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -16px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
 @utility page-width {
   width: 100%;
   max-width: calc(var(--content-max) + 2 * var(--gutter));

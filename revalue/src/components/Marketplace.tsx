@@ -171,7 +171,7 @@ export default function Marketplace({ q, category, group, sort: sortParam, base 
         {/* Desktop: categories in a left sidebar, grouped like the main menu (Nike's product pages).
             It scrolls on its own when taller than the screen. */}
         <nav aria-label="หมวดสินค้า" data-tour="categories" className="hidden w-[220px] flex-none lg:block">
-          <ul className="no-scrollbar sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto pb-4">
+          <ul className="no-scrollbar sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col overflow-y-auto pb-4">
             <li>
               <Link
                 href={homeUrl({})}

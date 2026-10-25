@@ -23,7 +23,7 @@ export default function HomeContent() {
       {!q && <Hero />}
 
       {!q && (
-        <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-4 pt-16">
+        <section id="how-it-works" aria-labelledby="steps-title" className="page-width scroll-mt-20 pt-16">
           <h2 id="steps-title" className="type-h2">
             ขายง่ายใน 4 ขั้น
           </h2>
@@ -39,7 +39,7 @@ export default function HomeContent() {
         </section>
       )}
 
-      <div id="listings" className={`page-width scroll-mt-4 ${q ? "pt-8" : "pt-16"}`}>
+      <div id="listings" className={`page-width scroll-mt-20 ${q ? "pt-8" : "pt-16"}`}>
         <Marketplace q={q} category={cat} group={group} sort={sort} />
       </div>
     </>

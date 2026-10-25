@@ -347,9 +347,11 @@ function MobileMenu() {
   );
 }
 
-// The home hero has its own search box ("ถาม ReValue AI"), so the header's is left out there.
-// Once that box scrolls off screen (the header has scrolled away too), the search drops in as a
-// floating bar at the top, the same way the AI button appears at the bottom.
+// The home hero has its own search box ("ถาม ReValue AI"), so the header's is hidden while the hero
+// is on screen and fades in once it scrolls away, the same way the AI button appears at the bottom.
+// Its space is kept, so the sticky header never changes height (which would move the page and make
+// the hero flicker in and out of view). Phones have no room for that space, so on the home page
+// they keep the hero box and the AI button.
 function HeaderSearch() {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -362,25 +364,29 @@ function HeaderSearch() {
   }, []);
 
   if (!onHome) return <SearchForm />;
+  const show = heroAi === false;
   return (
-    <>
-      {/* Keeps the bar's layout on wider screens; phones drop the empty row. */}
-      <div aria-hidden="true" className="hidden h-11 flex-1 md:block" />
-      {heroAi === false &&
-        createPortal(
-          <div className="fixed top-3 left-1/2 z-40 flex w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rounded-full bg-page p-1 shadow-[0_12px_32px_rgba(0,0,0,0.18)] motion-safe:animate-[search-drop_250ms_ease-out]">
-            <SearchForm />
-          </div>,
-          document.body,
-        )}
-    </>
+    <div
+      inert={!show}
+      className={`hidden min-w-0 flex-1 transition-opacity duration-200 motion-reduce:transition-none md:flex ${show ? "opacity-100" : "invisible opacity-0"}`}
+    >
+      <SearchForm />
+    </div>
   );
 }
 
 export default function Header() {
   const notes = useNotifications();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   return (
-    <header className="relative z-20 bg-[var(--header-bg)] text-fg">
+    // Stays at the top of the screen while the page scrolls (like Nike), with a hairline once scrolled.
+    <header className={`sticky top-0 z-30 border-b bg-[var(--header-bg)] text-fg transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
           The outer div is the anchor for the full-width menu panels. */}
       <div className="relative">
