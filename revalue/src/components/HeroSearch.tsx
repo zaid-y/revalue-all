@@ -18,7 +18,7 @@ export default function HeroSearch() {
   const voice = useVoiceInput(send);
 
   return (
-    <div className="hero-chat w-full shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+    <div data-tour="search" className="hero-chat w-full shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
       <form
         onSubmit={(e) => {
           e.preventDefault();

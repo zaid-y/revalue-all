@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useIsAdmin, useUser } from "@/lib/data";
@@ -10,6 +10,7 @@ import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
 import { NotifyDot } from "./CommunityParts";
 import { useNotifications, useVerified } from "@/lib/community";
+import { HERO_AI_EVENT } from "./VoiceAssistant";
 
 function SearchForm() {
   const router = useRouter();
@@ -346,6 +347,36 @@ function MobileMenu() {
   );
 }
 
+// The home hero has its own search box ("ถาม ReValue AI"), so the header's is left out there.
+// Once that box scrolls off screen (the header has scrolled away too), the search drops in as a
+// floating bar at the top, the same way the AI button appears at the bottom.
+function HeaderSearch() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const onHome = pathname === "/" && !params.get("q"); // search results have no hero
+  const [heroAi, setHeroAi] = useState<boolean | null>(null); // null: the hero hasn't reported yet
+  useEffect(() => {
+    const hero = (e: Event) => setHeroAi(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener(HERO_AI_EVENT, hero);
+    return () => window.removeEventListener(HERO_AI_EVENT, hero);
+  }, []);
+
+  if (!onHome) return <SearchForm />;
+  return (
+    <>
+      {/* Keeps the bar's layout on wider screens; phones drop the empty row. */}
+      <div aria-hidden="true" className="hidden h-11 flex-1 md:block" />
+      {heroAi === false &&
+        createPortal(
+          <div className="fixed top-3 left-1/2 z-40 flex w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rounded-full bg-page p-1 shadow-[0_12px_32px_rgba(0,0,0,0.18)] motion-safe:animate-[search-drop_250ms_ease-out]">
+            <SearchForm />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 export default function Header() {
   const notes = useNotifications();
   return (
@@ -369,7 +400,7 @@ export default function Header() {
 
           <div className="order-last flex min-w-0 basis-full md:order-none md:ml-auto md:w-[clamp(200px,22vw,280px)] md:basis-auto lg:ml-0 lg:w-[190px] xl:ml-auto xl:w-[clamp(168px,13vw,200px)]">
             <Suspense fallback={<div className="h-11 flex-1 rounded-full bg-surface" />}>
-              <SearchForm />
+              <HeaderSearch />
             </Suspense>
           </div>
 
