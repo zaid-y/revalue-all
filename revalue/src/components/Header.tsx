@@ -12,11 +12,19 @@ import { NotifyDot } from "./CommunityParts";
 import { useNotifications, useVerified } from "@/lib/community";
 import { HERO_AI_EVENT } from "./VoiceAssistant";
 
+// Popular searches shown under the big search box: the first example of each category.
+const SUGGESTIONS = CATEGORY_GROUPS.flatMap((g) => g.categories.map((c) => categoryExamples(c)[0])).filter(Boolean).slice(0, 8);
+
+// The header shows a compact search pill; clicking it opens a big search box centred under the
+// menu (styled like the home hero's box), with popular searches. Escape or a click outside closes it.
 function SearchForm() {
   const router = useRouter();
   const params = useSearchParams();
   const urlQ = params.get("q") ?? "";
   const [q, setQ] = useState(urlQ);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   // Follow the address bar: going home or picking a category clears an old search from the box.
   const [shownFor, setShownFor] = useState(urlQ);
   if (shownFor !== urlQ) {
@@ -24,8 +32,15 @@ function SearchForm() {
     setQ(urlQ);
   }
 
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) trigger.current?.focus();
+  };
+
   const go = (text: string) => {
     const query = text.trim();
+    setQ(query);
+    close(false);
     router.push(query ? `/?q=${encodeURIComponent(query)}` : "/");
   };
 
@@ -34,48 +49,105 @@ function SearchForm() {
     go(text);
   });
 
+  useEffect(() => {
+    if (!open) return;
+    input.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <form
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        go(q);
-      }}
-      data-tour="search"
-      className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full bg-surface pr-1 pl-1 transition-colors focus-within:bg-surface-strong hover:bg-surface-strong"
-    >
-      <label htmlFor="q" className="sr-only">
-        ค้นหาสินค้ามือสอง
-      </label>
-      <button type="submit" aria-label="ค้นหา" className="flex h-11 w-11 flex-none items-center justify-center rounded-full">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        data-tour="search"
+        aria-expanded={open}
+        aria-controls="search-panel"
+        onClick={() => setOpen(true)}
+        className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface pr-4 pl-3 text-left transition-colors hover:bg-surface-strong"
+      >
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="flex-none">
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-5-5" />
         </svg>
+        <span className={`min-w-0 flex-1 truncate text-base ${q ? "text-fg" : "text-fg-muted"}`}>{q || "ค้นหาของมือสอง"}</span>
       </button>
-      <input
-        id="q"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder={voice.listening ? "กำลังฟัง… พูดได้เลย" : "ค้นหาของมือสอง"}
-        className="h-11 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted"
-      />
-      <button
-        type="button"
-        onClick={voice.toggle}
-        aria-label={voice.listening ? "หยุดฟัง" : "ค้นหาด้วยเสียง"}
-        aria-pressed={voice.listening}
-        className={`flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors ${
-          voice.listening ? "animate-pulse bg-inverse text-on-inverse" : "hover:bg-page"
-        }`}
-      >
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="9" y="3" width="6" height="11" rx="3" />
-          <path d="M5 11a7 7 0 0 0 14 0" />
-          <path d="M12 18v3" />
-        </svg>
-      </button>
-    </form>
+
+      {open && (
+        <>
+          {/* Dims the page under the header; a click on it closes the search. */}
+          {createPortal(<div aria-hidden="true" onClick={() => close()} className="fixed inset-0 z-20 bg-black/40" />, document.body)}
+          <div id="search-panel" className="absolute inset-x-0 top-full z-30 border-b border-line bg-[var(--header-bg)] px-4 pt-6 pb-8 shadow-[0_16px_32px_rgba(0,0,0,0.12)]">
+            <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+              <div className="hero-chat w-full shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+                <form
+                  role="search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    go(q);
+                  }}
+                  className="hero-chat-inner flex h-16 items-center gap-1 pr-2 pl-2"
+                >
+                  <button type="submit" aria-label="ค้นหา" className="flex h-12 w-12 flex-none items-center justify-center rounded-full hover:bg-surface">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="M21 21l-5-5" />
+                    </svg>
+                  </button>
+                  <label htmlFor="q" className="sr-only">
+                    ค้นหาสินค้ามือสอง
+                  </label>
+                  <input
+                    ref={input}
+                    id="q"
+                    type="search"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    enterKeyHint="search"
+                    placeholder={voice.listening ? "กำลังฟัง… พูดได้เลย" : "ค้นหาของมือสอง เช่น หูฟังไร้สาย งบไม่เกิน 1,000"}
+                    className="h-12 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={voice.toggle}
+                    aria-label={voice.listening ? "หยุดฟัง" : "ค้นหาด้วยเสียง"}
+                    aria-pressed={voice.listening}
+                    className={`flex h-12 w-12 flex-none items-center justify-center rounded-full bg-inverse text-on-inverse transition-transform motion-safe:hover:scale-105 ${
+                      voice.listening ? "ring-[3px] ring-accent motion-safe:animate-pulse" : ""
+                    }`}
+                  >
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0" />
+                      <path d="M12 18v3" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-sm font-semibold text-fg-muted">คำค้นยอดนิยม</p>
+                <ul className="flex flex-wrap gap-2">
+                  {SUGGESTIONS.map((s) => (
+                    <li key={s}>
+                      <button type="button" onClick={() => go(s)} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-page px-4 text-sm hover:border-fg">
+                        {s}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button type="button" onClick={() => close()} className="self-center text-sm font-medium underline underline-offset-4">
+                ปิด
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 
