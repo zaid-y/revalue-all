@@ -311,6 +311,7 @@ export default function VoiceAssistant() {
       {open && (
         <section
           aria-label="ผู้ช่วย AI"
+          data-tour-pause=""
           className="ai-scope fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 flex max-h-[70vh] flex-col rounded-3xl border border-[rgba(52,245,160,0.35)] bg-[rgba(7,19,14,0.88)] shadow-[0_0_40px_rgba(52,245,160,0.25),0_24px_60px_rgba(0,0,0,0.4)] backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-[420px] md:-translate-x-1/2"
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">

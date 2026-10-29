@@ -40,8 +40,8 @@ export default function PageTour() {
       // without marking it seen, so the guide shows once the real page is there.
       if (!steps.some((s) => s.target) && tries++ < 6) return void (timer = setTimeout(attempt, 500));
       if (!steps.some((s) => s.target)) return;
-      // Don't cover a menu or dialog the person already opened.
-      if (document.querySelector('[aria-modal="true"]')) return void (timer = setTimeout(attempt, 1000));
+      // Don't cover a menu or dialog the person already opened, or the AI panel (it may have just brought them here).
+      if (document.querySelector('[aria-modal="true"], [data-tour-pause]')) return void (timer = setTimeout(attempt, 1000));
       returnFocus.current = document.activeElement as HTMLElement | null;
       setI(0);
       setTour({ id: t.id, steps });
