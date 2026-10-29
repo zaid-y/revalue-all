@@ -36,9 +36,7 @@ function Quote({ coins }: { coins: number }) {
         {formatCoins(q.coins)} {COIN}
       </dd>
       <dt>ค่าธรรมเนียม</dt>
-      <dd className="text-right">
-        −{formatCoins(q.fee)} {COIN}
-      </dd>
+      <dd className="text-right">{q.fee ? `−${formatCoins(q.fee)} ${COIN}` : "ไม่มีค่าธรรมเนียม"}</dd>
       <dt className="border-t border-line-strong pt-2 text-base font-semibold">เงินที่จะได้รับ</dt>
       <dd className="border-t border-line-strong pt-2 text-right text-xl font-semibold">฿{formatMoney(q.baht)}</dd>
     </dl>

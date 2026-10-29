@@ -16,8 +16,9 @@ export const TOPUP = {
 export const WITHDRAW = {
   minCoins: 100,
   maxCoins: 50_000,
-  feeCoins: 20, // flat part of the fee, per withdrawal
-  feePercent: 1.5, // plus this % of the amount, rounded up
+  // No withdrawal fee for now: ReValue earns from the 5% seller fee only.
+  feeCoins: 0, // flat part of the fee, per withdrawal
+  feePercent: 0, // plus this % of the amount, rounded up
   payoutDays: "1–2 วันทำการ",
 };
 

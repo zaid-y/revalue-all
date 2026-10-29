@@ -150,7 +150,7 @@ export function WalletRules() {
         <li>PromptPay และบัตร: {COIN}เข้าทันที</li>
         <li>แนบสลิป: ตรวจ{SLIP_REVIEW}</li>
         <li>
-          ถอนขั้นต่ำ {formatCoins(WITHDRAW.minCoins)} {COIN} ค่าธรรมเนียม {WITHDRAW.feePercent}% + {formatCoins(WITHDRAW.feeCoins)} {COIN}ต่อครั้ง
+          ถอนขั้นต่ำ {formatCoins(WITHDRAW.minCoins)} {COIN} {WITHDRAW.feeCoins || WITHDRAW.feePercent ? <>ค่าธรรมเนียม {WITHDRAW.feePercent}% + {formatCoins(WITHDRAW.feeCoins)} {COIN}ต่อครั้ง</> : "ไม่มีค่าธรรมเนียม"}
         </li>
         <li>เงินเข้าบัญชี {WITHDRAW.payoutDays} หลังอนุมัติ</li>
         <li>ถอนเข้าบัญชีที่ชื่อตรงกับเจ้าของบัญชี ReValue เท่านั้น</li>
