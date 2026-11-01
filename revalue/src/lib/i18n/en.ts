@@ -33,6 +33,7 @@ export const EN: Record<string, string> = {
   "ดูเพิ่ม ({})": "Show more ({})",
   "วิธีใช้ · {} / {}": "How to use · {} / {}",
   "ข้าม": "Skip",
+  "วิธีใช้หน้านี้": "How to use this page",
   "เริ่มใช้งาน": "Get started",
   "วิธีใช้งาน": "How-to guides",
   "เปิดหน้าใดก็ได้ คำแนะนำจะขึ้นอีกครั้ง": "Open any page and its guide will show again",

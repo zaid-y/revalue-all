@@ -22,6 +22,8 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 export default function PageTour() {
   const pathname = usePathname();
   const [tour, setTour] = useState<{ id: string; steps: TourStep[] } | null>(null);
+  // The tour waiting behind a small button because the person was already using the page.
+  const [hint, setHint] = useState<{ id: string; steps: TourStep[] } | null>(null);
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -29,11 +31,19 @@ export default function PageTour() {
 
   // A new page: wait for its content to appear, then keep only the steps that have something to point at.
   useEffect(() => {
-    queueMicrotask(() => setTour(null));
+    queueMicrotask(() => {
+      setTour(null);
+      setHint(null);
+    });
     const t = tourFor(pathname);
     if (!t || tourSeen(t.id)) return;
     let tries = 0;
     let timer: ReturnType<typeof setTimeout>;
+    // Someone who already clicked or typed is busy: popping the guide over them would swallow their typing.
+    let busy = false;
+    const onUse = () => void (busy = true);
+    window.addEventListener("pointerdown", onUse, true);
+    window.addEventListener("keydown", onUse, true);
     const attempt = () => {
       const steps = t.steps.filter((s) => !s.target || findTarget(s.target));
       // Nothing to point at yet (still loading, or a gate is shown): try a little longer, then give up
@@ -42,12 +52,18 @@ export default function PageTour() {
       if (!steps.some((s) => s.target)) return;
       // Don't cover a menu or dialog the person already opened, or the AI panel (it may have just brought them here).
       if (document.querySelector('[aria-modal="true"], [data-tour-pause]')) return void (timer = setTimeout(attempt, 1000));
+      const typing = document.activeElement?.matches("input, textarea, select, [contenteditable]");
+      if (busy || typing) return setHint({ id: t.id, steps });
       returnFocus.current = document.activeElement as HTMLElement | null;
       setI(0);
       setTour({ id: t.id, steps });
     };
     timer = setTimeout(attempt, 700);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", onUse, true);
+      window.removeEventListener("keydown", onUse, true);
+    };
   }, [pathname]);
 
   const step = tour?.steps[i];
@@ -87,6 +103,27 @@ export default function PageTour() {
     returnFocus.current?.focus?.();
   }, [tour]);
 
+  // Not marked seen: closing the button only hides it, so the full guide tries again on the next visit.
+  if (hint)
+    return (
+      <div className="fixed bottom-[calc(160px+env(safe-area-inset-bottom))] left-4 z-40 flex items-center rounded-full border border-line bg-page text-sm text-fg shadow-[0_8px_24px_rgba(0,0,0,0.25)] md:bottom-6 md:left-6">
+        <button
+          type="button"
+          className="min-h-11 pr-2 pl-4 font-medium underline-offset-4 hover:underline"
+          onClick={() => {
+            returnFocus.current = document.activeElement as HTMLElement | null;
+            setI(0);
+            setTour(hint);
+            setHint(null);
+          }}
+        >
+          วิธีใช้หน้านี้
+        </button>
+        <button type="button" aria-label="ปิด" className="min-h-11 min-w-11 rounded-full hover:text-fg-muted" onClick={() => setHint(null)}>
+          ✕
+        </button>
+      </div>
+    );
   if (!tour || !step) return null;
   const last = i === tour.steps.length - 1;
 
