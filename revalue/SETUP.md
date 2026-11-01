@@ -66,7 +66,7 @@ Running it again skips listings that account already has. Remove samples later f
 
 ## Deploying (live site)
 
-The live site is https://revalue-green.vercel.app. Every push to `main` that changes the `revalue` folder deploys it through the GitHub Action in `.github/workflows/vercel-deploy.yml` (about 1–2 minutes). Check progress in the repo's **Actions** tab.
+The live site is https://revalue-shp.vercel.app. Every push to `main` that changes the `revalue` folder deploys it through the GitHub Action in `.github/workflows/vercel-deploy.yml` (about 1–2 minutes). Check progress in the repo's **Actions** tab.
 
 - It deploys with the owner's `VERCEL_TOKEN` repository secret, because Vercel's free plan blocks automatic deploys of commits by anyone but the account owner.
 - Vercel's own Git deploys are turned off in `vercel.json` so each push builds once.

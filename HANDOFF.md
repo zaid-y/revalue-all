@@ -7,7 +7,7 @@ Last updated: 2026-10-24.
 
 A Thai second-hand marketplace for students. One photo → AI writes the listing and suggests a fair
 price; buyers pay into escrow (PromptPay or coins, Opn test mode) and money reaches the seller only
-after the buyer confirms receipt. Live site: https://revalue-green.vercel.app (deploys from `main`
+after the buyer confirms receipt. Live site: https://revalue-shp.vercel.app (deploys from `main`
 via the GitHub Action in `.github/workflows/vercel-deploy.yml`, owned by zaid-y).
 
 ## Frontend that exists (all in `revalue/src`)
