@@ -264,6 +264,7 @@ export type NewListing = {
   price: number;
   marketLow: number;
   marketHigh: number;
+  sig: string; // from the AI scan; /api/listings refuses a market range without it
   photo: Blob | null;
   extraPhotos?: Blob[]; // more angles; stored next to the main photo (see lib/photos.ts)
 };
@@ -291,21 +292,23 @@ export async function createListing(input: NewListing, userId: string): Promise<
     }
   }
 
-  const { data, error } = await supabase
-    .from("listings")
-    .insert({
+  const res = await fetch("/api/listings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
       title: input.title,
       description: input.description,
       category: input.category,
       condition: input.condition,
       price: input.price,
-      market_low: input.marketLow,
-      market_high: Math.max(input.marketHigh, input.marketLow),
-      photo_path: photoPath,
-    })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error("บันทึกประกาศไม่สำเร็จ");
+      marketLow: input.marketLow,
+      marketHigh: input.marketHigh,
+      sig: input.sig,
+      photoPath,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "บันทึกประกาศไม่สำเร็จ");
   return data.id as string;
 }
 

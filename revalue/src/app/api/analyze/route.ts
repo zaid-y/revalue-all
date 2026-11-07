@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AIBusyError, AIUnavailableError, analyzePhoto, type DetectedItem } from "@/lib/ai";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { marketSig } from "@/lib/marketSig";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 const HOUR = 60 * 60 * 1000;
@@ -15,6 +16,9 @@ const DEMO_ITEMS: DetectedItem[] = [
   { name: "รองเท้าผ้าใบสีขาว", title: "รองเท้าผ้าใบสีขาว สภาพดี ใส่ 3 ครั้ง", category: "เสื้อผ้าและแฟชั่น", condition: "ดีมาก", description: "ใส่ไปแค่ 3 ครั้ง พื้นยังใหม่", newPrice: 2500, priceFast: 1100, priceMid: 1200, priceHigh: 1350, confidence: "high", box: { x: 0.5, y: 0, w: 0.5, h: 0.5 } },
   { name: "หูฟังไร้สาย", title: "หูฟังไร้สาย พร้อมกล่องชาร์จ", category: "คอมพิวเตอร์และไอที", condition: "ดี", description: "เสียงปกติ แบตใช้ได้ มีรอยที่กล่องเล็กน้อย", newPrice: 1990, priceFast: 700, priceMid: 800, priceHigh: 900, confidence: "medium", box: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } },
 ];
+
+// Lets /api/listings tell a scanned market range from a made-up one.
+const signed = (item: DetectedItem) => ({ ...item, sig: marketSig(item.priceFast, item.priceHigh, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "") });
 
 export async function POST(req: Request) {
   let body: { image?: string };
@@ -46,14 +50,14 @@ export async function POST(req: Request) {
 
   try {
     const { items, notProducts } = await analyzePhoto(data, mediaType as MediaType);
-    return NextResponse.json({ items, notProducts, demo: false });
+    return NextResponse.json({ items: items.map(signed), notProducts, demo: false });
   } catch (err) {
     // Busy is temporary: ask the user to retry rather than showing demo items for their photo.
     if (err instanceof AIBusyError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
     if (err instanceof AIUnavailableError) {
-      return NextResponse.json({ items: DEMO_ITEMS, demo: true, notice: err.message });
+      return NextResponse.json({ items: DEMO_ITEMS.map(signed), demo: true, notice: err.message });
     }
     console.error("analyze failed", err);
     return NextResponse.json({ error: "วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง" }, { status: 502 });

@@ -18,7 +18,8 @@ export async function POST(req: Request) {
   try {
     opn = getOpn();
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error("opn setup", e);
+    return NextResponse.json({ error: "ระบบชำระเงินยังไม่ได้ตั้งค่า" }, { status: 500 });
   }
   if (!opn) return NextResponse.json({ error: "ระบบชำระเงินยังไม่ได้ตั้งค่า" }, { status: 503 });
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { AssistantTurn, DetectedItem, NotProduct } from "@/lib/ai";
+import type { AssistantTurn, DetectedItem, NotProduct, ScannedItem } from "@/lib/ai";
 import { HOLD_HOURS } from "@/lib/config";
 import { FEE_PERCENT, sellerFee } from "@/lib/fees";
 import { createListing, useUser } from "@/lib/data";
@@ -34,7 +34,7 @@ const FLOW = ["ถ่ายรูป", "ตรวจและแก้ประ�
 
 // Everything the seller can edit for one detected item before posting.
 type Draft = {
-  item: DetectedItem;
+  item: ScannedItem;
   title: string;
   description: string;
   category: Category;
@@ -135,7 +135,7 @@ export default function SellPage() {
       // A too-large photo or a server hiccup can come back as a plain-text page, not JSON.
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? (res.status === 413 ? "รูปใหญ่เกินไป ลองรูปที่เล็กลง" : "วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง"));
-      const items: DetectedItem[] = data.items ?? [];
+      const items: ScannedItem[] = data.items ?? [];
       // Things the AI saw but won't list: a person, a pet, an ID card, a banned item, with the reason.
       const skipped = ((data.notProducts ?? []) as NotProduct[]).map((n) => `${n.what} (${n.reason})`).join(" · ");
       if (!items.length)
@@ -276,6 +276,7 @@ export default function SellPage() {
           price,
           marketLow: cur.item.priceFast,
           marketHigh: cur.item.priceHigh,
+          sig: cur.item.sig ?? "",
           photo,
           extraPhotos,
         },

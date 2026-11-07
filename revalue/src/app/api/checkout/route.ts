@@ -6,6 +6,7 @@ import { COIN, formatCoins } from "@/lib/walletRules";
 import { newRef } from "@/lib/walletServer";
 
 const QR_MINUTES = 15;
+const MAX_UNPAID = 3;
 
 // Buyer starts a purchase: reserve the listing, create the order, then either create a PromptPay
 // charge or pay at once with coins.
@@ -16,7 +17,8 @@ export async function POST(req: Request) {
   try {
     opn = getOpn();
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error("opn setup", e);
+    return NextResponse.json({ error: "ระบบชำระเงินยังไม่ได้ตั้งค่า" }, { status: 500 });
   }
   if (!supabase || !admin || !opn) {
     return NextResponse.json({ error: "ระบบชำระเงินยังไม่ได้ตั้งค่า (ดู SETUP.md)" }, { status: 503 });
@@ -40,6 +42,16 @@ export async function POST(req: Request) {
   const { data: listing } = await admin.from("listings").select("id, seller_id, title, price, status").eq("id", listingId).maybeSingle();
   if (!listing) return NextResponse.json({ error: "ไม่พบสินค้านี้" }, { status: 404 });
   if (listing.seller_id === user.id) return NextResponse.json({ error: "ซื้อสินค้าของตัวเองไม่ได้" }, { status: 400 });
+
+  // Each unpaid QR holds an item for 15 minutes: stop one person holding many. Counted in the database,
+  // so it works across servers, and only recent orders count, so an abandoned QR never locks anyone out.
+  const { count: unpaid } = await admin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("buyer_id", user.id)
+    .eq("status", "awaiting_payment")
+    .gte("created_at", new Date(Date.now() - QR_MINUTES * 60_000).toISOString());
+  if ((unpaid ?? 0) >= MAX_UNPAID) return NextResponse.json({ error: "มีรายการรอชำระอยู่หลายรายการ จ่ายหรือยกเลิกก่อน" }, { status: 429 });
 
   // Reserve only if still active, so two buyers can't pay for the same item.
   const { data: reserved } = await admin

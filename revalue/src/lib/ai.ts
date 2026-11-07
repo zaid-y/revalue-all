@@ -49,6 +49,7 @@ export const DetectedItemSchema = z.object({
     .describe("กรอบรอบสิ่งของนี้ในรูป เป็นสัดส่วน 0-1 ของความกว้าง/สูงรูป วัดจากมุมซ้ายบน (x,y = มุมซ้ายบนของกรอบ)"),
 });
 export type DetectedItem = z.infer<typeof DetectedItemSchema>;
+export type ScannedItem = DetectedItem & { sig?: string }; // sig: added by /api/analyze
 
 // Things in the photo the AI will not list (a person, a pet, food, an ID card, a banned item), with the reason.
 const NotProductSchema = z.object({

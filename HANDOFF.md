@@ -39,7 +39,6 @@ connected), `lib/data.ts` (listings, profiles).
 - "กำลังพิมพ์…" (typing) in chat needs realtime from the backend first.
 
 **Backend (write specs, don't build — see `revalue/SELLER-SHOP.md`):**
-- RLS: only verified sellers may insert listings.
 - `payout_accounts`: extra columns (email, names, nationality, SWIFT, address); the form already sends them.
 - Storage for seller cover photos (today kept in the owner's browser only).
 - Support tickets still live in the browser.
