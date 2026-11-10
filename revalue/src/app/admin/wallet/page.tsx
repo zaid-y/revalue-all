@@ -329,10 +329,8 @@ export default function AdminWalletPage() {
             </ul>
           </section>
           <div className="flex flex-col gap-2 rounded-2xl border border-line-strong p-6 text-sm">
-            <p className="font-semibold">หน้าจำลอง · ยังไม่มีเงินจริง</p>
-            <p className="text-fg-muted">
-              ใช้ข้อมูลในเบราว์เซอร์นี้ รวมคำขอตัวอย่างของผู้ใช้อื่น ระบบจริงจะเปิดให้เฉพาะบัญชีผู้ดูแล และบันทึกว่าใครอนุมัติเมื่อไร
-            </p>
+            <p className="font-semibold">ข้อมูลจริง</p>
+            <p className="text-fg-muted">การอนุมัติหรือปฏิเสธบันทึกทันที และผู้ใช้เห็นผลทันที</p>
           </div>
         </aside>
       </div>

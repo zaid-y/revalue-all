@@ -378,7 +378,8 @@ export default function VoiceAssistant() {
                   {m.content}
                 </p>
                 {m.results?.map((r) => (
-                  <Link key={r.id} href={`/product/${r.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-surface p-2 hover:bg-surface-strong">
+                  // Closing keeps the chat; it would otherwise cover the product page it just opened.
+                  <Link key={r.id} href={`/product/${r.id}`} onClick={close} className="mt-2 flex items-center gap-3 rounded-2xl bg-surface p-2 hover:bg-surface-strong">
                     {r.photoUrl && <img src={r.photoUrl} alt="" className="h-12 w-12 flex-none rounded-xl object-cover" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{r.title}</span>
