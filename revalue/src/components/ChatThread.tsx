@@ -169,7 +169,7 @@ function Composer({ thread, me }: { thread: Thread; me: string }) {
           {error}
         </p>
       )}
-      <p className="text-xs text-fg-muted">อย่าส่งเลขบัญชีหรือนัดโอนเงินนอกระบบ ระบบคุ้มครองเฉพาะการจ่ายในเว็บ</p>
+      <p className="text-xs text-fg-muted">อย่าโอนเงินก่อนเจอกันหรือก่อนได้ของ ถ้าส่งพัสดุ ระบบคุ้มครองเฉพาะการจ่ายในเว็บ</p>
     </form>
   );
 }

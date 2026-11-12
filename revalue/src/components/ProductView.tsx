@@ -116,6 +116,8 @@ export default function ProductView() {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<"promptpay" | "coins">("promptpay");
+  // In person: pay each other on the spot, no money through ReValue. Shipping: held payment as before.
+  const [way, setWay] = useState<"meet" | "ship">("meet");
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const wallet = useWallet(); // coin balance for "pay with coins"; an error just means signed out
@@ -258,19 +260,51 @@ export default function ProductView() {
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="flex-none text-fg-muted">ค่าส่ง</dt>
-                    <dd className="text-right">นัดรับในแคมปัส / ตกลงกับผู้ขาย</dd>
+                    <dd className="text-right">{way === "meet" ? "ไม่มี นัดรับที่โรงเรียน" : "ตกลงกับผู้ขายในแชต"}</dd>
                   </div>
                   <div className="mt-1 flex justify-between gap-4 border-t border-line pt-2 font-semibold">
                     <dt>ยอดชำระ</dt>
                     <dd>฿{formatBaht(total)}</dd>
                   </div>
-                  <p className="text-sm text-fg-muted">เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าไม่ได้ของหรือของไม่ตรงประกาศ ได้เงินคืนเต็มจำนวน</p>
+                  <p className="text-sm text-fg-muted">
+                    {way === "meet"
+                      ? "จ่ายให้ผู้ขายตอนเจอกัน หลังดูของแล้ว"
+                      : "เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ ถ้าไม่ได้ของหรือของไม่ตรงประกาศ ได้เงินคืนเต็มจำนวน"}
+                  </p>
                 </dl>
               </details>
 
-              <div className="flex flex-col gap-4">
-                {error && <p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
+              <div data-tour="buy" className="flex flex-col gap-4">
+                {error &&<p className="tone-warn rounded-lg bg-surface p-4 text-sm">{error}</p>}
                 {canBuy && (
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-2 text-sm font-semibold">รับของแบบไหน</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["meet", "ship"] as const).map((w) => (
+                        <label
+                          key={w}
+                          className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-line text-sm font-medium has-[:checked]:border-fg has-[:checked]:bg-fg has-[:checked]:text-page has-[:focus-visible]:outline-2"
+                        >
+                          <input type="radio" name="way" value={w} checked={way === w} onChange={() => setWay(w)} className="sr-only" />
+                          {w === "meet" ? "นัดรับที่โรงเรียน" : "ส่งพัสดุ"}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {canBuy && way === "meet" && (
+                  <div className="flex flex-col gap-2 rounded-lg bg-surface p-4 text-base">
+                    <b>นัดรับอย่างปลอดภัย</b>
+                    <ul className="list-disc space-y-1 pl-6 text-sm">
+                      <li>นัดเจอในโรงเรียนหรือที่สาธารณะ</li>
+                      <li>ดูของให้ครบก่อน แล้วค่อยจ่ายเงินสดหรือ PromptPay ตอนนั้น</li>
+                      <li>อย่าโอนเงินก่อนเจอกัน</li>
+                      <li>นัดรับสำหรับนักเรียนโรงเรียนเดียวกัน ถ้าอยู่คนละที่ ให้เลือกส่งพัสดุ</li>
+                    </ul>
+                    <p className="text-sm text-fg-muted">กดแชตกับผู้ขายด้านล่างเพื่อนัดวันและที่</p>
+                  </div>
+                )}
+                {canBuy && way === "ship" && (
                   <fieldset className="flex flex-col gap-2">
                     <legend className="mb-2 text-sm font-semibold">จ่ายด้วย</legend>
                     <div className="grid grid-cols-2 gap-2">
@@ -302,17 +336,16 @@ export default function ProductView() {
                 )}
                 {isMine && !unavailable ? (
                   // The seller's own listing: edit it instead of a greyed-out buy button.
-                  <button type="button" data-tour="buy" className="btn-solid min-h-16 w-full gap-2 text-base" onClick={() => setEditing(true)}>
+                  <button type="button" className="btn-solid min-h-16 w-full gap-2 text-base" onClick={() => setEditing(true)}>
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 20h4L19 9l-4-4L4 16z" />
                       <path d="M13.5 6.5l4 4" />
                     </svg>
                     แก้ไขประกาศ
                   </button>
-                ) : (
+                ) : canBuy && way === "meet" ? null : (
                   <button
                     type="button"
-                    data-tour="buy"
                     className="btn-solid min-h-16 w-full text-base disabled:cursor-not-allowed disabled:opacity-40"
                     onClick={() => buy(method)}
                     disabled={!canBuy || (method === "coins" && Boolean(user) && wallet.ready && !enoughCoins)}
@@ -357,10 +390,10 @@ export default function ProductView() {
                 </Accordion>
                 <Accordion title="การจ่ายเงินและการคืนเงิน">
                   <ul className="list-disc space-y-1 pl-6">
-                    <li>จ่ายผ่าน PromptPay หรือ{COIN}ในระบบเท่านั้น</li>
-                    <li>เงินถูกกักไว้ในระบบจนคุณยืนยันรับของ</li>
+                    <li>นัดรับที่โรงเรียน: จ่ายให้ผู้ขายตอนเจอกัน หลังดูของแล้ว อย่าโอนก่อนเจอกัน</li>
+                    <li>ส่งพัสดุ: จ่ายผ่าน PromptPay หรือ{COIN}ในระบบ เงินถูกกักไว้จนคุณยืนยันรับของ</li>
                     <li>ตรวจสินค้าได้ {HOLD_HOURS} ชม. หลังผู้ขายส่งของ ถ้าไม่มีเคลม ระบบปล่อยเงินให้ผู้ขายอัตโนมัติ</li>
-                    <li>ถ้าของไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้</li>
+                    <li>ถ้าของที่ส่งพัสดุไม่มาหรือไม่ตรงคำอธิบาย เปิดเคสขอคืนเงินได้</li>
                   </ul>
                   <Link href="/terms" className="mt-4 inline-block font-medium underline underline-offset-2">
                     อ่านข้อตกลงและนโยบายคืนเงิน

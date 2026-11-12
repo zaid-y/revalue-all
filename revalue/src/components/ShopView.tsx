@@ -401,7 +401,8 @@ export default function ShopView() {
             <div className="col-span-full flex flex-col gap-2 rounded-2xl border border-line p-6 text-sm lg:col-span-5">
               <h2 className="type-h3">ซื้อกับร้านนี้ปลอดภัยอย่างไร</h2>
               <ul className="list-disc space-y-1 pl-6">
-                <li>จ่ายในระบบ เงินถูกกักไว้จนคุณยืนยันรับของ</li>
+                <li>นัดรับที่โรงเรียน: ดูของก่อนแล้วค่อยจ่าย</li>
+                <li>ส่งพัสดุ: จ่ายในระบบ เงินถูกกักไว้จนคุณยืนยันรับของ</li>
                 <li>ผู้ขายยืนยันส่งของพร้อมรูปพัสดุในแชต</li>
                 <li>มีปัญหา เปิดเคสหรือแจ้งทีมซัพพอร์ตได้</li>
               </ul>
