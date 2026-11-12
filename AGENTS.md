@@ -21,6 +21,12 @@ Where the work stands and what's next: `HANDOFF.md`.
 5. Never commit secrets: `.env.local`, API keys, tokens, passwords. Never paste them in chat or logs.
 6. Commit messages in English: a short subject saying what changed, then why if it isn't obvious.
 
+## Tests
+
+- New logic (a branch, a parser, money, security): write the failing test first, then the code.
+  Tests written after the code only confirm what the code already does.
+- Test what matters, not every line. Tests live next to the code as `src/lib/*.test.ts`.
+
 ## Before every push (run in `revalue/`)
 
 ```bash
