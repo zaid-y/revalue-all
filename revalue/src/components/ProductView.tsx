@@ -223,7 +223,7 @@ export default function ProductView() {
               </p>
             </div>
 
-            <section aria-label="รูปสินค้า" data-tour="gallery" className="col-span-full lg:sticky lg:top-24 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+            <section aria-label="รูปสินค้า" data-tour="gallery" className="col-span-full lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
               <ProductGallery key={listing.id} photoUrl={listing.photoUrl} title={listing.title} />
             </section>
 
