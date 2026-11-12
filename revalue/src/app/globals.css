@@ -633,6 +633,10 @@ select optgroup {
   animation-duration: 220ms;
   animation-timing-function: ease-out;
 }
+/* While pages cross-fade, the page snapshots are drawn on a layer above the site; keep the header on top. */
+::view-transition-group(site-header) {
+  z-index: 1;
+}
 
 /* Cards lift a little under the mouse. */
 .lift {

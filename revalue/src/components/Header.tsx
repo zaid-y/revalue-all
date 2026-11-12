@@ -458,7 +458,7 @@ export default function Header() {
   }, []);
   return (
     // Stays at the top of the screen while the page scrolls (like Nike), with a hairline once scrolled.
-    <header className={`sticky top-0 z-30 border-b bg-[var(--header-bg)] text-fg transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
+    <header className={`sticky top-0 z-30 border-b [view-transition-name:site-header] bg-[var(--header-bg)] text-fg transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
       {/* Main bar. On phones the search drops to its own row; sell/orders move to the bottom bar.
           The outer div is the anchor for the full-width menu panels. */}
       <div className="relative">
