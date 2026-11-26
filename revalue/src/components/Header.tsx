@@ -448,9 +448,19 @@ function HeaderSearch() {
   );
 }
 
+// "About this site" beside the logo, except on the home page, whose hero has its own button.
+// Hidden at 1024-1279px, where the category menu needs the room (the footer still links to it).
+function AboutLink() {
+  if (usePathname() === "/") return null;
+  return (
+    <Link href="/about" className="btn-outline hidden min-h-10 flex-none px-4 text-sm font-semibold md:inline-flex lg:hidden xl:inline-flex xl:min-h-12 xl:px-6 xl:text-base">
+      เกี่ยวกับเว็บนี้
+    </Link>
+  );
+}
+
 export default function Header() {
   const notes = useNotifications();
-  const onHome = usePathname() === "/"; // the home hero has its own About button
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -475,12 +485,9 @@ export default function Header() {
             />
             <span className="font-display text-2xl font-extrabold tracking-[-0.02em]">ReValue</span>
           </Link>
-          {/* Hidden at 1024-1279px, where the category menu needs the room (the footer still links to it). */}
-          {!onHome && (
-            <Link href="/about" className="btn-outline hidden min-h-10 flex-none px-4 text-sm font-semibold md:inline-flex lg:hidden xl:inline-flex xl:min-h-12 xl:px-6 xl:text-base">
-              เกี่ยวกับเว็บนี้
-            </Link>
-          )}
+          <Suspense fallback={null}>
+            <AboutLink />
+          </Suspense>
 
           <MainNav />
 
