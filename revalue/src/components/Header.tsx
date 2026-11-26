@@ -474,7 +474,8 @@ export default function Header() {
             />
             <span className="font-display text-2xl font-extrabold tracking-[-0.02em]">ReValue</span>
           </Link>
-          <Link href="/about" className="hidden min-h-11 flex-none items-center text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline md:inline-flex">
+          {/* Hidden at 1024-1279px, where the category menu needs the room (the footer still links to it). */}
+          <Link href="/about" className="btn-outline hidden min-h-10 flex-none px-4 text-sm md:inline-flex lg:hidden xl:inline-flex">
             เกี่ยวกับเว็บนี้
           </Link>
 
