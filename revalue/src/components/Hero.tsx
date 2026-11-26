@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useMotionPrefs } from "@/lib/useMotionPrefs";
 import { useWindowPointer } from "./three/pointer";
@@ -55,6 +56,10 @@ export default function Hero() {
         <div className="relative z-20 w-full max-w-[640px]">
           <HeroSearch />
         </div>
+        {/* The home page's way to the About page (other pages have it in the header). */}
+        <Link href="/about" className="btn-outline relative z-20 min-h-12 bg-page px-6 text-base font-semibold">
+          เกี่ยวกับเว็บนี้
+        </Link>
       </div>
 
       {/* In front of the word, but clicks go through to the buttons. */}
