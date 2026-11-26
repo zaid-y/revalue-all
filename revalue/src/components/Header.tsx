@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useIsAdmin, useUser } from "@/lib/data";
 import { CATEGORY_GROUPS, categoryExamples, type Category } from "@/lib/listings";
+import { setReduce3D, useReduce3D } from "@/lib/prefs";
 import { useVoiceInput } from "@/lib/useVoiceInput";
 import AccountButton from "./AccountButton";
 import { NotifyDot } from "./CommunityParts";
@@ -148,6 +149,21 @@ function SearchForm() {
         </>
       )}
     </>
+  );
+}
+
+// Motion on/off for the whole site (same setting as Settings → reduce 3D effects and motion).
+// From tablet width: on phones it would push the header icons onto a second line, so phones use Settings.
+function MotionToggle() {
+  const off = useReduce3D();
+  const label = off ? "เปิดการเคลื่อนไหว" : "ปิดการเคลื่อนไหว";
+  return (
+    <button type="button" onClick={() => setReduce3D(!off)} aria-pressed={off} aria-label={label} title={label} className="hidden h-11 w-11 items-center justify-center rounded-full hover:bg-surface md:flex">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 7v10M12 4v16M18 8v8" />
+        {off && <path d="M4 4l16 16" />}
+      </svg>
+    </button>
   );
 }
 
@@ -502,6 +518,7 @@ export default function Header() {
             <Link href="/sell" data-tour="sell" className="btn-solid mr-1 hidden min-h-10 px-4 text-sm md:inline-flex">
               ลงขาย
             </Link>
+            <MotionToggle />
             <IconLink href="/chat" label="แชต" dot={notes.chat ? "มีข้อความใหม่" : undefined}>
               <path d="M4 5h16v11H9l-5 4z" />
             </IconLink>

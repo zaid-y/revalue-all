@@ -1,11 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { THEME_KEY } from "./themeBoot";
+import { REDUCE_3D_KEY, THEME_KEY } from "./themeBoot";
 
 // Device-only display preferences (localStorage). They don't need to follow the user
 // across devices: a slow phone may want 3D off while a PC keeps it on.
-const REDUCE_3D_KEY = "revalue.reduce3d";
 const EVENT = "revalue:prefs";
 
 function read(): boolean {
@@ -36,6 +35,9 @@ export function setReduce3D(on: boolean) {
   } catch {
     // Storage blocked (private mode): the choice lasts only for this page view.
   }
+  // globals.css stops every animation under html[data-motion="off"].
+  if (on) document.documentElement.dataset.motion = "off";
+  else delete document.documentElement.dataset.motion;
   window.dispatchEvent(new Event(EVENT));
 }
 
