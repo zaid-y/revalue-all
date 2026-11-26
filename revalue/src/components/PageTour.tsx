@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { markTourSeen, tourFor, tourSeen, type TourStep } from "@/lib/tours";
@@ -193,6 +194,12 @@ export default function PageTour() {
           <p id="tour-body" className="text-fg-muted">
             {step.body}
           </p>
+          {step.link && (
+            // Ends the guide too: someone leaving to read about the site has seen enough of it.
+            <Link href={step.link.href} onClick={end} className="btn-outline mt-2 min-h-11 self-start px-4 text-sm">
+              {step.link.label}
+            </Link>
+          )}
         </div>
         {/* Progress dots: which step of how many. */}
         <div aria-hidden="true" className="flex gap-1">

@@ -474,6 +474,9 @@ export default function Header() {
             />
             <span className="font-display text-2xl font-extrabold tracking-[-0.02em]">ReValue</span>
           </Link>
+          <Link href="/about" className="hidden min-h-11 flex-none items-center text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline md:inline-flex">
+            เกี่ยวกับเว็บนี้
+          </Link>
 
           <MainNav />
 

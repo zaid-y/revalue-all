@@ -2,7 +2,7 @@
 // A step whose element isn't on screen (hidden on this screen size, or the page shows a gate
 // instead) is skipped. Seen guides are remembered in this browser only.
 
-export type TourStep = { target?: string; title: string; body: string };
+export type TourStep = { target?: string; title: string; body: string; link?: { href: string; label: string } };
 export type Tour = { id: string; steps: TourStep[] };
 
 const TOURS: { match: (path: string) => boolean; tour: Tour }[] = [
@@ -11,7 +11,7 @@ const TOURS: { match: (path: string) => boolean; tour: Tour }[] = [
     tour: {
       id: "home",
       steps: [
-        { title: "ยินดีต้อนรับสู่ ReValue", body: "ตลาดของมือสองสำหรับนักศึกษา จ่ายผ่านระบบกักเงิน ผู้ขายได้เงินเมื่อคุณได้ของแล้ว ขอแนะนำสั้นๆ ไม่ถึง 1 นาที" },
+        { title: "ยินดีต้อนรับสู่ ReValue", body: "ตลาดของมือสองสำหรับนักศึกษา จ่ายผ่านระบบกักเงิน ผู้ขายได้เงินเมื่อคุณได้ของแล้ว ขอแนะนำสั้นๆ ไม่ถึง 1 นาที", link: { href: "/about", label: "ReValue คืออะไร? ดูเรื่องราวของเรา" } },
         { target: "search", title: "ค้นหาด้วยคำหรือเสียง", body: "พิมพ์สิ่งที่อยากได้ หรือกดไมค์แล้วพูด เช่น “หูฟังไร้สาย งบไม่เกิน 1,000 บาท”" },
         { target: "categories", title: "เลือกตามหมวด", body: "กดหมวดเพื่อดูเฉพาะของที่สนใจ" },
         { target: "sort", title: "เรียงผลลัพธ์", body: "เรียงตามของใหม่ ราคา หรือราคาคุ้มที่สุด ทุกชิ้นมีป้ายเทียบราคาตลาด" },
