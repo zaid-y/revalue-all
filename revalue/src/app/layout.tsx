@@ -56,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
             <span>© 2026 ReValue</span>
             <span className="flex flex-wrap gap-x-6 gap-y-2">
+              <Link href="/about" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">เกี่ยวกับเว็บนี้</Link>
               <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ข้อตกลงและนโยบายคืนเงิน</Link>
               <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ความเป็นส่วนตัว</Link>
             </span>

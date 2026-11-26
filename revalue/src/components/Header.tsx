@@ -402,6 +402,7 @@ function MobileMenu() {
                   ...(seller ? [["/my-listings", "ประกาศของฉัน"]] : []),
                   ["/settings", "ตั้งค่า"],
                   ...(isAdmin ? [["/admin", "ผู้ดูแลระบบ"]] : []),
+                  ["/about", "เกี่ยวกับเว็บนี้"],
                   ["/terms", "ข้อตกลงและการคืนเงิน"],
                 ].map(([href, label]) => (
                   <li key={href}>

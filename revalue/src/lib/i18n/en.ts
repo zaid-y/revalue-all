@@ -1,6 +1,9 @@
 // English for every Thai text on the site, keyed by the Thai text itself. {} stands for a value filled in at runtime.
 // Generated from the source; a Thai text missing here simply stays Thai. Add new texts as they appear.
 export const EN: Record<string, string> = {
+  "เกี่ยวกับเว็บนี้": "About this site",
+  "เปิดแบบเต็มจอ": "Open full screen",
+  "ReValue: เรื่องราวและแนวคิดของเว็บนี้": "ReValue: the story and idea behind this site",
   "ไม่มีค่าธรรมเนียม": "No fee",
   "ดูทั้งหมด ({})": "See all ({})",
   "ย่อ": "Show less",
