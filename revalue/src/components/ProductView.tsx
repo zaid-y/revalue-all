@@ -211,7 +211,7 @@ export default function ProductView() {
                 {!listing.sample && <SaveButton listingId={listing.id} className="mt-1 flex-none" />}
               </div>
               <p className="mt-1 text-fg-muted">
-                {listing.category} · สภาพ{listing.condition}
+                {listing.category} · <span>สภาพ</span> {listing.condition}
               </p>
               <p className="mt-4 text-2xl font-semibold">฿{formatBaht(listing.price)}</p>
               <p className="mt-1 text-base">

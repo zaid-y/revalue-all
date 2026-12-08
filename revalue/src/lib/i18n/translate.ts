@@ -48,7 +48,9 @@ export function makeTranslator(dict: Record<string, string>) {
       cache.set(core, en);
     }
     if (en === null) return null;
-    return text.match(/^\s*/)![0] + en + text.match(/\s*$/)![0];
+    const out = text.match(/^\s*/)![0] + en + text.match(/\s*$/)![0];
+    // Same text back (a Thai item name in "{} · ReValue"): rewriting it is still a DOM change, which loops English mode forever.
+    return out === text ? null : out;
   };
 }
 

@@ -8,6 +8,12 @@ const t = makeTranslator({
   "หมวด: {}": "Category: {}",
   "แฟชั่น": "Fashion",
   "{} บาท": "{} baht",
+  "{} · ReValue": "{} · ReValue",
+});
+
+test("text that would come back unchanged is left alone", () => {
+  // Writing the same text again counts as a change, and English mode would loop on it forever.
+  assert.equal(t("หูฟังไร้สาย สภาพดี · ReValue"), null);
 });
 
 test("exact text keeps its surrounding spaces", () => {
