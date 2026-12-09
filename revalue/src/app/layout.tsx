@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
             <span className="flex flex-wrap items-center gap-x-2">
               <span>© 2026 ReValue ·</span>
-              <span>สร้างโดย เซด ดอรอมาน (Zaid)</span>
+              <span>Built by Zaid Doroman ·</span>
               <a href="https://github.com/zaid-y" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-fg md:min-h-6">
                 github.com/zaid-y
               </a>
