@@ -54,7 +54,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ViewTransition>{children}</ViewTransition>
         <footer className="mt-auto border-t border-line">
           <div className="page-width flex flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-fg-muted">
-            <span>© 2026 ReValue</span>
+            <span className="flex flex-wrap items-center gap-x-2">
+              <span>© 2026 ReValue ·</span>
+              <span>สร้างโดย เซด ดอรอมาน (Zaid)</span>
+              <a href="https://github.com/zaid-y" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-fg md:min-h-6">
+                github.com/zaid-y
+              </a>
+            </span>
             <span className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/about" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">เกี่ยวกับเว็บนี้</Link>
               <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-fg md:min-h-6">ข้อตกลงและนโยบายคืนเงิน</Link>

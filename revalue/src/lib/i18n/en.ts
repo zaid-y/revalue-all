@@ -5,6 +5,7 @@ export const EN: Record<string, string> = {
   "เปิดการเคลื่อนไหว": "Turn motion on",
   "ReValue คืออะไร? ดูเรื่องราวของเรา": "What is ReValue? See our story",
   "เกี่ยวกับเว็บนี้": "About this site",
+  "สร้างโดย เซด ดอรอมาน (Zaid)": "Built by Zaid Doroman",
   "เปิดแบบเต็มจอ": "Open full screen",
   "ReValue: เรื่องราวและแนวคิดของเว็บนี้": "ReValue: the story and idea behind this site",
   "ไม่มีค่าธรรมเนียม": "No fee",
